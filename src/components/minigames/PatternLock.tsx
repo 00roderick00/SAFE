@@ -35,12 +35,13 @@ export const PatternLock = ({ difficulty, seed, onComplete }: MiniGameProps) => 
     completedRef.current = true;
     const timeSpent = startTimeRef.current ? Date.now() - startTimeRef.current : 0;
     const score = scorePatternAttempt(config, patternRef.current, timeSpent);
-    const passed = score >= .65;
+    const passed = patternRef.current.length === config.pattern.length
+      && patternRef.current.every((cell, index) => cell === config.pattern[index]);
     setStatus(passed ? 'Route accepted. Pattern bolt released.' : score >= .5 ? 'Near miss. The route was only partially matched.' : 'Route rejected. Pattern bolt held.');
     setStatusTone(passed ? 'success' : score >= .5 ? 'warning' : 'failure');
     haptics[passed ? 'success' : 'error']();
     gameAudio.play(passed ? 'crack' : 'fail');
-    window.setTimeout(() => onComplete({ moduleId: 'pattern', moduleType: 'pattern', score, passed, timeSpent }), 240);
+    window.setTimeout(() => onComplete({ moduleId: 'pattern', moduleType: 'pattern', score, passed, timeSpent, answer: [...patternRef.current] }), 240);
   }, [config, onComplete]);
 
   useEffect(() => {

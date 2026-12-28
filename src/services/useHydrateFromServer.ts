@@ -3,7 +3,7 @@ import type { Session } from '@supabase/supabase-js';
 import { api, migrateLocalIfNeeded } from './api';
 import { usePlayerStore } from '../store/playerStore';
 import { useGameStore } from '../store/gameStore';
-import { migrateRetiredLoadout } from '../game/roster';
+import { migratePracticeOnlyLoadout, migrateRetiredLoadout } from '../game/roster';
 import { calculateSecurityScore } from '../game/economy';
 import { getUnlockTier } from '../game/progression';
 import {
@@ -95,11 +95,20 @@ export function useHydrateFromServer(session: Session | null) {
               modules: migrated.loadout.modules,
               effectiveScore: calculateSecurityScore({ modules: migrated.loadout.modules, effectiveScore: 0 }),
             };
+          }
+          const raidReady = migratePracticeOnlyLoadout(loadout);
+          if (raidReady.changed) {
+            loadout = {
+              modules: raidReady.loadout.modules,
+              effectiveScore: calculateSecurityScore({ modules: raidReady.loadout.modules, effectiveScore: 0 }),
+            };
+          }
+          if (migrated.changed || raidReady.changed) {
             try {
               await api.updateLoadout(userId, loadout);
             } catch (updateErr) {
               // eslint-disable-next-line no-console
-              console.warn('[hydrate] retired-loadout writeback failed', updateErr);
+              console.warn('[hydrate] loadout writeback failed', updateErr);
             }
           }
           if (cancelled) return;
@@ -108,6 +117,7 @@ export function useHydrateFromServer(session: Session | null) {
           usePlayerStore.setState({
             id: userId,
             safeBalance: safe.balance,
+            valuables: safe.valuables ?? safe.balance,
             securityLoadout: loadout,
             username: profile?.handle ?? state.username,
             riskRating: profile?.mmr ?? state.riskRating,

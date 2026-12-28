@@ -87,15 +87,21 @@ export const LockedSurfaceScreen = ({ surface }: { surface: GatedSurface }) => {
       <h1 className="font-display text-2xl font-bold text-text mt-1">{name} is locked</h1>
       <p className="text-sm text-text-dim mt-3 max-w-sm">{pitch}</p>
 
-      <div className="w-full max-w-sm mt-6 p-4 rounded-lg border border-surface-light">
-        <p className="text-sm text-text">
-          <span className="text-warning font-medium">{requirement}</span> to unlock.
-        </p>
-        <div className="h-1.5 rounded-full bg-surface-light mt-3 overflow-hidden" role="progressbar" aria-valuenow={progress.current} aria-valuemin={0} aria-valuemax={progress.needed}>
-          <div className="h-full bg-primary" style={{ width: `${pct}%` }} />
+      {surface === 'insurance' ? (
+        <div className="w-full max-w-sm mt-6 p-4 rounded-lg border border-surface-light">
+          <p className="text-sm text-text">Insurance is hidden for now. There is no paid protection in Stage 1.</p>
         </div>
-        <p className="text-xs text-text-dim mt-2">{progress.label}</p>
-      </div>
+      ) : (
+        <div className="w-full max-w-sm mt-6 p-4 rounded-lg border border-surface-light">
+          <p className="text-sm text-text">
+            <span className="text-warning font-medium">{requirement}</span> to unlock.
+          </p>
+          <div className="h-1.5 rounded-full bg-surface-light mt-3 overflow-hidden" role="progressbar" aria-valuenow={progress.current} aria-valuemin={0} aria-valuemax={progress.needed}>
+            <div className="h-full bg-primary" style={{ width: `${pct}%` }} />
+          </div>
+          <p className="text-xs text-text-dim mt-2">{progress.label}</p>
+        </div>
+      )}
 
       <div className="flex gap-2 mt-6">
         <button className="btn-neon" onClick={() => navigate('/heist')}>Start a heist</button>

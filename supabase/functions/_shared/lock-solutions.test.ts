@@ -67,6 +67,8 @@ describe('composition helpers', () => {
     for (const t of VERIFIABLE_LOCK_TYPES) expect(isVerifiableLockType(t)).toBe(true);
     expect(isVerifiableLockType('pacman')).toBe(false);
     expect(isVerifiableLockType('timing')).toBe(false);
+    expect(isVerifiableLockType('pattern')).toBe(true);
+    expect(isVerifiableLockType('safedial')).toBe(true);
   });
 
   it('counts verifiable modules (answer locks + DSL customs)', () => {

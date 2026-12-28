@@ -48,14 +48,15 @@ describe('computeStake', () => {
 
 describe('computeLootSplit', () => {
   it('sums to potentialLoot', () => {
-    const { potentialLoot, attackerReceives, platformReceives } =
+    const { potentialLoot, attackerReceives, platformReceives, destroyed } =
       computeLootSplit(2000);
-    expect(attackerReceives + platformReceives).toBe(potentialLoot);
+    expect(platformReceives).toBe(0);
+    expect(attackerReceives + destroyed).toBe(potentialLoot);
   });
 
-  it('caps at lootCap', () => {
+  it('caps at the Stage 1 per-raid valuables cap', () => {
     const { potentialLoot } = computeLootSplit(10_000_000);
-    expect(potentialLoot).toBeLessThanOrEqual(ECONOMY.lootCap);
+    expect(potentialLoot).toBeLessThanOrEqual(ECONOMY.valuables.perRaidFlatCap);
   });
 });
 

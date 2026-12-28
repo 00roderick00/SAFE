@@ -112,12 +112,12 @@ describe('Security screen actions', () => {
     expect(screen.getByRole('button', { name: 'Test Keypad' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Replace Keypad' })).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Move Slider earlier' }));
-    expect(usePlayerStore.getState().securityLoadout.modules[0].type).toBe('slider');
+    fireEvent.click(screen.getByRole('button', { name: 'Move Pattern Lock earlier' }));
+    expect(usePlayerStore.getState().securityLoadout.modules[0].type).toBe('pattern');
     await waitFor(() => expect(updateLoadout).toHaveBeenCalledTimes(1));
 
     fireEvent.click(screen.getByRole('button', { name: /Test full sequence/i }));
-    expect(screen.getByRole('dialog', { name: 'Slider' })).toBeInTheDocument();
+    expect(screen.getByRole('dialog', { name: 'Pattern Lock' })).toBeInTheDocument();
     expect(screen.getByText('Practice only. No stake, loot, or balance changes.')).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Close defense test' }));
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument());
@@ -160,15 +160,18 @@ describe('Slot picker offers custom/community games', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Add Stack Breach to favorites' }));
     fireEvent.click(screen.getByRole('button', { name: 'Favorites' }));
     fireEvent.click(screen.getByRole('button', { name: 'Select Stack Breach' }));
+    expect(screen.getByRole('button', { name: /Practice only/i })).toBeDisabled();
 
+    fireEvent.change(search, { target: { value: '' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Locks' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Select Pattern Lock' }));
     const difficulty = screen.getByRole('slider', { name: /Difficulty/i });
     fireEvent.change(difficulty, { target: { value: '0.78' } });
     expect(screen.getByText(/78% · Punishing/)).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: /Save lock/i }));
 
     await waitFor(() => expect(screen.getByText('SECURITY SCREEN')).toBeInTheDocument());
-    // Internal id stays "tetris" (backward compatibility); public name is new.
-    expect(usePlayerStore.getState().securityLoadout.modules[0]).toMatchObject({ type: 'tetris', difficulty: .78, name: 'Stack Breach' });
+    expect(usePlayerStore.getState().securityLoadout.modules[0]).toMatchObject({ type: 'pattern', difficulty: .78, name: 'Pattern Lock' });
     expect(updateLoadout).toHaveBeenCalledTimes(1);
   });
 });

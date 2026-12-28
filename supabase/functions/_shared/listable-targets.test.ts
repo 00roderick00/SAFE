@@ -17,14 +17,14 @@ import { describe, it, expect } from 'vitest';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { dirname, join } from 'node:path';
-import { countVerifiableModules } from './lock-solutions';
+import { countVerifiableModules, isRaidReadyLoadout } from './lock-solutions';
 import { generateBotLoadout } from './attack-flow';
 import { ECONOMY } from './constants';
 import type { SecurityLoadout, SecurityModule } from './types';
 
 const here = dirname(fileURLToPath(import.meta.url));
 const MIGRATION = readFileSync(
-  join(here, '../../migrations/20260728120000_default_loadout_no_lockless_safes.sql'),
+  join(here, '../../migrations/20261228110000_stage1_valuables_economy.sql'),
   'utf8',
 );
 const LIST_TARGETS = readFileSync(join(here, '../list_targets/index.ts'), 'utf8');
@@ -52,7 +52,7 @@ const loadoutOf = (...types: string[]): SecurityLoadout => ({
 });
 
 /** The filter list_targets applies before building cards. */
-const isListable = (l: SecurityLoadout) => countVerifiableModules(l) > 0;
+const isListable = (l: SecurityLoadout) => isRaidReadyLoadout(l);
 
 describe('no listed target can have zero verifiable locks', () => {
   it('an empty loadout is unbreachable, therefore never listable', () => {
@@ -64,22 +64,23 @@ describe('no listed target can have zero verifiable locks', () => {
   it('an all-class-2 loadout is unbreachable, therefore never listable', () => {
     // Every one of these is plausibility-only — a forged result can't
     // breach them, so submit_result forces the attack to a loss.
-    const classTwo = loadoutOf('timing', 'pattern', 'slider');
+    const classTwo = loadoutOf('timing', 'cipher', 'slider');
     expect(countVerifiableModules(classTwo)).toBe(0);
     expect(isListable(classTwo)).toBe(false);
   });
 
-  it('any loadout with a verifiable lock is listable', () => {
+  it('only fully raid-ready loadouts are listable', () => {
     for (const types of [
       ['keypad'],
-      ['keypad', 'slider', 'memorymatch'],
-      ['timing', 'colorcode', 'pattern'],
-      ['chesspuzzle', 'timing', 'slider'],
+      ['keypad', 'pattern', 'combination'],
+      ['colorcode', 'safedial', 'chesspuzzle'],
     ]) {
       const l = loadoutOf(...types);
-      expect(countVerifiableModules(l), types.join('+')).toBeGreaterThan(0);
+      expect(isRaidReadyLoadout(l), types.join('+')).toBe(true);
       expect(isListable(l), types.join('+')).toBe(true);
     }
+    expect(isListable(loadoutOf('keypad', 'slider', 'memorymatch'))).toBe(false);
+    expect(isListable(loadoutOf('timing', 'colorcode', 'pattern'))).toBe(false);
   });
 
   it('bots are always listable by construction', () => {
@@ -105,7 +106,9 @@ describe('the starter defence removes the CAUSE, not just the symptom', () => {
   it('the trigger no longer creates lockless safes and the backfill self-verifies', () => {
     expect(MIGRATION).toContain('public.default_security_loadout()');
     expect(MIGRATION).not.toContain(`'{"modules":[],"effectiveScore":0}'::jsonb`);
-    expect(MIGRATION).toContain('backfill incomplete: lockless safes remain');
+    expect(MIGRATION).toContain("'keypad'");
+    expect(MIGRATION).toContain("'pattern'");
+    expect(MIGRATION).toContain("'combination'");
   });
 
   it('does NOT make defenceless safes an instant breach (that would be a farm)', () => {
@@ -115,13 +118,12 @@ describe('the starter defence removes the CAUSE, not just the symptom', () => {
 });
 
 describe('both target endpoints enforce the invariant', () => {
-  it('list_targets filters on countVerifiableModules', () => {
-    expect(LIST_TARGETS).toContain('countVerifiableModules');
-    expect(LIST_TARGETS).toMatch(/countVerifiableModules\([^)]*\)\s*>\s*0/);
+  it('list_targets filters on isRaidReadyLoadout', () => {
+    expect(LIST_TARGETS).toContain('isRaidReadyLoadout');
   });
 
   it('search_targets flags rather than hides an unattackable safe', () => {
-    expect(SEARCH_TARGETS).toContain('countVerifiableModules');
+    expect(SEARCH_TARGETS).toContain('isRaidReadyLoadout');
     expect(SEARCH_TARGETS).toContain('no_verifiable_lock');
   });
 

@@ -4,7 +4,7 @@
 
 import { supabase } from './supabaseClient';
 import { clientSupportedModuleTypes } from '../components/minigames/registry';
-import { migrateRetiredLoadout } from '../game/roster';
+import { migratePracticeOnlyLoadout, migrateRetiredLoadout } from '../game/roster';
 import type { SettledAttackRow } from '../game/history';
 import type { LeaderboardSnapshot } from '../game/leaderboard';
 import type {
@@ -315,12 +315,13 @@ export const api = {
   async getSafe(userId: string): Promise<{
     id: string;
     balance: number;
+    valuables: number;
     security_loadout: SecurityLoadout;
     exposed_until: string | null;
   } | null> {
     const { data, error } = await supabase
       .from('safes')
-      .select('id, balance, security_loadout, exposed_until')
+      .select('id, balance, valuables, security_loadout, exposed_until')
       .eq('owner_id', userId)
       .maybeSingle();
     if (error) throw error;
@@ -416,7 +417,7 @@ export const api = {
    * enforces the same rule server-side for clients that bypass this.)
    */
   async updateLoadout(userId: string, loadout: SecurityLoadout): Promise<void> {
-    const safeLoadout = migrateRetiredLoadout(loadout).loadout;
+    const safeLoadout = migratePracticeOnlyLoadout(migrateRetiredLoadout(loadout).loadout).loadout;
     const { error } = await supabase
       .from('safes')
       .update({ security_loadout: safeLoadout, updated_at: new Date().toISOString() })
@@ -545,21 +546,8 @@ export async function migrateLocalIfNeeded(input: LocalMigrationInput): Promise<
   if (!profile) return 'skipped';
   if (profile.migrated_from_local) return 'skipped';
 
-  // Server-owned starting balance is 1000 (initial_grant trigger).
-  // If the local balance is higher, top up the delta; if lower, don't
-  // debit — a fresh account should not be penalized.
-  const startingBalance = 1000;
-  const delta = Math.max(0, Math.round(input.safeBalance) - startingBalance);
-  if (delta > 0) {
-    const { error } = await supabase.rpc('insert_ledger', {
-      p_user_id: input.userId,
-      p_delta: delta,
-      p_reason: 'migration',
-      p_ref_type: 'migration',
-      p_ref_id: null,
-    });
-    if (error) throw error;
-  }
+  // Token and valuables balances are server-owned. The browser must
+  // never call insert_ledger — that RPC is service_role only.
 
   // Copy the loadout if the user has one configured.
   if (input.securityLoadout.modules.length > 0) {

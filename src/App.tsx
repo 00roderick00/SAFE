@@ -13,7 +13,6 @@ import type { GatedSurface } from './game/progression';
 const HomeScreen = lazy(() => import('./screens/HomeScreen').then((module) => ({ default: module.HomeScreen })));
 const SecurityScreen = lazy(() => import('./screens/SecurityScreen').then((module) => ({ default: module.SecurityScreen })));
 const GamePickerScreen = lazy(() => import('./screens/GamePickerScreen').then((module) => ({ default: module.GamePickerScreen })));
-const InsuranceScreen = lazy(() => import('./screens/InsuranceScreen').then((module) => ({ default: module.InsuranceScreen })));
 const HeistScreen = lazy(() => import('./screens/HeistScreen').then((module) => ({ default: module.HeistScreen })));
 const AttackScreen = lazy(() => import('./screens/AttackScreen').then((module) => ({ default: module.AttackScreen })));
 const HistoryScreen = lazy(() => import('./screens/HistoryScreen').then((module) => ({ default: module.HistoryScreen })));
@@ -63,7 +62,7 @@ function App() {
           <Route path="/marketplace" element={<RequireTier surface="marketplace"><MarketplaceScreen /></RequireTier>} />
           <Route path="/leaderboard" element={<LeaderboardScreen />} />
           <Route path="/profile" element={<ProfileScreen />} />
-          <Route path="*" element={<Layout><Routes><Route path="/" element={<HomeScreen />} /><Route path="/security" element={<RequireTier surface="security"><SecurityScreen /></RequireTier>} /><Route path="/insurance" element={<RequireTier surface="insurance"><InsuranceScreen /></RequireTier>} /><Route path="/heist" element={<HeistScreen />} /><Route path="/history" element={<RequireTier surface="history"><HistoryScreen /></RequireTier>} /></Routes></Layout>} />
+          <Route path="*" element={<Layout><Routes><Route path="/" element={<HomeScreen />} /><Route path="/security" element={<RequireTier surface="security"><SecurityScreen /></RequireTier>} /><Route path="/insurance" element={<LockedSurfaceScreen surface="insurance" />} /><Route path="/heist" element={<HeistScreen />} /><Route path="/history" element={<RequireTier surface="history"><HistoryScreen /></RequireTier>} /></Routes></Layout>} />
         </Routes>
       </Suspense>
     </BrowserRouter>

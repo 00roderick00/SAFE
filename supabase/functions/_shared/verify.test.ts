@@ -203,15 +203,17 @@ describe('verifyAttack — class-2 modules still get the plausibility floor', ()
     { index: 1, moduleType: 'pacman', difficulty: 0.4, seed: 'p' },
   ];
 
-  it('rejects a physically implausible arcade result (5ms perfect)', () => {
+  it('fails a practice-only arcade lock even if the client claims a pass', () => {
     const submitted: SubmittedResultV[] = [
       { moduleIndex: 0, moduleType: 'keypad', score: 1, passed: true, timeSpent: 6000, answer: solve('keypad', 'k', 0.5).join('') },
       { moduleIndex: 1, moduleType: 'pacman', score: 1, passed: true, timeSpent: 5 },
     ];
     const res = verifyAttack('atk', loadout, seeds, submitted);
-    expect(res.ok).toBe(false);
-    if (res.ok) return;
-    expect(res.error).toBe('implausible_result');
+    expect(res.ok).toBe(true);
+    if (!res.ok) return;
+    expect(res.rows[1].passed).toBe(false);
+    expect(res.rows[1].reason).toBe('practice_only_lock');
+    expect(res.allPassed).toBe(false);
   });
 });
 

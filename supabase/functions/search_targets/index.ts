@@ -28,7 +28,7 @@ import {
   getLootRange,
 } from '../_shared/economy.ts';
 import { ECONOMY } from '../_shared/constants.ts';
-import { countVerifiableModules } from '../_shared/lock-solutions.ts';
+import { isRaidReadyLoadout } from '../_shared/lock-solutions.ts';
 import type { SecurityLoadout } from '../_shared/types.ts';
 
 const MAX_RESULTS = 10;
@@ -117,7 +117,7 @@ serve(async (req) => {
   // Exact first, then prefix — matched on handle only, never on email.
   const { data: rows, error } = await supabase
     .from('public_safe_snapshots')
-    .select('id, owner_id, balance, security_loadout, handle, last_attacked_at, exposed_until')
+    .select('id, owner_id, balance, valuables, security_loadout, handle, last_attacked_at, exposed_until, shield_until')
     .neq('owner_id', userId)
     .ilike('handle', `${escapeLike(query)}%`)
     .limit(MAX_RESULTS);
@@ -147,12 +147,12 @@ serve(async (req) => {
       // start_attack consumes. No user id is exposed.
       id: row.id as string,
       handle: (row.handle as string) ?? 'Player',
-      balance: row.balance as number,
+      balance: (row.valuables as number | null) ?? (row.balance as number),
       securityScore: score,
       securityLoadout: loadout,
       difficultyBand: getDifficultyBand(score),
-      lootRange: getLootRange(row.balance as number),
-      attackFee: calculateAttackFee(row.balance as number, score, attackerBalance),
+      lootRange: getLootRange((row.valuables as number | null) ?? (row.balance as number)),
+      attackFee: calculateAttackFee((row.valuables as number | null) ?? (row.balance as number), score, attackerBalance),
       isBot: false,
       tagline: null,
       lastAttackedAt,
@@ -162,7 +162,11 @@ serve(async (req) => {
     // lock is force-lost by the composition rule, so it must never be
     // offered as an attackable target. Surfaced (rather than hidden) so
     // searching a real player still finds them.
-    if (countVerifiableModules(loadout) === 0) card.unattackableReason = 'no_verifiable_lock';
+    if (!isRaidReadyLoadout(loadout)) card.unattackableReason = 'no_verifiable_lock';
+    const shieldUntil = row.shield_until as string | null;
+    if (shieldUntil && new Date(shieldUntil).getTime() > now) {
+      card.unattackableReason = card.unattackableReason ?? 'not_exposed';
+    }
     // Not currently raiding → not raidable. Surfaced rather than hidden
     // so searching a real player still finds them.
     const exposedUntil = row.exposed_until as string | null;

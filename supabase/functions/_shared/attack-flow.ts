@@ -2,11 +2,10 @@
 // the client. Extracted here so unit tests can exercise them without
 // booting Deno.serve or the Supabase client.
 
-import { calculateAttackFee, calculateLoot } from './economy.ts';
+import { calculateAttackFee, computeRaidLoot } from './economy.ts';
 import { ECONOMY, MODULE_CONFIG } from './constants.ts';
 import { newSeed, createRng } from './rng.ts';
-import { VERIFIABLE_LOCK_TYPES } from './lock-solutions.ts';
-import { ACTIVE_MODULE_TYPES } from './roster.ts';
+import { RAID_MODULE_TYPES } from './lock-solutions.ts';
 import type { ModuleType, SecurityLoadout, SecurityModule } from './types.ts';
 
 export interface AttackModuleSeed {
@@ -74,20 +73,28 @@ export function computeStake(
  * Loot on a successful all-or-nothing breach. Split reported here so
  * ledger writes are unambiguous.
  */
-export function computeLootSplit(defenderBalance: number): {
+export function computeLootSplit(
+  defenderValuables: number,
+  safeTier: number = 1,
+  lostLast24h: number = 0,
+): {
   potentialLoot: number;
   attackerReceives: number;
   platformReceives: number;
   defenderLoses: number;
+  destroyed: number;
 } {
-  const potentialLoot = calculateLoot(defenderBalance);
-  const platformReceives = Math.round(potentialLoot * ECONOMY.platformCut);
-  const attackerReceives = potentialLoot - platformReceives;
+  const raid = computeRaidLoot({
+    defenderValuables,
+    safeTier,
+    lostLast24h,
+  });
   return {
-    potentialLoot,
-    attackerReceives,
-    platformReceives,
-    defenderLoses: potentialLoot,
+    potentialLoot: raid.stolen,
+    attackerReceives: raid.raiderReceives,
+    platformReceives: 0,
+    defenderLoses: raid.defenderLoses,
+    destroyed: raid.destroyed,
   };
 }
 
@@ -145,13 +152,13 @@ export function generateBotLoadout(seed: string, difficultyBias: number = 0.5): 
   // Composition guarantee: every bot has at least one server-verifiable
   // lock, so a forged result can never breach it (and honest play always
   // has something real to beat). Seed the first slot with one.
-  const firstVerifiable = VERIFIABLE_LOCK_TYPES[Math.floor(rng() * VERIFIABLE_LOCK_TYPES.length)] as ModuleType;
+  const firstVerifiable = RAID_MODULE_TYPES[Math.floor(rng() * RAID_MODULE_TYPES.length)] as ModuleType;
   usedTypes.add(firstVerifiable);
 
   while (modules.length < ECONOMY.maxModules) {
     const pick = modules.length === 0
       ? firstVerifiable
-      : ACTIVE_MODULE_TYPES[Math.floor(rng() * ACTIVE_MODULE_TYPES.length)];
+      : RAID_MODULE_TYPES[Math.floor(rng() * RAID_MODULE_TYPES.length)] as ModuleType;
     if (modules.length > 0 && usedTypes.has(pick)) continue;
     usedTypes.add(pick);
 

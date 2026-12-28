@@ -51,7 +51,7 @@ describe('tier 0 — new player', () => {
 
   it('pre-fills the default loadout with the three simplest tap games, keypad first', () => {
     const types = usePlayerStore.getState().securityLoadout.modules.map((m) => m.type);
-    expect(types).toEqual(['keypad', 'slider', 'memorymatch']);
+    expect(types).toEqual(['keypad', 'pattern', 'combination']);
   });
 });
 

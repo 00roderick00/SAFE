@@ -39,6 +39,8 @@ const SURFACE_TIER: Record<GatedSurface, UnlockTier> = {
 };
 
 export function isSurfaceUnlocked(surface: GatedSurface, tier: UnlockTier): boolean {
+  // Stage 1 has no paid protection. Insurance stays hidden at every tier.
+  if (surface === 'insurance') return false;
   return tier >= SURFACE_TIER[surface];
 }
 
@@ -93,7 +95,7 @@ export const SURFACE_LABELS: Record<GatedSurface, string> = {
 export const SURFACE_PITCH: Record<GatedSurface, string> = {
   security: 'Tune your safe: pick any lock from the full game catalog and set its difficulty.',
   history: 'Review every heist and defense, with the full settlement breakdown.',
-  insurance: 'Buy coverage so a breach costs you a fraction of the loot.',
+  insurance: 'Paid protection is not available in Stage 1. Your valuables are guarded by locks, the protected floor, and raid caps.',
   marketplace: 'Equip locks built by other players — and pay them a royalty every time someone plays.',
   create: 'Build your own games in the AI Workshop and earn royalties when others equip them.',
 };
@@ -101,6 +103,6 @@ export const SURFACE_PITCH: Record<GatedSurface, string> = {
 /** What a tier newly unlocks (for the announcement moment). */
 export const TIER_UNLOCKS: Record<Exclude<UnlockTier, 0>, { title: string; details: string }> = {
   1: { title: 'Security & History unlocked', details: 'Tune your locks in the full game picker and review every heist.' },
-  2: { title: 'Insurance & Marketplace unlocked', details: 'Cover your losses and equip community-built locks.' },
+  2: { title: 'Marketplace unlocked', details: 'Equip community-built locks.' },
   3: { title: 'Create unlocked', details: 'Build your own games in the AI Workshop and earn creator royalties.' },
 };

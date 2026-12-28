@@ -19,6 +19,7 @@ import { MiniGameHost } from '../components/minigames';
 import { getCatalogMeta, getGameStatus } from '../game/catalog';
 import { MODULE_CONFIG } from '../game/constants';
 import { ACTIVE_MODULE_TYPES } from '../game/roster';
+import { isPracticeOnlyModuleType, isVerifiableModule } from '../game/lockSolutions';
 import { calculateModuleStrength } from '../game/economy';
 import { buildCustomModule } from '../game/loadout';
 import { filterDisplayableListings } from '../game/listingSafety';
@@ -144,8 +145,11 @@ export const GamePickerScreen = () => {
   });
 
   const handleSave = async () => {
-    if (selectedCustom) usePlayerStore.getState().updateSecurityModule(index, buildCustomModule(selectedCustom, index));
-    else {
+    if (selectedCustom) {
+      if (selectedCustom.mode !== 'dsl_program') return;
+      usePlayerStore.getState().updateSecurityModule(index, buildCustomModule(selectedCustom, index));
+    } else {
+      if (isPracticeOnlyModuleType(selectedType) || !isVerifiableModule({ type: selectedType })) return;
       setModuleType(index, selectedType);
       setModuleDifficulty(index, difficulty);
     }
@@ -190,7 +194,7 @@ export const GamePickerScreen = () => {
           )}
           <div className="configuration-metrics"><span><ShieldCheck size={15} />Security contribution <b>+{securityContribution}</b></span><span><Clock3 size={15} />Expected time <b>~{selectedMeta.duration}s</b></span><span><Gamepad2 size={15} />Attacker experience <b>{attackerExperience}</b></span></div>
         </div>
-        <div className="picker-config__actions"><button className="btn-secondary" onClick={() => setIsPlaying(true)}><Play size={17} /> Try it</button><button className="btn-neon" onClick={handleSave} disabled={saving}><Save size={17} /> {saving ? 'Saving…' : 'Save lock'}</button></div>
+        <div className="picker-config__actions"><button className="btn-secondary" onClick={() => setIsPlaying(true)}><Play size={17} /> Try it</button><button className="btn-neon" onClick={handleSave} disabled={saving || (!selectedCustom && (isPracticeOnlyModuleType(selectedType) || !isVerifiableModule({ type: selectedType }))) || Boolean(selectedCustom && selectedCustom.mode !== 'dsl_program')}><Save size={17} /> {saving ? 'Saving…' : (!selectedCustom && isPracticeOnlyModuleType(selectedType) ? 'Practice only' : 'Save lock')}</button></div>
       </aside>
 
       <main className="game-catalog">
@@ -246,7 +250,7 @@ export const GamePickerScreen = () => {
                 </button>
                 <button className="favorite-button" onClick={() => toggleFavorite(type)} aria-label={favorite ? `Remove ${config.name} from favorites` : `Add ${config.name} to favorites`} aria-pressed={favorite}><Heart size={18} fill={favorite ? 'currentColor' : 'none'} /></button>
                 <div className="game-card-meta"><span>{meta.skills.join(' · ')}</span><span>~{meta.duration}s</span><span>{meta.control}</span><span>{getGameStatus(type).label}</span></div>
-                <div className="game-card-states">{equipped && <StateBadge state="secure" label="Equipped" compact />}{selected && <StateBadge state="cracked" label="Selected" compact />}{getGameStatus(type).status === 'featured' && <StateBadge state="secure" label="Featured" compact />}{recent.includes(type) && <span className="recent-tag">Recent</span>}</div>
+                <div className="game-card-states">{equipped && <StateBadge state="secure" label="Equipped" compact />}{selected && <StateBadge state="cracked" label="Selected" compact />}{getGameStatus(type).status === 'featured' && <StateBadge state="secure" label="Featured" compact />}{isPracticeOnlyModuleType(type) && <StateBadge state="warning" label="Practice only" compact />}{recent.includes(type) && <span className="recent-tag">Recent</span>}</div>
               </motion.article>
             );
           })}

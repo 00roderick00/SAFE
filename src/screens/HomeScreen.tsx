@@ -8,8 +8,6 @@ import {
   History,
   Settings,
   Shield,
-  ShieldCheck,
-  Lock as LockIcon,
   TestTube2,
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
@@ -26,7 +24,6 @@ import { usePlayerStore } from '../store/playerStore';
 import { InfoTip } from '../components/InfoTip';
 import { STAT_HELP } from '../game/statHelp';
 import { useSurfaceUnlocked } from '../store/useUnlockTier';
-import { requirementFor } from '../game/progression';
 import { haptics } from '../utils/haptics';
 import { api } from '../services/api';
 
@@ -38,8 +35,8 @@ export const HomeScreen = () => {
   const [timeRange, setTimeRange] = useState<TimeRange>('1W');
   const {
     safeBalance,
+    valuables,
     securityLoadout,
-    insurancePolicy,
     heistModeActive,
     heistModeExpiresAt,
     exitHeistMode,
@@ -52,9 +49,7 @@ export const HomeScreen = () => {
     defenseHistory,
   } = useGameStore();
 
-  const stats = calculateEconomyStats(safeBalance, securityLoadout);
-  const insured = Boolean(insurancePolicy && now < insurancePolicy.expiresAt);
-  const insuranceUnlocked = useSurfaceUnlocked('insurance');
+  const stats = calculateEconomyStats(valuables, securityLoadout);
   const securityUnlocked = useSurfaceUnlocked('security');
   const latestDefense = defenseHistory[0];
   const latestDefenseAge = latestDefense ? now - latestDefense.timestamp : Infinity;
@@ -87,9 +82,7 @@ export const HomeScreen = () => {
     ? 'Fill every lock slot before exposing your vault.'
     : stats.securityScore < 35
       ? 'Raise one lock difficulty or add a logic game to strengthen your mix.'
-      : insured
-        ? 'Defense ready. Test the sequence, then choose a target.'
-        : 'Defense ready. Insurance is optional before exposure.';
+      : 'Defense ready. Test the sequence, then choose a target.';
 
   useEffect(() => {
     const timer = window.setInterval(() => setNow(Date.now()), 1_000);
@@ -167,18 +160,18 @@ export const HomeScreen = () => {
           <SafeGraphic
             size={330}
             state={vaultState}
-            balance={safeBalance}
+            balance={valuables}
             locks={securityLoadout.modules}
-            insured={insured}
+            insured={false}
             onLockSelect={(index) => navigate(`/security/pick/${index}`)}
           />
         </motion.div>
 
         <section className="vault-metrics" aria-label="Vault status details">
-          <div><span>Balance<InfoTip label={STAT_HELP.balance.title} body={STAT_HELP.balance.body} align="start" /></span><strong>{formatTokens(safeBalance)}</strong></div>
+          <div><span>Tokens<InfoTip label={STAT_HELP.balance.title} body={STAT_HELP.balance.body} align="start" /></span><strong>{formatTokens(safeBalance)}</strong></div>
           <div><span>Potential loss<InfoTip label={STAT_HELP.potentialLoss.title} body={STAT_HELP.potentialLoss.body} align="end" /></span><strong className="text-warning">{formatTokens(stats.potentialLoot)}</strong></div>
           <div><span>Security<InfoTip label={STAT_HELP.security.title} body={STAT_HELP.security.body} align="start" /></span><strong>{securityLabel} · {Math.round(stats.securityScore)}</strong></div>
-          <div><span>Insurance<InfoTip label={STAT_HELP.insurance.title} body={STAT_HELP.insurance.body} align="end" /></span><strong>{insured ? 'Active' : 'Not active'}</strong></div>
+          <div><span>Valuables<InfoTip label="Valuables" body="Kept in the safe. Successful raids steal these, then destroy 25% of what they take." align="end" /></span><strong>{formatTokens(valuables)}</strong></div>
         </section>
 
         <StateFrame state={stats.securityScore < 35 ? 'warning' : 'secure'} className="next-action-panel" label="Recommended next action">
@@ -193,22 +186,6 @@ export const HomeScreen = () => {
           <button className="btn-secondary" onClick={() => navigate('/security?test=sequence')}>
             <TestTube2 size={18} aria-hidden="true" /> Test my vault
           </button>
-          {insuranceUnlocked ? (
-            <button className="btn-secondary" onClick={() => navigate('/insurance')}>
-              <ShieldCheck size={18} aria-hidden="true" /> Insurance
-            </button>
-          ) : (
-            <span className="locked-tool">
-              <button
-                className="btn-secondary opacity-45 cursor-not-allowed"
-                aria-disabled="true"
-                aria-label={`Insurance — locked. ${requirementFor('insurance')}.`}
-              >
-                <LockIcon size={18} aria-hidden="true" /> Insurance
-              </button>
-              <InfoTip label="Insurance" body={`Locked. ${requirementFor('insurance')} to buy cover. ${STAT_HELP.insurance.body}`} align="end" />
-            </span>
-          )}
         </div>
 
         <section className="home-section">

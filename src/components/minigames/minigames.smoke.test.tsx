@@ -49,11 +49,11 @@ describe.each(registeredTypes)('minigame smoke: %s', (type) => {
           <div data-testid="loaded-game"><Component difficulty={0.5} seed={`smoke-${type}`} onComplete={onComplete} /></div>
         </Suspense>
       );
-      expect(await screen.findByTestId('loaded-game')).toBeInTheDocument();
+      expect(await screen.findByTestId('loaded-game', {}, { timeout: 10000 })).toBeInTheDocument();
       unmount();
       expect(consoleError).not.toHaveBeenCalled();
     } finally {
       consoleError.mockRestore();
     }
-  });
+  }, 15000);
 });

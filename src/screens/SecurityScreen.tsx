@@ -24,7 +24,7 @@ import { InfoTip } from '../components/InfoTip';
 import { STAT_HELP } from '../game/statHelp';
 import { useSurfaceUnlocked } from '../store/useUnlockTier';
 import { calculateEconomyStats } from '../game/economy';
-import { isVerifiableModule } from '../game/lockSolutions';
+import { isRaidReadyLoadout, isVerifiableModule } from '../game/lockSolutions';
 import { api } from '../services/api';
 import { supabase } from '../services/supabaseClient';
 import { usePlayerStore } from '../store/playerStore';
@@ -40,22 +40,20 @@ const LOCK_ROLES = [
 export const SecurityScreen = () => {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
-  const { securityLoadout, safeBalance, insurancePolicy, reorderSecurityModules } = usePlayerStore();
-  const [now] = useState(() => Date.now());
+  const { securityLoadout, valuables, reorderSecurityModules } = usePlayerStore();
   const [testIndex, setTestIndex] = useState<number | null>(() => searchParams.get('test') === 'sequence' ? 0 : null);
   const [sequenceTest, setSequenceTest] = useState(() => searchParams.get('test') === 'sequence');
   const [testResults, setTestResults] = useState<MiniGameResult[]>([]);
-  const stats = calculateEconomyStats(safeBalance, securityLoadout);
-  const insured = Boolean(insurancePolicy && now < insurancePolicy.expiresAt);
+  const stats = calculateEconomyStats(valuables, securityLoadout);
   const marketUnlocked = useSurfaceUnlocked('marketplace');
   const createUnlocked = useSurfaceUnlocked('create');
-  const insuranceUnlocked = useSurfaceUnlocked('insurance');
   const mix = getDefenseMix(securityLoadout.modules.map((module) => module.type));
   // Composition guarantee: a safe with no server-verifiable lock cannot
   // defend real stakes — the server can't prove any lock was actually
   // beaten, so an attacker could only be stopped by forgeable checks. We
   // surface this and force such attacks to a loss server-side.
   const verifiableCount = securityLoadout.modules.filter((module) => isVerifiableModule(module)).length;
+  const raidReady = isRaidReadyLoadout(securityLoadout);
   const currentTestModule = testIndex === null ? null : securityLoadout.modules[testIndex];
 
   const persistLoadout = async () => {
@@ -106,16 +104,16 @@ export const SecurityScreen = () => {
       <main>
         <section className="defense-summary">
           <div className="defense-summary__score"><Shield size={30} /><span>SECURITY STRENGTH<InfoTip label={STAT_HELP.securityStrength.title} body={STAT_HELP.securityStrength.body} align="start" /></span><strong>{Math.round(stats.securityScore)}</strong><small>{stats.securityScore >= 65 ? 'Hardened' : stats.securityScore >= 35 ? 'Operational' : 'Vulnerable'}</small></div>
-          <div className="defense-summary__intel"><span>Potential breach loss <b>{Math.round(stats.potentialLoot).toLocaleString()} TK</b><InfoTip label={STAT_HELP.potentialBreachLoss.title} body={STAT_HELP.potentialBreachLoss.body} align="end" /></span><span>Insurance <b>{insured ? 'Active' : 'Not active'}</b><InfoTip label={STAT_HELP.insurance.title} body={STAT_HELP.insurance.body} align="end" /></span><span>Skill coverage <b>{mix.covered.length} / 5</b><InfoTip label={STAT_HELP.skillCoverage.title} body={STAT_HELP.skillCoverage.body} align="end" /></span></div>
+          <div className="defense-summary__intel"><span>Potential breach loss <b>{Math.round(stats.potentialLoot).toLocaleString()} valuables</b><InfoTip label={STAT_HELP.potentialBreachLoss.title} body={STAT_HELP.potentialBreachLoss.body} align="end" /></span><span>Skill coverage <b>{mix.covered.length} / 5</b><InfoTip label={STAT_HELP.skillCoverage.title} body={STAT_HELP.skillCoverage.body} align="end" /></span></div>
         </section>
 
-        {verifiableCount === 0 && (
+        {!raidReady && (
           <StateFrame state="failed" className="verify-warning" label="Safe not defendable" aria-live="polite">
             <Shield size={22} />
             <div>
-              <p className="eyebrow">UNVERIFIED DEFENSE</p>
+              <p className="eyebrow">PRACTICE-ONLY LOCKS</p>
               <strong>This safe can't defend real stakes</strong>
-              <span>None of its locks can be verified by the server, so raids on it are auto-forfeited by the attacker (no tokens are ever won or lost). Equip at least one verifiable lock — Keypad, Color Code, or Combo Dial — or a custom game.</span>
+              <span>Every raid lock must be checked by the server. Equip Keypad, Pattern, Color Code, Combo Dial, Safe Dial, Checkmate, or a player-made DSL game. Luck and timing games stay in practice. {verifiableCount} of {securityLoadout.modules.length} locks are raid-ready.</span>
             </div>
             <button className="text-button" onClick={() => navigate('/security/pick/2')}>Fix it <ChevronRight size={15} /></button>
           </StateFrame>
@@ -161,11 +159,6 @@ export const SecurityScreen = () => {
           )}
         </section>
 
-        {insuranceUnlocked ? (
-          <StateFrame state={insured ? 'secure' : 'warning'} className="insurance-link" label="Insurance state"><Shield size={22} /><div><p className="eyebrow">INSURANCE</p><strong>{insured ? `${Math.round((insurancePolicy?.coverage ?? 0) * 100)}% coverage active` : 'No active loss coverage'}</strong></div><button className="text-button" onClick={() => navigate('/insurance')}>{insured ? 'Manage' : 'Review plans'} <ChevronRight size={15} /></button></StateFrame>
-        ) : (
-          <StateFrame state="warning" className="insurance-link opacity-60" label="Insurance state"><Shield size={22} /><div><p className="eyebrow">INSURANCE</p><strong>Locked — {requirementFor('insurance').toLowerCase()}</strong></div><LockKeyhole size={16} aria-hidden="true" /></StateFrame>
-        )}
       </main>
 
       <AnimatePresence>

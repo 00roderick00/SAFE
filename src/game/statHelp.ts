@@ -20,11 +20,11 @@ export const STAT_HELP = {
   // ---- Safe screen -------------------------------------------------
   balance: {
     title: 'Balance',
-    body: `Tokens held in your safe. A single breach can take at most ${pct(ECONOMY.lootFraction)} of it, and your balance never drops below ${tokens(ECONOMY.principalFloor)} TK.`,
+    body: `Tokens you can stake on raids. They are earned, never bought, and a failed raid sends the stake to the defender.`,
   },
   potentialLoss: {
     title: 'Potential loss',
-    body: `The most one successful raid can take: ${pct(ECONOMY.lootFraction)} of your balance, capped at ${tokens(ECONOMY.lootCap)} TK. Raiders must crack every lock to collect it.`,
+    body: `The most one successful raid can take from your valuables: the lower of your safe-tier percentage and ${tokens(ECONOMY.valuables.perRaidFlatCap)}, with ${pct(ECONOMY.valuables.protectedFloorRate)} of the vault protected.`,
   },
   security: {
     title: 'Security',

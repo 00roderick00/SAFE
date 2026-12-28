@@ -16,16 +16,59 @@
 
 import { createRng } from './rng.ts';
 import type { SecurityLoadout } from './types.ts';
+import {
+  derivePatternSolution,
+  deriveSafeDialSolution,
+  verifyIntAnswer,
+} from './lock-puzzles.ts';
 
 /** Lock types whose outcome the server can independently verify by
  *  recomputing the seed-derived answer. These are single-secret
- *  "reproduce the hidden code" locks. (Multi-round locks like `sequence`
- *  are class-2 for now and rely on the composition rule.) */
-export const VERIFIABLE_LOCK_TYPES = ['keypad', 'colorcode', 'combination'] as const;
+ *  "reproduce the hidden code" locks. */
+export const VERIFIABLE_LOCK_TYPES = ['keypad', 'colorcode', 'combination', 'pattern', 'safedial'] as const;
 export type VerifiableLockType = (typeof VERIFIABLE_LOCK_TYPES)[number];
+
+/** Luck / timing / unverifiable games: playable in practice, never in raids. */
+export const PRACTICE_ONLY_MODULE_TYPES = [
+  'timing',
+  'cipher',
+  'reaction',
+  'tetris',
+  'sequence',
+  'slider',
+  'rotation',
+  'wire',
+  'fingerprint',
+  'morse',
+  'breakout',
+  'quickmath',
+  'memorymatch',
+  'sudoku',
+  'jigsaw',
+  'wordsearch',
+  'logic',
+  'maze',
+  'spotdiff',
+  'numsequence',
+  'pacman',
+  'spaceinvaders',
+  'frogger',
+  'donkeykong',
+  'centipede',
+  'asteroids',
+  'snake',
+  'galaga',
+  'digdug',
+  'qbert',
+  'wordscramble',
+] as const;
 
 export function isVerifiableLockType(t: string): t is VerifiableLockType {
   return (VERIFIABLE_LOCK_TYPES as readonly string[]).includes(t);
+}
+
+export function isPracticeOnlyModuleType(t: string): boolean {
+  return (PRACTICE_ONLY_MODULE_TYPES as readonly string[]).includes(t);
 }
 
 const clamp01 = (n: number): number => (Number.isFinite(n) ? Math.max(0, Math.min(1, n)) : 0);
@@ -41,7 +84,7 @@ interface LockSpec {
 
 // Lengths mirror the pre-existing per-game difficulty scaling so the
 // games feel the same; they now live here as the one canonical formula.
-const LOCK_SPECS: Record<VerifiableLockType, LockSpec> = {
+const LOCK_SPECS: Record<'keypad' | 'colorcode' | 'combination', LockSpec> = {
   keypad: { alphabet: 10, length: (d) => 4 + Math.round(4 * clamp01(d)) }, // 4..8 digits
   colorcode: { alphabet: 6, length: (d) => 3 + Math.floor(clamp01(d)) }, // 3..4 colors
   combination: { alphabet: 10, length: (d) => 3 + Math.floor(clamp01(d)) }, // 3..4 dials
@@ -52,6 +95,8 @@ const LOCK_SPECS: Record<VerifiableLockType, LockSpec> = {
  * [0, alphabet). Deterministic in (type, seed, difficulty).
  */
 export function deriveLockSolution(type: VerifiableLockType, seed: string, difficulty: number): number[] {
+  if (type === 'pattern') return derivePatternSolution(seed, difficulty);
+  if (type === 'safedial') return deriveSafeDialSolution(seed, difficulty);
   const spec = LOCK_SPECS[type];
   const rng = createRng(`${type}:${seed}`);
   const len = Math.max(1, spec.length(difficulty));
@@ -60,6 +105,7 @@ export function deriveLockSolution(type: VerifiableLockType, seed: string, diffi
 
 /** Number of slots the given lock has for the given difficulty. */
 export function lockSolutionLength(type: VerifiableLockType, difficulty: number): number {
+  if (type === 'pattern' || type === 'safedial') return deriveLockSolution(type, 'length-probe', difficulty).length;
   return Math.max(1, LOCK_SPECS[type].length(difficulty));
 }
 
@@ -89,6 +135,9 @@ export function verifyLockAnswer(
   answer: unknown
 ): boolean {
   const expected = deriveLockSolution(type, seed, difficulty);
+  if (type === 'pattern' || type === 'safedial') {
+    return verifyIntAnswer(expected, answer);
+  }
   const got = normalizeAnswer(answer);
   if (!got || got.length !== expected.length) return false;
   return got.every((v, i) => v === expected[i]);
@@ -101,13 +150,20 @@ export function verifyLockAnswer(
  *  against a deterministic defense (see chess-puzzle.ts). */
 export function isVerifiableModule(module: { type: string; customConfig?: { mode?: string } }): boolean {
   if (module.customConfig?.mode === 'dsl_program') return true;
+  if (module.customConfig?.mode === 'engine_config') return false;
   if (module.type === 'chesspuzzle') return true;
   return isVerifiableLockType(module.type);
 }
 
-/** How many modules in a loadout the server can independently verify. A
- *  safe with zero cannot be defended at real stakes — see the
- *  composition rule enforced in submit_result. */
+/** How many modules in a loadout the server can independently verify. */
 export function countVerifiableModules(loadout: SecurityLoadout): number {
   return loadout.modules.reduce((n, m) => n + (isVerifiableModule(m) ? 1 : 0), 0);
 }
+
+/** A raid loadout is legal only when EVERY lock is server-verifiable.
+ *  Practice-only and unverifiable games cannot guard real stakes. */
+export function isRaidReadyLoadout(loadout: { modules: { type: string; customConfig?: { mode?: string } }[] }): boolean {
+  return loadout.modules.length > 0 && loadout.modules.every((m) => isVerifiableModule(m));
+}
+
+export const RAID_MODULE_TYPES = ['keypad', 'colorcode', 'combination', 'pattern', 'safedial', 'chesspuzzle'] as const;
