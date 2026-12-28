@@ -227,7 +227,7 @@ export const TetrisGame = ({ difficulty, seed, onComplete }: MiniGameProps) => {
   }, [board, piece]);
 
   return (
-    <MiniGameChrome name="Tetris" objective={`Clear ${targetLines} lines`} timeLeft={timeLeft} progress={{ current: linesCleared, total: targetLines, label: 'Lines' }} status={status} statusTone={statusTone}
+    <MiniGameChrome name="Stack Breach" objective={`Clear ${targetLines} lines`} timeLeft={timeLeft} progress={{ current: linesCleared, total: targetLines, label: 'Lines' }} status={status} statusTone={statusTone}
       controls={<>
         <button className="game-control" onClick={() => move('left')} aria-label="Move piece left"><ArrowLeft /><span>Left</span><kbd>←</kbd></button>
         <button className="game-control" onClick={() => move('rotate')} aria-label="Rotate piece clockwise"><RotateCw /><span>Rotate</span><kbd>↑</kbd></button>
@@ -236,7 +236,7 @@ export const TetrisGame = ({ difficulty, seed, onComplete }: MiniGameProps) => {
         <button className="game-control game-control--wide" onClick={() => move('drop')} aria-label="Hard drop piece"><ChevronsDown /><span>Hard drop</span><kbd>Space</kbd></button>
       </>}
     >
-      <div ref={boardElRef} className="tetris-board" role="img" aria-label={`Tetris board, ${linesCleared} of ${targetLines} lines cleared`}
+      <div ref={boardElRef} className="tetris-board" role="img" aria-label={`Stack Breach board, ${linesCleared} of ${targetLines} lines cleared`}
         style={{ touchAction: 'none' }}
         onPointerDown={handlePointerDown} onPointerMove={handlePointerMove} onPointerUp={handlePointerUp} onPointerCancel={handlePointerCancel}>
         {displayBoard.flatMap((row, rowIndex) => row.map((cell, columnIndex) => <span key={`${rowIndex}-${columnIndex}`} className={cell ? `filled color-${cell}` : ''} />))}

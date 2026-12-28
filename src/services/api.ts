@@ -464,7 +464,21 @@ export const api = {
       .eq('attacker_id', userId)
       .eq('status', 'won');
     if (wonErr) throw wonErr;
-    return { completed: completed ?? 0, won: won ?? 0 };
+
+    // A player who has only defended still needs History (and the rest
+    // of tier 1) so they can review the raid that just hit them.
+    let defended = 0;
+    const safe = await api.getSafe(userId);
+    if (safe?.id) {
+      const { count: defenseCount, error: defenseErr } = await supabase
+        .from('attacks')
+        .select('id', { count: 'exact', head: true })
+        .eq('defender_safe_id', safe.id)
+        .neq('status', 'pending');
+      if (defenseErr) throw defenseErr;
+      defended = defenseCount ?? 0;
+    }
+    return { completed: (completed ?? 0) + defended, won: won ?? 0 };
   },
 
   async listPendingAttacks(userId: string): Promise<{ id: string; created_at: string }[]> {

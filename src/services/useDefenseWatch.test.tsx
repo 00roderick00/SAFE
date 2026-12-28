@@ -148,6 +148,7 @@ describe('defence events land in the defender History', () => {
     expect(event.success).toBe(true); // we held
     expect(event.feeEarned).toBe(40);
     expect(event.lootLost).toBe(0);
+    expect(usePlayerStore.getState().completedHeists).toBeGreaterThanOrEqual(1);
   });
 
   it('re-reporting the same attack does not duplicate it', async () => {
