@@ -3,17 +3,6 @@
 import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 
-export interface LeaderboardEntry {
-  id: string;
-  username: string;
-  score: number;
-  rank: number;
-  safeBalance: number;
-  totalHeists: number;
-  successRate: number;
-  isPlayer?: boolean;
-}
-
 interface PlayerProfile {
   id: string;
   username: string;
@@ -38,36 +27,14 @@ interface Achievement {
 }
 
 interface SocialStore {
-  leaderboard: LeaderboardEntry[];
   playerProfile: PlayerProfile | null;
   achievements: Achievement[];
 
   // Actions
-  refreshLeaderboard: () => void;
   updatePlayerProfile: (profile: Partial<PlayerProfile>) => void;
   unlockAchievement: (id: string) => void;
   checkAchievements: (stats: { heists: number; defenses: number; balance: number; score: number }) => void;
 }
-
-// Generate fake leaderboard data
-const generateLeaderboard = (): LeaderboardEntry[] => {
-  const names = [
-    'CryptoKing', 'SafeCracker99', 'VaultHunter', 'NeonRaider', 'BitBandit',
-    'ShadowThief', 'DigitalGhost', 'CyberWolf', 'PixelPirate', 'DataDemon',
-    'ByteBurglar', 'HexHacker', 'MatrixMaster', 'QuantumThief', 'NightOwl42',
-    'SteelViper', 'IronFang', 'GhostByte', 'TechNinja', 'CodeBreaker',
-  ];
-
-  return names.map((name, index) => ({
-    id: `player-${index}`,
-    username: name,
-    score: Math.floor(50000 - index * 2000 - Math.random() * 1000),
-    rank: index + 1,
-    safeBalance: Math.floor(10000 - index * 400 - Math.random() * 500),
-    totalHeists: Math.floor(100 - index * 4 - Math.random() * 10),
-    successRate: Math.max(0.3, 0.85 - index * 0.02 - Math.random() * 0.1),
-  }));
-};
 
 // Available achievements
 const AVAILABLE_ACHIEVEMENTS: Achievement[] = [
@@ -132,15 +99,8 @@ const AVAILABLE_ACHIEVEMENTS: Achievement[] = [
 export const useSocialStore = create<SocialStore>()(
   persist(
     (set, get) => ({
-      leaderboard: generateLeaderboard(),
       playerProfile: null,
       achievements: [],
-
-      refreshLeaderboard: () => {
-        // Regenerate leaderboard with some variation
-        const newLeaderboard = generateLeaderboard();
-        set({ leaderboard: newLeaderboard });
-      },
 
       updatePlayerProfile: (profile) =>
         set((state) => ({

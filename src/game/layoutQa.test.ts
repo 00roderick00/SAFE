@@ -19,6 +19,10 @@ describe('responsive shell CSS contracts', () => {
     expect(css).toMatch(/button,\s*a\[href\],\s*\[role='button'\]\s*\{\s*min-height: 44px;/);
   });
 
+  it('keeps the heist briefing action above the fixed nav', () => {
+    expect(css).toContain('padding-bottom: calc(40px + var(--safe-nav-height) + env(safe-area-inset-bottom));');
+  });
+
   it('constrains desktop gameplay and disables decorative motion when requested', () => {
     expect(css).toContain('--safe-content-width: 760px;');
     expect(css).toContain('@media (prefers-reduced-motion: reduce)');

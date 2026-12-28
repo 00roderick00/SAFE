@@ -5,6 +5,8 @@
 import { supabase } from './supabaseClient';
 import { clientSupportedModuleTypes } from '../components/minigames/registry';
 import { migrateRetiredLoadout } from '../game/roster';
+import type { SettledAttackRow } from '../game/history';
+import type { LeaderboardSnapshot } from '../game/leaderboard';
 import type {
   ModuleType,
   SecurityLoadout,
@@ -310,14 +312,100 @@ export const api = {
     if (error) throw error;
   },
 
-  async getSafe(userId: string): Promise<{ id: string; balance: number; security_loadout: SecurityLoadout } | null> {
+  async getSafe(userId: string): Promise<{
+    id: string;
+    balance: number;
+    security_loadout: SecurityLoadout;
+    exposed_until: string | null;
+  } | null> {
     const { data, error } = await supabase
       .from('safes')
-      .select('id, balance, security_loadout')
+      .select('id, balance, security_loadout, exposed_until')
       .eq('owner_id', userId)
       .maybeSingle();
     if (error) throw error;
     return data;
+  },
+
+  /** Public handle + balance rows for the leaderboard. Reads the
+   *  snapshot view the target list already uses — no fake names. */
+  async listLeaderboardSnapshots(limit = 50): Promise<LeaderboardSnapshot[]> {
+    const { data, error } = await supabase
+      .from('public_safe_snapshots')
+      .select('owner_id, handle, balance')
+      .order('balance', { ascending: false })
+      .limit(limit);
+    if (error) throw error;
+    return (data ?? []).map((row) => ({
+      ownerId: row.owner_id as string,
+      handle: (row.handle as string | null) ?? null,
+      balance: (row.balance as number) ?? 0,
+    }));
+  },
+
+  /** Settled attacks this user fought, as attacker or defender.
+   *  RLS already limits `attacks` to rows the caller took part in. */
+  async listSettledAttacks(userId: string): Promise<{
+    asAttacker: SettledAttackRow[];
+    asDefender: SettledAttackRow[];
+    attackerHandles: Record<string, string>;
+    defenderHandles: Record<string, string>;
+  }> {
+    const safe = await api.getSafe(userId);
+    const attackSelect =
+      'id, attacker_id, defender_safe_id, is_bot_target, bot_target, stake, status, loot, platform_fee, resolved_at, created_at';
+
+    const { data: attackerRows, error: attackerErr } = await supabase
+      .from('attacks')
+      .select(attackSelect)
+      .eq('attacker_id', userId)
+      .neq('status', 'pending')
+      .order('created_at', { ascending: false })
+      .limit(50);
+    if (attackerErr) throw attackerErr;
+
+    let defenderRows: SettledAttackRow[] = [];
+    if (safe?.id) {
+      const { data, error } = await supabase
+        .from('attacks')
+        .select(attackSelect)
+        .eq('defender_safe_id', safe.id)
+        .neq('status', 'pending')
+        .order('created_at', { ascending: false })
+        .limit(50);
+      if (error) throw error;
+      defenderRows = (data ?? []) as SettledAttackRow[];
+    }
+
+    const asAttacker = (attackerRows ?? []) as SettledAttackRow[];
+    const attackerIds = [...new Set(defenderRows.map((row) => row.attacker_id).filter(Boolean))];
+    const defenderSafeIds = [
+      ...new Set(asAttacker.map((row) => row.defender_safe_id).filter((id): id is string => Boolean(id))),
+    ];
+
+    const attackerHandles: Record<string, string> = {};
+    if (attackerIds.length > 0) {
+      const { data: profiles } = await supabase
+        .from('public_profiles')
+        .select('id, handle')
+        .in('id', attackerIds);
+      for (const profile of profiles ?? []) {
+        attackerHandles[profile.id as string] = ((profile.handle as string | null) ?? 'Raider');
+      }
+    }
+
+    const defenderHandles: Record<string, string> = {};
+    if (defenderSafeIds.length > 0) {
+      const { data: snapshots } = await supabase
+        .from('public_safe_snapshots')
+        .select('id, handle')
+        .in('id', defenderSafeIds);
+      for (const snapshot of snapshots ?? []) {
+        defenderHandles[snapshot.id as string] = ((snapshot.handle as string | null) ?? 'Player');
+      }
+    }
+
+    return { asAttacker, asDefender: defenderRows, attackerHandles, defenderHandles };
   },
 
   /**

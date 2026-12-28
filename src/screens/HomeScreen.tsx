@@ -28,6 +28,7 @@ import { STAT_HELP } from '../game/statHelp';
 import { useSurfaceUnlocked } from '../store/useUnlockTier';
 import { requirementFor } from '../game/progression';
 import { haptics } from '../utils/haptics';
+import { api } from '../services/api';
 
 const formatTokens = (value: number) => `${Math.round(value).toLocaleString()} TK`;
 
@@ -54,6 +55,7 @@ export const HomeScreen = () => {
   const stats = calculateEconomyStats(safeBalance, securityLoadout);
   const insured = Boolean(insurancePolicy && now < insurancePolicy.expiresAt);
   const insuranceUnlocked = useSurfaceUnlocked('insurance');
+  const securityUnlocked = useSurfaceUnlocked('security');
   const latestDefense = defenseHistory[0];
   const latestDefenseAge = latestDefense ? now - latestDefense.timestamp : Infinity;
   const vaultState: VaultState = heistModeActive
@@ -97,6 +99,9 @@ export const HomeScreen = () => {
   useEffect(() => {
     if (heistModeActive && heistModeExpiresAt && now >= heistModeExpiresAt) {
       exitHeistMode();
+      // Local timer expiry must also close the server window. Leaving
+      // exposed_until set would keep the vault listed as a target.
+      void api.setExposure(false).catch((err) => console.warn('[exposure] close on expiry failed', err));
       addNotification({
         type: 'heist_ended',
         title: 'Exposure ended',
@@ -118,11 +123,16 @@ export const HomeScreen = () => {
     setTimeRange(range);
   }, []);
 
+  const needsDefenseWork = securityLoadout.modules.length < 3 || stats.securityScore < 35;
+  // Security stays locked until the first heist. Sending a brand-new
+  // player to /security from the vault CTA lands on the locked screen.
+  const sendToSecurity = needsDefenseWork && securityUnlocked;
+
   const handlePrimaryAction = () => {
     haptics.medium();
     if (heistModeActive) {
       navigate('/heist');
-    } else if (securityLoadout.modules.length < 3 || stats.securityScore < 35) {
+    } else if (sendToSecurity) {
       navigate('/security');
     } else {
       navigate('/heist');
@@ -131,7 +141,7 @@ export const HomeScreen = () => {
 
   const primaryLabel = heistModeActive
     ? 'Continue heist'
-    : securityLoadout.modules.length < 3 || stats.securityScore < 35
+    : sendToSecurity
       ? 'Strengthen defenses'
       : 'Enter heist mode';
 
@@ -240,7 +250,11 @@ export const HomeScreen = () => {
 
       <div className="action-bar" aria-label="Vault actions">
         {heistModeActive && (
-          <button className="btn-secondary" onClick={() => { haptics.light(); exitHeistMode(); }}>
+          <button className="btn-secondary" onClick={() => {
+            haptics.light();
+            exitHeistMode();
+            void api.setExposure(false).catch((err) => console.warn('[exposure] close failed', err));
+          }}>
             Exit exposure
           </button>
         )}

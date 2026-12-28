@@ -2,9 +2,14 @@ import { useEffect } from 'react';
 import type { Session } from '@supabase/supabase-js';
 import { api, migrateLocalIfNeeded } from './api';
 import { usePlayerStore } from '../store/playerStore';
+import { useGameStore } from '../store/gameStore';
 import { migrateRetiredLoadout } from '../game/roster';
 import { calculateSecurityScore } from '../game/economy';
 import { getUnlockTier } from '../game/progression';
+import {
+  buildAttackResultFromSettledRow,
+  buildDefenseEventFromSettledRow,
+} from '../game/history';
 
 /**
  * On every fresh session, hydrate the client stores from the server.
@@ -98,13 +103,39 @@ export function useHydrateFromServer(session: Session | null) {
             }
           }
           if (cancelled) return;
+          const exposedUntilMs = safe.exposed_until ? new Date(safe.exposed_until).getTime() : NaN;
+          const stillExposed = Number.isFinite(exposedUntilMs) && exposedUntilMs > Date.now();
           usePlayerStore.setState({
             id: userId,
             safeBalance: safe.balance,
             securityLoadout: loadout,
             username: profile?.handle ?? state.username,
             riskRating: profile?.mmr ?? state.riskRating,
+            heistModeActive: stillExposed,
+            heistModeExpiresAt: stillExposed ? exposedUntilMs : null,
           });
+        }
+
+        // History is stored on the server as attack rows. The local
+        // log is only a cache — rebuild it so a refresh, a second
+        // device, or a missed defence poll still shows real fights.
+        try {
+          const history = await api.listSettledAttacks(userId);
+          if (cancelled) return;
+          const attacks = history.asAttacker.map((row) => {
+            const botHandle = row.bot_target?.handle?.trim();
+            const targetName = row.is_bot_target
+              ? (botHandle || 'Bot')
+              : (row.defender_safe_id && history.defenderHandles[row.defender_safe_id]) || 'Player';
+            return buildAttackResultFromSettledRow(row, targetName);
+          });
+          const defenses = history.asDefender.map((row) =>
+            buildDefenseEventFromSettledRow(row, history.attackerHandles[row.attacker_id] ?? 'Raider'),
+          );
+          useGameStore.getState().mergeServerHistory(attacks, defenses);
+        } catch (historyErr) {
+          // eslint-disable-next-line no-console
+          console.warn('[hydrate] history fetch failed', historyErr);
         }
       } catch (err) {
         // eslint-disable-next-line no-console

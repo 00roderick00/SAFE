@@ -1,5 +1,11 @@
 import { describe, it, expect } from 'vitest';
-import { buildServerAttackResult, buildDefenseEventFromAttack } from './history';
+import {
+  buildServerAttackResult,
+  buildDefenseEventFromAttack,
+  buildAttackResultFromSettledRow,
+  buildDefenseEventFromSettledRow,
+  mergeHistoryById,
+} from './history';
 import type { SubmitResultPayload } from '../services/api';
 
 describe('buildServerAttackResult', () => {
@@ -84,5 +90,52 @@ describe('buildDefenseEventFromAttack', () => {
     const b = buildDefenseEventFromAttack({ ...base, status: 'lost' });
     expect(a.id).toBe('defense-atk-1');
     expect(a.id).toBe(b.id);
+  });
+});
+
+describe('settled attack rows rebuild History', () => {
+  const row = {
+    id: 'atk-server',
+    attacker_id: 'user-a',
+    defender_safe_id: 'safe-b',
+    is_bot_target: false,
+    bot_target: null,
+    stake: 31,
+    status: 'won',
+    loot: 90,
+    platform_fee: 7,
+    resolved_at: new Date(99).toISOString(),
+    created_at: new Date(50).toISOString(),
+  };
+
+  it('maps a won attack to net loot using the server row id', () => {
+    const attack = buildAttackResultFromSettledRow(row, 'vault-b');
+    expect(attack.id).toBe('attack-atk-server');
+    expect(attack.success).toBe(true);
+    expect(attack.lootGained).toBe(83);
+    expect(attack.targetName).toBe('vault-b');
+    expect(attack.timestamp).toBe(99);
+  });
+
+  it('maps a breach as a defender loss', () => {
+    const defense = buildDefenseEventFromSettledRow(row, 'raider-a');
+    expect(defense.id).toBe('defense-atk-server');
+    expect(defense.success).toBe(false);
+    expect(defense.lootLost).toBe(90);
+    expect(defense.attackerName).toBe('raider-a');
+  });
+});
+
+describe('mergeHistoryById', () => {
+  it('lets a later server row replace the same local id and keeps unique local rows', () => {
+    const merged = mergeHistoryById(
+      [
+        { id: 'attack-1', timestamp: 1 },
+        { id: 'local-only', timestamp: 3 },
+      ],
+      [{ id: 'attack-1', timestamp: 4 }],
+    );
+    expect(merged.map((row) => row.id)).toEqual(['attack-1', 'local-only']);
+    expect(merged[0].timestamp).toBe(4);
   });
 });

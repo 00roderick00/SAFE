@@ -1712,6 +1712,13 @@ input:focus-visible,
   padding: 0 16px 40px;
 }
 
+/* The briefing's primary action sits at the bottom of a tall phone
+   screen. Extra trailing space keeps "Expose for 10 minutes" above
+   the fixed nav instead of underneath it. */
+.heist-briefing {
+  padding-bottom: calc(40px + var(--safe-nav-height) + env(safe-area-inset-bottom));
+}
+
 .heist-briefing {
   background:
     linear-gradient(150deg, rgba(255, 174, 66, .08), transparent 35%),
