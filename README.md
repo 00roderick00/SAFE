@@ -1,10 +1,9 @@
 # SAFE
 
-> ## ⚠️ Correct repository & branch
-> The production app is the **nested** repo **`~/SAFE/SAFE`** on branch **`codex-rebuild`** (also merged into **`main`**, the production source).
-> The **parent `~/SAFE` is an OBSOLETE build — never build, test, or deploy it as SAFE.**
-> Before any build/deploy, run **`npm run verify-repo`** (non-destructive; exits non-zero if you're in the wrong repo). See `scripts/verify-repo.sh`.
-> Remote: `github.com/00roderick00/SAFE`. Deploy details in `DEPLOY.md`.
+> ## Production source
+> This repository **is** the current SAFE app. Production is **`main`** on `github.com/00roderick00/SAFE`, deployed by Vercel to https://safe-orpin-xi.vercel.app.
+> GitHub Pages (`00roderick00.github.io/SAFE`) still serves an old January 2026 client-only build — do not treat it as the live game.
+> `npm run verify-repo` remains a read-only marker check. Deploy details: `DEPLOY.md`. Playtest review: `REVIEW.md`.
 
 SAFE is a neo-noir tactical heist game about building a three-lock vault, exposing it to attack, and breaching other players' defenses. Its primary loop is:
 

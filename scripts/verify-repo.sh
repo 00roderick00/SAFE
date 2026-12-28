@@ -2,9 +2,9 @@
 # verify-repo.sh — confirm you are in the CORRECT SAFE repository before
 # building, testing, or deploying.
 #
-# The rebuilt, production app is the NESTED repo at  ~/SAFE/SAFE  on the
-# `codex-rebuild` branch (which is also merged into `main`). The PARENT
-# ~/SAFE holds an OLDER build that must never be deployed as SAFE.
+# The rebuilt, production app is this repository on `main`. Older local
+# copies (a parent ~/SAFE tree, or the January GitHub Pages build) must
+# never be deployed as SAFE.
 #
 # This script is read-only and non-destructive. It exits non-zero (and
 # prints why) if it does not detect the rebuilt app, so it is safe to
@@ -30,8 +30,8 @@ for m in "${markers[@]}"; do
 done
 if [ "${#missing[@]}" -gt 0 ]; then
   fail "this git root ($root) is missing rebuilt-app markers: ${missing[*]}.
-       You are probably in the obsolete parent repo (~/SAFE). The correct
-       app is the nested ~/SAFE/SAFE on branch codex-rebuild."
+       You are probably in an obsolete copy of SAFE. The correct app is
+       github.com/00roderick00/SAFE on branch main."
 fi
 
 # Nested-path sanity: expect .../SAFE/SAFE (parent dir also named SAFE).
@@ -44,7 +44,7 @@ fi
 branch="$(git rev-parse --abbrev-ref HEAD 2>/dev/null || echo unknown)"
 ok "Rebuilt SAFE app detected."
 ok "Repo root : $root"
-ok "Branch    : $branch  (expected: codex-rebuild or main)"
-if [ "$branch" != "codex-rebuild" ] && [ "$branch" != "main" ]; then
-  printf '\033[33m! branch is "%s" — production source is main (fast-forwarded from codex-rebuild).\033[0m\n' "$branch" >&2
+ok "Branch    : $branch  (production source: main)"
+if [ "$branch" != "main" ]; then
+  printf '\033[33m! branch is "%s" — production source is main.\033[0m\n' "$branch" >&2
 fi

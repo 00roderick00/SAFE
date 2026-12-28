@@ -7,6 +7,7 @@ import { generateBotFeed, generatePracticeSafe } from '../game/matchmaking';
 import { ECONOMY } from '../game/constants';
 import { calculateAttackFee, processInsuranceClaim } from '../game/economy';
 import { api } from '../services/api';
+import { mergeHistoryById } from '../game/history';
 import { usePlayerStore } from './playerStore';
 
 interface GameStore {
@@ -35,6 +36,9 @@ interface GameStore {
   getPracticeSafe: () => BotSafe;
   addAttackResult: (result: AttackResult) => void;
   addDefenseEvent: (event: DefenseEvent) => void;
+  /** Merge server-backed History rows into the local log without
+   *  dropping fights that only exist on this device. */
+  mergeServerHistory: (attacks: AttackResult[], defenses: DefenseEvent[]) => void;
   addNotification: (notification: Omit<GameNotification, 'id' | 'timestamp' | 'read'>) => void;
   markNotificationRead: (id: string) => void;
   clearNotifications: () => void;
@@ -114,7 +118,7 @@ export const useGameStore = create<GameStore>()(
 
       addAttackResult: (result) => {
         set((state) => ({
-          attackHistory: [result, ...state.attackHistory].slice(0, 50), // keep last 50
+          attackHistory: mergeHistoryById(state.attackHistory, [result]),
         }));
         // Every settled heist (win or lose) advances the progressive-
         // disclosure ladder; the durable count lives in the server's
@@ -124,7 +128,13 @@ export const useGameStore = create<GameStore>()(
 
       addDefenseEvent: (event) =>
         set((state) => ({
-          defenseHistory: [event, ...state.defenseHistory].slice(0, 50),
+          defenseHistory: mergeHistoryById(state.defenseHistory, [event]),
+        })),
+
+      mergeServerHistory: (attacks, defenses) =>
+        set((state) => ({
+          attackHistory: mergeHistoryById(state.attackHistory, attacks),
+          defenseHistory: mergeHistoryById(state.defenseHistory, defenses),
         })),
 
       addNotification: (notification) =>

@@ -107,6 +107,7 @@ export const HeistScreen = () => {
   useEffect(() => {
     if (heistModeActive && heistModeExpiresAt && now >= heistModeExpiresAt) {
       exitHeistMode();
+      void api.setExposure(false).catch((err) => console.warn('[exposure] close on expiry failed', err));
       navigate('/');
     }
   }, [heistModeActive, heistModeExpiresAt, now, exitHeistMode, navigate]);

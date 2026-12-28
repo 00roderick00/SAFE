@@ -1,72 +1,52 @@
-import { useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { ArrowLeft, Medal, RefreshCw, Trophy, Target, Shield } from 'lucide-react';
-import { useSocialStore, LeaderboardEntry } from '../store/socialStore';
+import { ArrowLeft, Medal, RefreshCw, Trophy } from 'lucide-react';
 import { usePlayerStore } from '../store/playerStore';
-
-type LeaderboardTab = 'earnings' | 'heists' | 'defense';
+import { useSession } from '../services/useSession';
+import { api } from '../services/api';
+import { isSupabaseConfigured } from '../services/supabaseClient';
+import { rankLeaderboardByBalance, type RankedLeaderboardEntry } from '../game/leaderboard';
 
 export const LeaderboardScreen = () => {
   const navigate = useNavigate();
-  const [activeTab, setActiveTab] = useState<LeaderboardTab>('earnings');
+  const session = useSession();
+  const { id, username, safeBalance } = usePlayerStore();
+  const [entries, setEntries] = useState<RankedLeaderboardEntry[]>([]);
   const [isRefreshing, setIsRefreshing] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [loaded, setLoaded] = useState(false);
 
-  const { leaderboard, refreshLeaderboard } = useSocialStore();
-  const { username, safeBalance, successfulHeists } = usePlayerStore();
-
-  // Add player to leaderboard
-  const playerEntry = {
-    id: 'player',
+  const player = {
+    id: session?.user?.id ?? id,
     username: username || 'You',
-    score: safeBalance,
-    rank: 0,
     safeBalance,
-    totalHeists: successfulHeists,
-    successRate: successfulHeists > 0 ? 0.65 : 0,
-    isPlayer: true,
   };
 
-  // Sort and rank based on active tab
-  const getSortedLeaderboard = () => {
-    const combined = [...leaderboard, playerEntry];
-    let sorted;
-
-    switch (activeTab) {
-      case 'heists':
-        sorted = combined.sort((a, b) => b.totalHeists - a.totalHeists);
-        break;
-      case 'defense':
-        sorted = combined.sort((a, b) => b.successRate - a.successRate);
-        break;
-      case 'earnings':
-      default:
-        sorted = combined.sort((a, b) => b.score - a.score);
-    }
-
-    return sorted.map((entry, idx) => ({ ...entry, rank: idx + 1 }));
-  };
-
-  const sortedLeaderboard = getSortedLeaderboard();
-  const playerRank = sortedLeaderboard.find((e) => e.isPlayer)?.rank || 0;
-
-  const handleRefresh = async () => {
+  const load = useCallback(async () => {
     setIsRefreshing(true);
-    refreshLeaderboard();
-    setTimeout(() => setIsRefreshing(false), 500);
-  };
-
-  const getTabValue = (entry: LeaderboardEntry) => {
-    switch (activeTab) {
-      case 'heists':
-        return entry.totalHeists;
-      case 'defense':
-        return `${Math.round(entry.successRate * 100)}%`;
-      case 'earnings':
-      default:
-        return entry.score.toLocaleString();
+    setError(null);
+    try {
+      if (!isSupabaseConfigured() || !session?.user?.id) {
+        setEntries(rankLeaderboardByBalance([], player));
+        return;
+      }
+      const snapshots = await api.listLeaderboardSnapshots(50);
+      setEntries(rankLeaderboardByBalance(snapshots, player));
+    } catch (err) {
+      setError(err instanceof Error ? err.message : 'Could not load the leaderboard.');
+      setEntries(rankLeaderboardByBalance([], player));
+    } finally {
+      setLoaded(true);
+      setIsRefreshing(false);
     }
-  };
+  }, [session?.user?.id, player.id, player.username, player.safeBalance]);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  const playerRank = entries.find((e) => e.isPlayer)?.rank || 0;
 
   const getRankStyle = (rank: number) => {
     if (rank === 1) return 'bg-yellow-500/20 text-yellow-500';
@@ -82,7 +62,6 @@ export const LeaderboardScreen = () => {
 
   return (
     <div className="min-h-screen bg-background pb-24">
-      {/* Header */}
       <header className="sticky top-0 z-10 bg-background/95 backdrop-blur-sm border-b border-border px-4 py-4">
         <div className="flex items-center justify-between">
           <div className="flex items-center">
@@ -96,7 +75,7 @@ export const LeaderboardScreen = () => {
             <h1 className="ml-2 text-lg font-semibold">Leaderboard</h1>
           </div>
           <button
-            onClick={handleRefresh}
+            onClick={() => void load()}
             disabled={isRefreshing}
             className="p-2 text-text-dim hover:text-text"
             aria-label="Refresh leaderboard"
@@ -107,7 +86,6 @@ export const LeaderboardScreen = () => {
       </header>
 
       <div className="px-4 py-6">
-        {/* Player rank card */}
         <motion.div
           initial={{ opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}
@@ -117,96 +95,66 @@ export const LeaderboardScreen = () => {
             <div>
               <p className="text-text-dim text-sm">Your Rank</p>
               <p className="text-3xl font-display font-bold text-primary">
-                #{playerRank}
+                {playerRank ? `#${playerRank}` : '—'}
               </p>
             </div>
             <div className="text-right">
-              <p className="text-text-dim text-sm">
-                {activeTab === 'earnings' ? 'Balance' : activeTab === 'heists' ? 'Heists' : 'Defense'}
-              </p>
-              <p className="text-xl font-semibold">{getTabValue(playerEntry)}</p>
+              <p className="text-text-dim text-sm">Balance</p>
+              <p className="text-xl font-semibold">{safeBalance.toLocaleString()}</p>
             </div>
           </div>
         </motion.div>
 
-        {/* Tabs */}
-        <div className="flex gap-2 mb-6">
-          <button
-            onClick={() => setActiveTab('earnings')}
-            className={`flex-1 flex items-center justify-center gap-2 py-2 rounded-lg transition-colors ${
-              activeTab === 'earnings'
-                ? 'bg-primary/20 text-primary border border-primary/50'
-                : 'bg-surface border border-border text-text-dim'
-            }`}
-          >
-            <Trophy size={16} />
-            <span className="text-sm">Earnings</span>
-          </button>
-          <button
-            onClick={() => setActiveTab('heists')}
-            className={`flex-1 flex items-center justify-center gap-2 py-2 rounded-lg transition-colors ${
-              activeTab === 'heists'
-                ? 'bg-primary/20 text-primary border border-primary/50'
-                : 'bg-surface border border-border text-text-dim'
-            }`}
-          >
-            <Target size={16} />
-            <span className="text-sm">Heists</span>
-          </button>
-          <button
-            onClick={() => setActiveTab('defense')}
-            className={`flex-1 flex items-center justify-center gap-2 py-2 rounded-lg transition-colors ${
-              activeTab === 'defense'
-                ? 'bg-primary/20 text-primary border border-primary/50'
-                : 'bg-surface border border-border text-text-dim'
-            }`}
-          >
-            <Shield size={16} />
-            <span className="text-sm">Defense</span>
-          </button>
+        <div className="flex items-center gap-2 mb-4 text-text-dim">
+          <Trophy size={16} />
+          <p className="text-sm">Ranked by tokens in each vault</p>
         </div>
 
-        {/* Leaderboard list */}
-        <div className="space-y-2">
-          {sortedLeaderboard.slice(0, 20).map((entry, idx) => (
-            <motion.div
-              key={entry.id}
-              initial={{ opacity: 0, x: -10 }}
-              animate={{ opacity: 1, x: 0 }}
-              transition={{ delay: idx * 0.03 }}
-              className={`flex items-center gap-3 p-3 rounded-xl ${
-                entry.isPlayer
-                  ? 'bg-primary/10 border border-primary/30'
-                  : 'bg-surface border border-border'
-              }`}
-            >
-              {/* Rank */}
-              <div
-                className={`w-10 h-10 rounded-full flex items-center justify-center text-sm font-bold ${getRankStyle(
-                  entry.rank
-                )}`}
+        {error && (
+          <p className="text-sm text-warning mb-4" role="alert">
+            {error}
+          </p>
+        )}
+
+        {loaded && entries.length === 0 ? (
+          <p className="text-sm text-text-dim">No vaults to rank yet.</p>
+        ) : (
+          <div className="space-y-2">
+            {entries.map((entry, idx) => (
+              <motion.div
+                key={entry.id}
+                initial={{ opacity: 0, x: -10 }}
+                animate={{ opacity: 1, x: 0 }}
+                transition={{ delay: idx * 0.03 }}
+                className={`flex items-center gap-3 p-3 rounded-xl ${
+                  entry.isPlayer
+                    ? 'bg-primary/10 border border-primary/30'
+                    : 'bg-surface border border-border'
+                }`}
               >
-                {getRankIcon(entry.rank) || entry.rank}
-              </div>
+                <div
+                  className={`w-10 h-10 rounded-full flex items-center justify-center text-sm font-bold ${getRankStyle(
+                    entry.rank
+                  )}`}
+                >
+                  {getRankIcon(entry.rank) || entry.rank}
+                </div>
 
-              {/* Name */}
-              <div className="flex-1 min-w-0">
-                <p className={`font-medium truncate ${entry.isPlayer ? 'text-primary' : ''}`}>
-                  {entry.username}
-                  {entry.isPlayer && ' (You)'}
-                </p>
-                <p className="text-xs text-text-dim">
-                  {entry.totalHeists} heists • {Math.round(entry.successRate * 100)}% success
-                </p>
-              </div>
+                <div className="flex-1 min-w-0">
+                  <p className={`font-medium truncate ${entry.isPlayer ? 'text-primary' : ''}`}>
+                    {entry.username}
+                    {entry.isPlayer && ' (You)'}
+                  </p>
+                  <p className="text-xs text-text-dim">Vault balance</p>
+                </div>
 
-              {/* Score */}
-              <div className="text-right">
-                <p className="font-semibold font-mono">{getTabValue(entry)}</p>
-              </div>
-            </motion.div>
-          ))}
-        </div>
+                <div className="text-right">
+                  <p className="font-semibold font-mono">{entry.safeBalance.toLocaleString()}</p>
+                </div>
+              </motion.div>
+            ))}
+          </div>
+        )}
       </div>
     </div>
   );

@@ -67,7 +67,14 @@ export function useDefenseWatch(session: Session | null | undefined): DefenseWat
           seenRef.current.add(attack.attackId);
 
           // Both sides of a fight land in History.
+          const historyId = `defense-${attack.attackId}`;
+          const alreadyLogged = useGameStore.getState().defenseHistory.some((event) => event.id === historyId);
           addDefenseEvent(buildDefenseEventFromAttack(attack));
+          // Defence unlocks the same first rung as a finished heist so
+          // the raided player can open History without attacking first.
+          const player = usePlayerStore.getState();
+          if (player.completedHeists < 1) player.setProgressionFromServer(1, player.successfulHeists);
+          if (alreadyLogged) continue;
           const held = attack.status !== 'won';
           addNotification({
             type: held ? 'defense_success' : 'defense_fail',

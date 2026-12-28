@@ -1,10 +1,9 @@
 # Deploying SAFE
 
-> ## ⚠️ Deploy ONLY the nested `~/SAFE/SAFE` repo
-> The app that must ship is the **nested** repository **`~/SAFE/SAFE`** on branch **`codex-rebuild`** (merged into **`main`**, the production source).
-> The **parent `~/SAFE` is an obsolete build. Never deploy it.**
-> **Before deploying, run `npm run verify-repo`** — it's read-only and exits non-zero if you are not in the rebuilt app (`scripts/verify-repo.sh`). Suggested: `npm run verify-repo && npm run build`.
-> The Vercel project below is Git-connected to `main`, so a normal deploy is just `git push origin main` from this repo.
+> ## Deploy this repository's `main` branch
+> Production is this repo (`github.com/00roderick00/SAFE`) on **`main`**, Git-connected to Vercel. A normal deploy is `git push origin main`.
+> GitHub Pages is a leftover January 2026 build and is not the production host.
+> **Before deploying, run `npm run verify-repo`** — it's read-only and exits non-zero if rebuilt-app markers are missing. Suggested: `npm run verify-repo && npm run build`.
 
 ## Production
 

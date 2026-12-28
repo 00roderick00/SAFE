@@ -1712,6 +1712,13 @@ input:focus-visible,
   padding: 0 16px 40px;
 }
 
+/* The briefing's primary action sits at the bottom of a tall phone
+   screen. Extra trailing space keeps "Expose for 10 minutes" above
+   the fixed nav instead of underneath it. */
+.heist-briefing {
+  padding-bottom: calc(40px + var(--safe-nav-height) + env(safe-area-inset-bottom));
+}
+
 .heist-briefing {
   background:
     linear-gradient(150deg, rgba(255, 174, 66, .08), transparent 35%),
@@ -1909,13 +1916,13 @@ input:focus-visible,
 .lock-brief dl > div { min-height: 64px; padding: 10px 12px; display: grid; grid-template-columns: 94px 1fr; gap: 10px; align-items: start; border-bottom: 1px solid var(--color-border); }
 .lock-brief dl > div:last-child { border-bottom: 0; }
 .lock-brief dt { color: var(--safe-warning); font-size: 9px; font-weight: 900; letter-spacing: .08em; text-transform: uppercase; }
-.lock-brief dd { color: var(--color-text-secondary); font-size: 12px; line-height: 1.45; }
+.lock-brief dd { color: var(--color-text-secondary); font-size: 12px; line-height: 1.45; overflow-wrap: anywhere; }
 .lock-brief__start { width: 100%; min-height: 54px; margin-top: 10px; gap: 8px; border-radius: 3px; }
 
 .minigame-bay { display: flex; flex-direction: column; }
 .minigame-bay__label { min-height: 42px; padding: 6px 10px; display: flex; align-items: center; justify-content: space-between; gap: 12px; border: 1px solid var(--color-border); border-bottom: 0; background: var(--safe-metal-1); }
 .minigame-bay__label span:first-child { color: var(--safe-warning); font-size: 11px; font-weight: 900; text-transform: uppercase; }
-.minigame-bay__label span:last-child { max-width: 70%; overflow: hidden; color: var(--color-text-dim); font-size: 10px; text-overflow: ellipsis; white-space: nowrap; }
+.minigame-bay__label span:last-child { max-width: 70%; color: var(--color-text-dim); font-size: 10px; overflow-wrap: anywhere; white-space: normal; text-align: right; }
 .minigame-bay__playfield { flex: 1; min-height: 330px; padding: 12px 8px; display: flex; align-items: center; justify-content: center; overflow: hidden; border: 1px solid var(--color-border); background: radial-gradient(circle at 50% 45%, rgba(216,255,69,.035), transparent 70%), #090b09; }
 .minigame-bay__playfield > * { width: min(100%, 520px); }
 
@@ -2072,7 +2079,7 @@ input:focus-visible,
 }
 
 /* Interactive onboarding */
-.interactive-onboarding { min-height: 100dvh; padding: 0 14px 24px; overflow-x: hidden; background: radial-gradient(circle at 50% 26%, rgba(216,255,69,.055), transparent 25rem), var(--safe-metal-0); }
+.interactive-onboarding { min-height: 100dvh; padding: 0 14px calc(28px + env(safe-area-inset-bottom)); overflow-x: hidden; overflow-y: auto; background: radial-gradient(circle at 50% 26%, rgba(216,255,69,.055), transparent 25rem), var(--safe-metal-0); }
 .interactive-onboarding.onboarding-exposure { background: radial-gradient(circle at 50% 24%, rgba(255,174,66,.08), transparent 25rem), var(--safe-metal-0); }
 .onboarding-header { min-height: calc(66px + env(safe-area-inset-top)); padding-top: env(safe-area-inset-top); display: flex; align-items: center; justify-content: space-between; gap: 12px; }.onboarding-header > div { min-width: 0; display: flex; flex-direction: column; }.onboarding-header strong { overflow: hidden; color: var(--color-text-secondary); font-size: 10px; text-overflow: ellipsis; white-space: nowrap; }.onboarding-header button { flex: none; padding: 0 10px; color: var(--color-text-dim); background: transparent; font-size: 11px; }
 .onboarding-progress { width: min(100%, 620px); margin: 0 auto; display: grid; grid-template-columns: repeat(4,1fr); gap: 4px; }.onboarding-progress > span { position: relative; min-width: 0; height: 38px; display: flex; align-items: center; gap: 4px; border-top: 2px solid var(--color-border); color: var(--color-text-dim); }.onboarding-progress b { width: 18px; height: 18px; display: grid; place-items: center; border: 1px solid currentColor; border-radius: 50%; font-size: 8px; }.onboarding-progress small { overflow: hidden; font-size: 7px; font-weight: 800; text-overflow: ellipsis; text-transform: uppercase; }.onboarding-progress .active { color: var(--safe-warning); border-color: var(--safe-warning); }.onboarding-progress .complete { color: var(--safe-secure); border-color: var(--safe-secure); }

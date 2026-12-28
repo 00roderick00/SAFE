@@ -32,7 +32,7 @@ beforeEach(() => {
 });
 
 describe('home vault state and action QA', () => {
-  it('shows honest empty history and routes a vulnerable player to defense work', () => {
+  it('shows honest empty history and sends a brand-new player to the first heist', () => {
     renderHome();
     expect(screen.getByRole('group', { name: /Vault secure with 1,000 tokens/i })).toBeInTheDocument();
     // The gear opens account/settings (it used to be mislabelled "Open
@@ -40,6 +40,15 @@ describe('home vault state and action QA', () => {
     expect(screen.getByRole('button', { name: 'Account and settings' })).toBeInTheDocument();
     expect(screen.getByText('No performance history yet')).toBeInTheDocument();
     expect(screen.queryByText(/0\/0 passed/i)).not.toBeInTheDocument();
+    // Security is locked until the first heist, so the vault CTA must
+    // not dump a new player onto the locked Security screen.
+    fireEvent.click(screen.getByRole('button', { name: /Enter heist mode/i }));
+    expect(screen.getByText('HEIST ROUTE')).toBeInTheDocument();
+  });
+
+  it('routes a vulnerable player to defense work after Security unlocks', () => {
+    usePlayerStore.setState({ completedHeists: 1 });
+    renderHome();
     fireEvent.click(screen.getByRole('button', { name: /Strengthen defenses/i }));
     expect(screen.getByText('SECURITY ROUTE')).toBeInTheDocument();
   });

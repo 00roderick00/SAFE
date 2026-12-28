@@ -11,7 +11,7 @@ afterEach(() => {
 const CELL = 24;
 const BOARD_WIDTH = 10;
 
-const boardEl = () => screen.getByRole('img', { name: /Tetris board/i });
+const boardEl = () => screen.getByRole('img', { name: /Stack Breach board/i });
 const filledCells = (board: HTMLElement) =>
   Array.from(board.querySelectorAll('span')).flatMap((cell, index) => (cell.classList.contains('filled') ? [index] : []));
 const columnsOf = (cells: number[]) => cells.map((index) => index % BOARD_WIDTH);

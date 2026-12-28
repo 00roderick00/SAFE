@@ -40,7 +40,7 @@ The functions read three env vars at runtime. Set them from the dashboard (**Pro
 
 ```sh
 supabase secrets set SUPABASE_URL="https://cqacfzkyxmtmjzpksznj.supabase.co"
-supabase secrets set SUPABASE_ANON_KEY="sb_publishable_oAGqo_jXkjE6yP0AHQAOwA_TljkVzFC"
+supabase secrets set SUPABASE_ANON_KEY="<publishable anon key from Project settings → API>"
 supabase secrets set SUPABASE_SERVICE_ROLE_KEY="<paste from Project settings → API>"
 ```
 

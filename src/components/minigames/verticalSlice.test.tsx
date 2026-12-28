@@ -31,7 +31,7 @@ describe('Tetris vertical slice', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Move piece left' }));
     fireEvent.click(screen.getByRole('button', { name: 'Rotate piece clockwise' }));
     fireEvent.keyDown(window, { key: 'ArrowRight' });
-    expect(screen.getByRole('img', { name: /Tetris board/i })).toBeInTheDocument();
+    expect(screen.getByRole('img', { name: /Stack Breach board/i })).toBeInTheDocument();
     expect(screen.getByText('Hard drop')).toBeInTheDocument();
     unmount();
   });
