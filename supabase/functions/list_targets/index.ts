@@ -23,9 +23,9 @@ import {
   getDifficultyBand,
   getLootRange,
 } from '../_shared/economy.ts';
-import { ECONOMY } from '../_shared/constants.ts';
 import { generateBotTarget, newBotId, parseBotId } from '../_shared/bot-target.ts';
-import { countVerifiableModules } from '../_shared/lock-solutions.ts';
+import { isRaidReadyLoadout } from '../_shared/lock-solutions.ts';
+import { raidCooldownRemainingMs } from '../_shared/economy.ts';
 import type { SecurityLoadout } from '../_shared/types.ts';
 
 interface TargetCard {
@@ -61,9 +61,8 @@ serve(async (req) => {
 
   const supabase = serviceClient();
 
-  // Real safes: everyone else with a positive balance, not on cooldown.
-  const cooldownCutoff = new Date(Date.now() - ECONOMY.samTargetCooldown * 1000).toISOString();
-  // Over-fetch, because the verifiable-lock filter below can drop rows
+  // Real safes: everyone else with a positive vault, not on cooldown.
+  // Over-fetch, because the raid-ready filter below can drop rows
   // and we still want a full list.
   // Only REAL players who are currently exposed can be listed — you
   // cannot raid someone who isn't raiding. Bots are unaffected and keep
@@ -71,10 +70,9 @@ serve(async (req) => {
   const nowIso = new Date().toISOString();
   const { data: real, error: realErr } = await supabase
     .from('public_safe_snapshots')
-    .select('id, owner_id, balance, security_loadout, handle, last_attacked_at, updated_at, exposed_until')
+    .select('id, owner_id, balance, valuables, safe_tier, security_loadout, handle, last_attacked_at, updated_at, exposed_until, shield_until')
     .neq('owner_id', userId)
     .gt('exposed_until', nowIso)
-    .or(`last_attacked_at.is.null,last_attacked_at.lt.${cooldownCutoff}`)
     .order('updated_at', { ascending: false })
     .limit(Math.min(90, count * 3));
   if (realErr) return errorResponse('list_real_failed', 500, { detail: realErr.message });
@@ -90,9 +88,13 @@ serve(async (req) => {
   // fix, and also covers a player who deliberately equips three
   // class-2-only locks (the Security screen warns them about exactly
   // this). Bots always carry a verifiable lock by construction.
-  const listable = (real ?? []).filter(
-    (row) => countVerifiableModules(row.security_loadout as SecurityLoadout) > 0,
-  );
+  const listable = (real ?? []).filter((row) => {
+    if (!isRaidReadyLoadout(row.security_loadout as SecurityLoadout)) return false;
+    if (raidCooldownRemainingMs(row.last_attacked_at as string | null) > 0) return false;
+    const shieldUntil = row.shield_until as string | null;
+    if (shieldUntil && new Date(shieldUntil).getTime() > Date.now()) return false;
+    return true;
+  });
 
   // Attacker balance for fee capping.
   const { data: attackerSafe } = await supabase
@@ -108,12 +110,12 @@ serve(async (req) => {
     return {
       id: row.id as string,
       handle: (row.handle as string) ?? 'Player',
-      balance: row.balance as number,
+      balance: (row.valuables as number | null) ?? (row.balance as number),
       securityScore: score,
       securityLoadout: loadout,
       difficultyBand: getDifficultyBand(score),
-      lootRange: getLootRange(row.balance as number),
-      attackFee: calculateAttackFee(row.balance as number, score, attackerBalance),
+      lootRange: getLootRange((row.valuables as number | null) ?? (row.balance as number)),
+      attackFee: calculateAttackFee((row.valuables as number | null) ?? (row.balance as number), score, attackerBalance),
       isBot: false,
       tagline: null,
       lastAttackedAt: (row.last_attacked_at as string | null) ?? null,

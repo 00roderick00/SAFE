@@ -32,11 +32,12 @@ import {
   type AttackStartPayload,
 } from '../_shared/attack-flow.ts';
 import { calculateSecurityScore } from '../_shared/economy.ts';
-import { ECONOMY } from '../_shared/constants.ts';
 import { newSeed } from '../_shared/rng.ts';
 import { generateBotTarget, parseBotId } from '../_shared/bot-target.ts';
 import type { SecurityLoadout } from '../_shared/types.ts';
 import { SUPPORTED_MODULE_TYPES, unsupportedTypesIn } from '../_shared/roster.ts';
+import { isRaidReadyLoadout } from '../_shared/lock-solutions.ts';
+import { raidCooldownRemainingMs } from '../_shared/economy.ts';
 
 serve(async (req) => {
   const cors = handleCors(req);
@@ -79,6 +80,9 @@ serve(async (req) => {
   let botTarget: Record<string, unknown> | null = null;
   let defenderHandle = 'Bot';
   let defenderBalance = 0;
+  let defenderValuables = 0;
+  let defenderTier = 1;
+  let revengeRightId: string | null = null;
   let defenderLoadout: SecurityLoadout;
 
   const requestedId = body.defenderSafeId;
@@ -91,6 +95,7 @@ serve(async (req) => {
     isBotTarget = true;
     defenderLoadout = bot.loadout;
     defenderBalance = bot.balance;
+    defenderValuables = bot.balance;
     defenderHandle = bot.handle;
     botTarget = {
       id: bot.id,
@@ -103,39 +108,53 @@ serve(async (req) => {
     // Real safe. UUID lookup.
     const { data: target, error: targetErr } = await supabase
       .from('public_safe_snapshots')
-      .select('id, owner_id, balance, security_loadout, handle, last_attacked_at, exposed_until')
+      .select('id, owner_id, balance, valuables, safe_tier, security_loadout, handle, last_attacked_at, exposed_until, shield_until')
       .eq('id', requestedId)
       .maybeSingle();
     if (targetErr || !target) return errorResponse('target_not_found', 404);
     if (target.owner_id === userId) return errorResponse('cannot_attack_self', 400);
 
-    // EXPOSURE GATE — the core bargain: a player can only be raided
-    // while they are themselves raiding. Checked here, BEFORE the stake
-    // is debited (same pre-debit pattern as unsupported_module_types),
-    // so a refused attack creates no attack row and moves no tokens.
-    //
-    // This is also what makes exiting exposure meaningful: it closes the
-    // door to NEW attacks. It deliberately does not cancel raids already
-    // in flight — those rows are already created and settle normally.
+    const { data: revenge } = await supabase
+      .from('revenge_rights')
+      .select('id')
+      .eq('defender_id', userId)
+      .eq('attacker_id', target.owner_id)
+      .is('used_at', null)
+      .gt('expires_at', new Date().toISOString())
+      .order('created_at', { ascending: false })
+      .limit(1)
+      .maybeSingle();
+    revengeRightId = (revenge?.id as string | undefined) ?? null;
+    const isRevenge = Boolean(revengeRightId);
+
+    const shieldUntil = target.shield_until as string | null;
+    if (!isRevenge && shieldUntil && new Date(shieldUntil).getTime() > Date.now()) {
+      return errorResponse('target_shielded', 409, {
+        handle: (target.handle as string) ?? 'Player',
+        shieldUntil,
+      });
+    }
+
+    // EXPOSURE GATE — skipped for a revenge raid so the defender can
+    // strike back at the raider's current vault.
     const exposedUntil = target.exposed_until as string | null;
-    if (!exposedUntil || new Date(exposedUntil).getTime() <= Date.now()) {
+    if (!isRevenge && (!exposedUntil || new Date(exposedUntil).getTime() <= Date.now())) {
       return errorResponse('target_not_exposed', 409, {
         handle: (target.handle as string) ?? 'Player',
       });
     }
 
-    if (target.last_attacked_at) {
-      const last = new Date(target.last_attacked_at as string).getTime();
-      const now = Date.now();
-      if (now - last < ECONOMY.samTargetCooldown * 1000) {
-        return errorResponse('target_on_cooldown', 429, {
-          cooldownRemainingMs: ECONOMY.samTargetCooldown * 1000 - (now - last),
-        });
-      }
+    const remaining = raidCooldownRemainingMs(target.last_attacked_at as string | null);
+    if (remaining > 0) {
+      return errorResponse('target_on_cooldown', 429, {
+        cooldownRemainingMs: remaining,
+      });
     }
 
     defenderSafeId = target.id as string;
     defenderBalance = target.balance as number;
+    defenderValuables = (target.valuables as number | null) ?? (target.balance as number);
+    defenderTier = (target.safe_tier as number | null) ?? 1;
     defenderLoadout = target.security_loadout as SecurityLoadout;
     defenderHandle = (target.handle as string) ?? 'Player';
   } else {
@@ -148,6 +167,7 @@ serve(async (req) => {
     const bot = generateBotTarget(botSeed, attackerSafe.balance);
     defenderLoadout = bot.loadout;
     defenderBalance = bot.balance;
+    defenderValuables = bot.balance;
     defenderHandle = bot.handle;
     botTarget = {
       id: bot.id,
@@ -156,6 +176,12 @@ serve(async (req) => {
       balance: bot.balance,
       difficulty: bot.difficulty,
     };
+  }
+
+  if (!isRaidReadyLoadout(defenderLoadout)) {
+    return errorResponse('loadout_not_raid_ready', 409, {
+      handle: defenderHandle,
+    });
   }
 
   // ------- Renderability guard (PRE-STAKE) ------------------------
@@ -179,13 +205,13 @@ serve(async (req) => {
 
   // Compute stake using shared economy.
   const defenderScore = calculateSecurityScore(defenderLoadout);
-  const stake = computeStake(defenderBalance, defenderScore, attackerSafe.balance);
+  const stake = computeStake(defenderValuables || defenderBalance, defenderScore, attackerSafe.balance);
   if (attackerSafe.balance < stake) return errorResponse('insufficient_balance', 402, { stake });
 
   // Reserve an attack id up front so seeds can be namespaced to it.
   const attackId = crypto.randomUUID();
   const moduleSeeds = buildAttackSeeds(attackId, defenderLoadout);
-  const { potentialLoot } = computeLootSplit(defenderBalance);
+  const { potentialLoot } = computeLootSplit(defenderValuables, defenderTier);
 
   const { error: insertErr } = await supabase.from('attacks').insert({
     id: attackId,
@@ -199,6 +225,19 @@ serve(async (req) => {
     module_seeds: moduleSeeds,
   });
   if (insertErr) return errorResponse('attack_insert_failed', 500, { detail: insertErr.message });
+
+  if (defenderSafeId) {
+    await supabase
+      .from('safes')
+      .update({ last_attacked_at: new Date().toISOString() })
+      .eq('id', defenderSafeId);
+  }
+  if (revengeRightId) {
+    await supabase
+      .from('revenge_rights')
+      .update({ used_at: new Date().toISOString() })
+      .eq('id', revengeRightId);
+  }
 
   const { error: ledgerErr } = await supabase.rpc('insert_ledger', {
     p_user_id: userId,

@@ -36,10 +36,11 @@ describe('interactive onboarding', () => {
     render(<OnboardingScreen onComplete={onComplete} />);
     fireEvent.click(screen.getByRole('button', { name: /Lock 1: Keypad/i }));
     fireEvent.click(screen.getByRole('button', { name: /^Continue$/i }));
-    for (const node of [1, 2, 3]) fireEvent.click(await screen.findByRole('button', { name: `Pattern node ${node}` }));
-    fireEvent.click(await screen.findByRole('button', { name: /See the breach/i }));
-    fireEvent.click(await screen.findByRole('button', { name: /Learn the risk/i }));
-    fireEvent.click(await screen.findByRole('button', { name: /Continue to sign in/i }));
+    expect(await screen.findByRole('heading', { name: /Crack a short lock/i }, { timeout: 10000 })).toBeInTheDocument();
+    for (const node of [1, 2, 3]) fireEvent.click(await screen.findByRole('button', { name: `Pattern node ${node}` }, { timeout: 10000 }));
+    fireEvent.click(await screen.findByRole('button', { name: /See the breach/i }, { timeout: 10000 }));
+    fireEvent.click(await screen.findByRole('button', { name: /Learn the risk/i }, { timeout: 10000 }));
+    fireEvent.click(await screen.findByRole('button', { name: /Continue to sign in/i }, { timeout: 10000 }));
     expect(onComplete).toHaveBeenCalledOnce();
     expect(usePlayerStore.getState().onboardingCompleted).toBe(true);
   });

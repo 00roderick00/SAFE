@@ -14,18 +14,19 @@ const pct = (n: number) => `${Math.round(n * 100)}%`;
 describe('copy matches the economy formulas', () => {
   it('loot fraction and cap are quoted correctly wherever loot is described', () => {
     // calculateLoot: min(V * lootFraction, lootCap)
-    for (const key of ['potentialLoss', 'potentialBreachLoss', 'grossLoot'] as const) {
+    for (const key of ['potentialBreachLoss', 'grossLoot'] as const) {
       expect(STAT_HELP[key].body).toContain(pct(ECONOMY.lootFraction));
       expect(STAT_HELP[key].body).toContain(ECONOMY.lootCap.toLocaleString());
     }
+    expect(STAT_HELP.potentialLoss.body).toContain(ECONOMY.valuables.perRaidFlatCap.toLocaleString());
     // And the quoted percentage really is what the formula applies.
     const balance = 10_000;
     expect(calculateLoot(balance)).toBe(balance * ECONOMY.lootFraction);
   });
 
-  it('balance help quotes the loot fraction and the principal floor', () => {
-    expect(STAT_HELP.balance.body).toContain(pct(ECONOMY.lootFraction));
-    expect(STAT_HELP.balance.body).toContain(ECONOMY.principalFloor.toLocaleString());
+  it('balance help describes the earned token stake wallet', () => {
+    expect(STAT_HELP.balance.body.toLowerCase()).toContain('stake');
+    expect(STAT_HELP.potentialLoss.body).toContain(ECONOMY.valuables.perRaidFlatCap.toLocaleString());
   });
 
   it('platform cut help quotes the real cut, and net = gross - cut', () => {

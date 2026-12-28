@@ -27,6 +27,8 @@ import {
 } from '../_shared/http.ts';
 import { computeCreatorRoyalty, computeLootSplit, type AttackModuleSeed } from '../_shared/attack-flow.ts';
 import { verifyAttack, type SubmittedResultV } from '../_shared/verify.ts';
+import { isRaidReadyLoadout } from '../_shared/lock-solutions.ts';
+import { ECONOMY } from '../_shared/constants.ts';
 import type { SecurityLoadout } from '../_shared/types.ts';
 
 interface SubmitBody {
@@ -131,24 +133,40 @@ serve(async (req) => {
     time_spent_ms: r.time_spent_ms,
   }));
 
-  // Determine outcome + defender for loot math.
-  let defenderBalance = 0;
+  // Determine outcome + defender for loot math. Raids steal valuables.
+  let defenderValuables = 0;
   let defenderOwnerId: string | null = null;
+  let defenderTier = 1;
+  let lostLast24h = 0;
   if (attack.is_bot_target) {
-    defenderBalance = attack.bot_target?.balance ?? 0;
-    if (!defenderBalance) defenderBalance = 1500;
+    defenderValuables = attack.bot_target?.balance ?? 0;
+    if (!defenderValuables) defenderValuables = 1500;
   } else if (attack.defender_safe_id) {
     const { data: def } = await supabase
       .from('safes')
-      .select('balance, owner_id')
+      .select('valuables, balance, owner_id, safe_tier')
       .eq('id', attack.defender_safe_id)
       .maybeSingle();
-    defenderBalance = def?.balance ?? 0;
+    defenderValuables = def?.valuables ?? def?.balance ?? 0;
     defenderOwnerId = def?.owner_id ?? null;
+    defenderTier = def?.safe_tier ?? 1;
+    if (defenderOwnerId) {
+      const since = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
+      const { data: losses } = await supabase
+        .from('valuables_ledger')
+        .select('delta')
+        .eq('user_id', defenderOwnerId)
+        .eq('reason', 'raid_loss')
+        .gte('created_at', since);
+      lostLast24h = (losses ?? []).reduce(
+        (sum: number, row: { delta: number }) => sum + Math.max(0, -row.delta),
+        0,
+      );
+    }
   }
 
   const { potentialLoot, attackerReceives, platformReceives, defenderLoses } =
-    computeLootSplit(defenderBalance);
+    computeLootSplit(defenderValuables, defenderTier, lostLast24h);
 
   // ------- Version-skew void (never charge for our deploy skew) ----
   // The attack contains a lock this client build cannot render, so the
@@ -172,6 +190,8 @@ serve(async (req) => {
       p_play_game_ids: [],
       p_insurance_policy_id: null,
       p_insurance_new_claims: null,
+      p_valuables_ledger: [],
+      p_mark_cooldown: !attack.is_bot_target,
     });
     if (voidErr) {
       if (voidErr.message?.includes('attack_not_pending')) {
@@ -200,49 +220,31 @@ serve(async (req) => {
   }
 
   const clientWon = verified.allPassed && verified.submittedCount === expectedModules;
-  // Composition guarantee: a safe with NO server-verifiable lock cannot
-  // be breached — a "win" against it would rest entirely on forgeable,
-  // plausibility-only modules. Force such attacks to a loss so a
-  // fabricated result can never steal from it. Real defenders are warned
-  // client-side to keep >= 1 verifiable lock; bots are generated with
-  // one. See PROGRESS-SECURITY.md.
-  const noVerifiableLock = verified.verifiableCount === 0;
-  const status: 'won' | 'lost' = clientWon && !noVerifiableLock ? 'won' : 'lost';
+  // Every raid lock must be server-verifiable. A mixed or practice-only
+  // loadout cannot be breached, even if the client reports a clean sweep.
+  const raidReady = isRaidReadyLoadout(loadout);
+  const noVerifiableLock = !raidReady;
+  const status: 'won' | 'lost' = clientWon && raidReady ? 'won' : 'lost';
   const loot = status === 'won' ? potentialLoot : 0;
   const platformFee = status === 'won' ? platformReceives : 0;
 
   // ------- Build the atomic ledger batch --------------------------
   const ledger: LedgerEntry[] = [];
-  let insurancePolicyId: string | null = null;
-  let insuranceNewClaims: number | null = null;
+  const valuablesLedger: { user_id: string; delta: number; reason: string; ref_type: string; ref_id: string }[] = [];
+  const insurancePolicyId: string | null = null;
+  const insuranceNewClaims: number | null = null;
 
   if (status === 'won') {
-    ledger.push({ user_id: userId, delta: attackerReceives, reason: 'attack_loot', ref_type: 'attack', ref_id: attack.id });
-    ledger.push({ user_id: null, delta: platformReceives, reason: 'platform_cut', ref_type: 'attack', ref_id: attack.id });
-    if (!attack.is_bot_target && defenderOwnerId) {
-      const cappedLoss = Math.min(defenderLoses, defenderBalance);
-      ledger.push({ user_id: defenderOwnerId, delta: -cappedLoss, reason: 'defense_loss', ref_type: 'attack', ref_id: attack.id });
-
-      const { data: policy } = await supabase
-        .from('insurance_policies')
-        .select('*')
-        .eq('owner_id', defenderOwnerId)
-        .gt('expires_at', new Date().toISOString())
-        .gt('claims_remaining', 0)
-        .order('purchased_at', { ascending: false })
-        .limit(1)
-        .maybeSingle();
-      if (policy) {
-        const payout = Math.min(Math.round(cappedLoss * policy.coverage), policy.max_payout);
-        if (payout > 0) {
-          ledger.push({ user_id: defenderOwnerId, delta: payout, reason: 'insurance_payout', ref_type: 'policy', ref_id: policy.id });
-          insurancePolicyId = policy.id;
-          insuranceNewClaims = policy.claims_remaining - 1;
-        }
-      }
+    // Stolen goods are valuables. 25% are destroyed; the raider keeps 75%.
+    // Bot raids mint the raider's share because bots have no vault row.
+    if (attackerReceives > 0) {
+      valuablesLedger.push({ user_id: userId, delta: attackerReceives, reason: 'raid_loot', ref_type: 'attack', ref_id: attack.id });
+    }
+    if (!attack.is_bot_target && defenderOwnerId && defenderLoses > 0) {
+      valuablesLedger.push({ user_id: defenderOwnerId, delta: -defenderLoses, reason: 'raid_loss', ref_type: 'attack', ref_id: attack.id });
     }
   } else {
-    // Loss / abandon: stake already debited at start_attack.
+    // Failed raid: the stake (tokens) goes to the defender.
     if (!attack.is_bot_target && defenderOwnerId) {
       ledger.push({ user_id: defenderOwnerId, delta: attack.stake, reason: 'defense_fee', ref_type: 'attack', ref_id: attack.id });
     } else {
@@ -302,9 +304,15 @@ serve(async (req) => {
     p_result_rows: resultRows,
     p_ledger: ledger,
     p_play_game_ids: playGameIds,
-    p_insurance_policy_id: insurancePolicyId,
-    p_insurance_new_claims: insuranceNewClaims,
-  });
+      p_insurance_policy_id: insurancePolicyId,
+      p_insurance_new_claims: insuranceNewClaims,
+      p_valuables_ledger: valuablesLedger,
+      p_mark_cooldown: !attack.is_bot_target,
+      p_shield_seconds: status === 'won' && !attack.is_bot_target ? ECONOMY.valuables.shieldSeconds : 0,
+      p_revenge_attacker: status === 'won' && !attack.is_bot_target ? userId : null,
+      p_revenge_defender: status === 'won' && !attack.is_bot_target ? defenderOwnerId : null,
+      p_revenge_seconds: status === 'won' && !attack.is_bot_target ? ECONOMY.valuables.revengeWindowSeconds : 0,
+    });
   if (settleErr) {
     // A concurrent submit resolved it first → return the resolved state.
     if (settleErr.message?.includes('attack_not_pending')) {

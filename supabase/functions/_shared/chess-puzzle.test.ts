@@ -123,7 +123,7 @@ describe('deriveChessPuzzle', () => {
   it('different seeds give (almost always) different positions', () => {
     const fens = new Set(sweepSeeds(2, 30).map((s) => deriveChessPuzzle(s, 0.5).fen));
     expect(fens.size).toBeGreaterThan(25);
-  });
+  }, 30000);
 
   it('sweep: 30 seeds per band are legal, white to move, exact mate depth, and fast', () => {
     const started = performance.now();
@@ -142,7 +142,7 @@ describe('deriveChessPuzzle', () => {
     // Whole 90-puzzle sweep must stay well inside the suite's time budget
     // (measured ~3s cold on a laptop; generous headroom for CI).
     expect(performance.now() - started).toBeLessThan(25_000);
-  });
+  }, 30000);
 });
 
 /** Build a winning line with the engine itself: at each step pick the

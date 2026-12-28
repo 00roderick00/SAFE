@@ -80,10 +80,110 @@ export function calculateAttackFee(
 /**
  * Calculate potential loot on successful heist
  * L = min(V * ℓ, L_cap)
+ *
+ * Stage 1 raids steal valuables via computeRaidLoot(); this helper
+ * remains for legacy UI estimates and insurance math.
  */
 export function calculateLoot(safeValue: number): number {
   const rawLoot = safeValue * ECONOMY.lootFraction;
   return Math.min(rawLoot, ECONOMY.lootCap);
+}
+
+export type SafeTier = 1 | 2 | 3 | 4;
+
+export function clampSafeTier(tier: number | null | undefined): SafeTier {
+  const n = Math.round(Number(tier) || 1);
+  if (n <= 1) return 1;
+  if (n === 2) return 2;
+  if (n === 3) return 3;
+  return 4;
+}
+
+/** Per-raid loss rate for a safe tier. Higher tiers lose a smaller share. */
+export function raidLossRate(tier: number | null | undefined): number {
+  return ECONOMY.valuables.tierLossRates[clampSafeTier(tier)];
+}
+
+/**
+ * Maximum valuables a defender can lose in one raid, before the daily cap.
+ * Always the lower of the tier percentage and the flat 2,000-unit cap,
+ * and never more than the stealable amount above the 10% protected floor.
+ */
+export function perRaidLossCap(valuables: number, tier: number | null | undefined): number {
+  const vault = Math.max(0, Math.floor(valuables));
+  const floor = Math.floor(vault * ECONOMY.valuables.protectedFloorRate);
+  const stealable = Math.max(0, vault - floor);
+  const byTier = Math.floor(vault * raidLossRate(tier));
+  return Math.max(0, Math.min(stealable, byTier, ECONOMY.valuables.perRaidFlatCap));
+}
+
+/**
+ * Remaining loss budget in the rolling 24-hour window.
+ */
+export function remainingDailyLossCap(lostLast24h: number): number {
+  return Math.max(0, ECONOMY.valuables.dailyLossCap - Math.max(0, Math.floor(lostLast24h)));
+}
+
+export interface RaidLootResult {
+  stolen: number;
+  destroyed: number;
+  raiderReceives: number;
+  defenderLoses: number;
+  protectedFloor: number;
+  perRaidCap: number;
+  dailyRemaining: number;
+}
+
+/**
+ * Stage 1 raid loot. Stolen valuables are capped, 25% are destroyed,
+ * and the raider receives the remaining 75%. Tokens are not stolen.
+ */
+export function computeRaidLoot(input: {
+  defenderValuables: number;
+  safeTier?: number | null;
+  lostLast24h?: number;
+}): RaidLootResult {
+  const vault = Math.max(0, Math.floor(input.defenderValuables));
+  const protectedFloor = Math.floor(vault * ECONOMY.valuables.protectedFloorRate);
+  const perRaidCap = perRaidLossCap(vault, input.safeTier);
+  const dailyRemaining = remainingDailyLossCap(input.lostLast24h ?? 0);
+  const stolen = Math.max(0, Math.min(perRaidCap, dailyRemaining));
+  const destroyed = Math.round(stolen * ECONOMY.valuables.destructionRate);
+  const raiderReceives = stolen - destroyed;
+  return {
+    stolen,
+    destroyed,
+    raiderReceives,
+    defenderLoses: stolen,
+    protectedFloor,
+    perRaidCap,
+    dailyRemaining,
+  };
+}
+
+/** True when upgrading from `fromTier` to `toTier` cannot raise max raid loss. */
+export function upgradeDoesNotRaiseMaxLoss(
+  valuables: number,
+  fromTier: number,
+  toTier: number,
+): boolean {
+  return perRaidLossCap(valuables, toTier) <= perRaidLossCap(valuables, fromTier);
+}
+
+/** Milliseconds remaining on the same-target raid cooldown, or 0 if ready. */
+export function raidCooldownRemainingMs(
+  lastAttackedAt: string | number | Date | null | undefined,
+  nowMs: number = Date.now(),
+  cooldownSeconds: number = ECONOMY.samTargetCooldown,
+): number {
+  if (lastAttackedAt == null) return 0;
+  const last = lastAttackedAt instanceof Date
+    ? lastAttackedAt.getTime()
+    : typeof lastAttackedAt === 'number'
+      ? lastAttackedAt
+      : new Date(lastAttackedAt).getTime();
+  if (!Number.isFinite(last)) return 0;
+  return Math.max(0, cooldownSeconds * 1000 - (nowMs - last));
 }
 
 /**

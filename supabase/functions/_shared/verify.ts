@@ -12,18 +12,15 @@
 //   - Answer locks (keypad, colorcode, sequence, combination): the
 //     server recomputes the seed-derived secret and compares the
 //     player's SUBMITTED answer. `passed` iff they match exactly.
-//   - Everything else (skill/arcade games, other locks, engine_config
-//     customs): not yet independently verifiable → plausibility sanity
-//     check only. These can never be the ONLY thing guarding a safe:
-//     submit_result enforces that a real safe has >= 1 verifiable module
-//     (countVerifiableModules), so a forged result can never breach it.
+//   - Everything else (skill/arcade games, luck/timing locks, engine_config
+//     customs): NOT raid-legal. If one appears in a submitted raid it is
+//     recorded as failed — plausibility is no longer enough to pass.
 //
 // For DSL + answer locks the client's self-reported passed/score is
 // IGNORED — only the server's recomputation decides.
 
 import type { SecurityLoadout } from './types.ts';
 import type { AttackModuleSeed } from './attack-flow.ts';
-import { checkPlausibility } from './plausibility.ts';
 import { replayDslTrace, type Direction } from './dsl-runtime.ts';
 import { validateDsl, type DslGame } from './dsl.ts';
 import {
@@ -231,20 +228,22 @@ export function verifyAttack(
       continue;
     }
 
-    // --- Class 2 (not independently verifiable): plausibility -------
-    const verdict = checkPlausibility(r, mod.difficulty);
-    if (!verdict.ok) return { ok: false, error: 'implausible_result', at: i, reason: verdict.reason };
+    // --- Not raid-verifiable: never a pass -------------------------
+    // Luck/timing/arcade/engine_config locks cannot be proven server-
+    // side, so a submitted "win" is recorded as a failure. Practice
+    // play still uses the client; raids never trust these results.
     rows.push({
       attack_id: attackId,
       module_index: i,
       module_type: mod.type,
-      score: verdict.adjustedScore,
-      passed: verdict.adjustedPassed,
+      score: 0,
+      passed: false,
       time_spent_ms: clampTime(r.timeSpent),
-      method: 'plausibility',
+      method: 'unsupported',
+      reason: 'practice_only_lock',
     });
     submittedCount++;
-    if (!verdict.adjustedPassed) allPassed = false;
+    allPassed = false;
   }
 
   if (expected === 0) allPassed = false;

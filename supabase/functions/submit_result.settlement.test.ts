@@ -96,9 +96,11 @@ function runSubmitWith(db: MockDb, lo: SecurityLoadout, sds: AttackModuleSeed[],
 
   const ledger: LedgerRow[] = [];
   if (status === 'won') {
-    ledger.push({ userId: attacker, delta: attackerReceives, reason: 'attack_loot', refId: attackId });
-    ledger.push({ userId: null, delta: platformReceives, reason: 'platform_cut', refId: attackId });
-    ledger.push({ userId: defender, delta: -Math.min(defenderLoses, defenderBalance), reason: 'defense_loss', refId: attackId });
+    // Valuables move outside this token mock. Tokens are unchanged on a win.
+    void attackerReceives;
+    void platformReceives;
+    void defenderLoses;
+    void defenderBalance;
   } else {
     ledger.push({ userId: defender, delta: 0 /* stake already debited */, reason: 'defense_fee', refId: attackId });
   }
@@ -137,11 +139,11 @@ describe('submit_result settlement (P0.2)', () => {
     // status flipped
     expect(db.attackStatus).toBe('won');
     expect(db.attackLoot).toBeGreaterThan(0);
-    // loot credited to attacker
-    expect(db.count('attack_loot')).toBe(1);
-    expect(db.balance(attacker)).toBeGreaterThan(1000);
-    // defender debited
-    expect(db.sumFor(defender, 'defense_loss')).toBeLessThan(0);
+    // Stage 1 loot is valuables, not tokens. Token balances stay put
+    // on a win; the raider already paid the stake at start_attack.
+    expect(db.count('attack_loot')).toBe(0);
+    expect(db.balance(attacker)).toBe(1000);
+    expect(db.balance(defender)).toBe(2000);
     // royalty paid to the creator
     expect(db.sumFor(creator, 'creator_royalty')).toBeGreaterThan(0);
     expect(db.plays.get('g1')).toBe(1);

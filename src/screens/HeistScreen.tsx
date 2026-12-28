@@ -12,7 +12,6 @@ import {
   RefreshCw,
   ScanLine,
   ShieldAlert,
-  ShieldCheck,
   WalletCards,
   X,
 } from 'lucide-react';
@@ -76,7 +75,6 @@ export const HeistScreen = () => {
     safeBalance,
     riskRating,
     securityLoadout,
-    insurancePolicy,
     enterHeistMode,
     exitHeistMode,
   } = usePlayerStore();
@@ -94,7 +92,6 @@ export const HeistScreen = () => {
     () => new Set(securityLoadout.modules.map((module) => module.type)),
     [securityLoadout.modules],
   );
-  const insured = Boolean(insurancePolicy && now < insurancePolicy.expiresAt);
   const exposureRemaining = heistModeExpiresAt ? Math.max(0, heistModeExpiresAt - now) : 0;
   const exposureLabel = `${Math.floor(exposureRemaining / 60_000)}:${Math.floor((exposureRemaining % 60_000) / 1_000).toString().padStart(2, '0')}`;
   const potentialOwnLoss = calculateLoot(safeBalance);
@@ -257,7 +254,6 @@ export const HeistScreen = () => {
           <div className="briefing-grid">
             <StateFrame state="warning" label="Exposure duration"><Clock3 /><span>Exposure window</span><strong>{ECONOMY.heistDuration / 60} minutes</strong></StateFrame>
             <StateFrame state="exposed" label="Amount potentially at risk"><ShieldAlert /><span>Your potential loss</span><strong>{formatTokens(potentialOwnLoss)}</strong></StateFrame>
-            <StateFrame state={insured ? 'secure' : 'warning'} label="Insurance state">{insured ? <ShieldCheck /> : <AlertTriangle />}<span>Insurance</span><strong>{insured ? 'Active' : 'Not active'}</strong></StateFrame>
             <StateFrame state="attacking" label="Attack rule"><Crosshair /><span>Attack condition</span><strong>Your safe can be attacked</strong></StateFrame>
           </div>
           <div className="risk-equation"><span>FAIL A RAID</span><b>STAKE LOST</b><i aria-hidden="true" /> <span>CRACK ALL LOCKS</span><b>NET LOOT PAID</b></div>

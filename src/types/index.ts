@@ -86,6 +86,7 @@ export interface PlayerState {
   id: string;
   username: string;
   safeBalance: number;
+  valuables: number;
   securityLoadout: SecurityLoadout;
   insurancePolicy: InsurancePolicy | null;
   riskRating: number; // MMR-like score

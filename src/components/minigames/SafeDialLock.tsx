@@ -31,8 +31,15 @@ export const SafeDialLock = ({ difficulty, seed, onComplete }: MiniGameProps) =>
     setStatusTone(passed ? 'success' : currentStepRef.current === numberOfSteps - 1 ? 'warning' : 'failure');
     haptics[passed ? 'success' : 'error']();
     gameAudio.play(passed ? 'crack' : 'fail');
-    window.setTimeout(() => onComplete({ moduleId: 'safedial', moduleType: 'safedial', score, passed, timeSpent: Date.now() - startTimeRef.current }), 260);
-  }, [numberOfSteps, onComplete]);
+    window.setTimeout(() => onComplete({
+      moduleId: 'safedial',
+      moduleType: 'safedial',
+      score,
+      passed,
+      timeSpent: Date.now() - startTimeRef.current,
+      answer: passed ? code.map((step) => step.num) : [],
+    }), 260);
+  }, [code, numberOfSteps, onComplete]);
 
   useEffect(() => {
     const timer = window.setInterval(() => {

@@ -4,10 +4,22 @@
 export const ECONOMY = {
   // Loot and fees
   // Increased loot to reward successful all-or-nothing heists
-  lootFraction: 0.30, // ℓ - max 30% loss per breach (was 25%)
-  lootCap: 15000, // Maximum tokens that can be looted in one heist (was 10000)
-  platformCut: 0.08, // t - 8% of loot goes to platform (was 10%)
+  lootFraction: 0.30, // legacy display helper; Stage 1 raids use valuables caps below
+  lootCap: 15000, // legacy cap; Stage 1 raids use perRaidFlatCap
+  platformCut: 0.00, // Stage 1: no rake on stolen valuables
   platformCutFail: 0.00, // t_fail - 0% of failed fees (keep low for encouragement)
+
+  // Stage 1 valuables economy (earned only; no purchases).
+  valuables: {
+    destructionRate: 0.25, // 25% of stolen valuables are destroyed; raider keeps 75%
+    protectedFloorRate: 0.10, // 10% of a player's valuables cannot be stolen
+    perRaidFlatCap: 2000, // flat per-raid loss cap, in valuables
+    dailyLossCap: 4000, // rolling 24h loss cap per defender
+    // Higher tiers take a SMALLER share, so upgrading never raises max loss.
+    tierLossRates: { 1: 0.20, 2: 0.16, 3: 0.13, 4: 0.10 },
+    shieldSeconds: 30 * 60, // post-raid shield; duration is a Stage 1 default
+    revengeWindowSeconds: 24 * 60 * 60, // revenge raid window after being raided
+  },
 
   // Creator royalties (per distinct custom-game creator in a loadout).
   // Win: share of the platform cut. Loss/both: a flat per-play floor so
@@ -81,7 +93,8 @@ export const ECONOMY = {
   principalFloor: 100, // minimum safe balance after breach
 
   // Starting values
-  startingBalance: 1000,
+  startingBalance: 1000, // starting tokens (stake wallet)
+  startingValuables: 1000, // starting valuables (kept in the safe)
   startingRiskRating: 1000, // MMR starting point
 } as const;
 

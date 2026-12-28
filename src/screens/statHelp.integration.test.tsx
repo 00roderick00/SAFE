@@ -55,7 +55,7 @@ describe('Safe screen stat boxes', () => {
     STAT_HELP.balance,
     STAT_HELP.potentialLoss,
     STAT_HELP.security,
-    STAT_HELP.insurance,
+    { title: 'Valuables', body: 'Kept in the safe. Successful raids steal these, then destroy 25% of what they take.' },
   ];
 
   it.each(BOXES)('$title reveals its explanation on tap', ({ title, body }) => {

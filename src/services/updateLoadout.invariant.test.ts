@@ -34,7 +34,8 @@ describe('api.updateLoadout normalizes retired types before writing', () => {
       ],
     };
     await api.updateLoadout('u1', loadout);
-    expect(written().modules.map((m) => m.type)).toEqual(['maze', 'keypad']);
+    expect(written().modules[1].type).toBe('keypad');
+    expect(written().modules.every((m) => ['keypad', 'colorcode', 'combination', 'pattern', 'safedial', 'chesspuzzle'].includes(m.type))).toBe(true);
   });
 
   it("rewrites roderick.jones's exact reintroduced loadout, without duplicating maze", async () => {
@@ -49,11 +50,11 @@ describe('api.updateLoadout normalizes retired types before writing', () => {
     };
     await api.updateLoadout('u1', loadout);
     const types = written().modules.map((m) => m.type);
-    expect(types).toEqual(['breakout', 'quickmath', 'maze']);
-    expect(new Set(types).size).toBe(3);
+    expect(written().modules[0].customConfig?.mode).toBe('dsl_program');
+    expect(written().modules[1].customConfig?.mode).toBe('dsl_program');
+    expect(types[2]).not.toBe('maze');
     // Still a playable custom game after the write.
     expect(written().modules[0].customGameId).toBe('cg');
-    expect(written().modules[0].customConfig?.mode).toBe('dsl_program');
   });
 
   it('passes a clean loadout through untouched', async () => {

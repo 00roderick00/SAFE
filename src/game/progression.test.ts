@@ -32,16 +32,17 @@ describe('isSurfaceUnlocked', () => {
     expect(isSurfaceUnlocked('create', 1)).toBe(false);
   });
 
-  it('tier 2 unlocks insurance + marketplace', () => {
-    expect(isSurfaceUnlocked('insurance', 2)).toBe(true);
+  it('tier 2 unlocks marketplace, not insurance', () => {
+    expect(isSurfaceUnlocked('insurance', 2)).toBe(false);
     expect(isSurfaceUnlocked('marketplace', 2)).toBe(true);
     expect(isSurfaceUnlocked('create', 2)).toBe(false);
   });
 
-  it('tier 3 unlocks everything', () => {
-    for (const surface of ['security', 'history', 'insurance', 'marketplace', 'create'] as const) {
+  it('tier 3 unlocks everything except Stage 1 insurance', () => {
+    for (const surface of ['security', 'history', 'marketplace', 'create'] as const) {
       expect(isSurfaceUnlocked(surface, 3)).toBe(true);
     }
+    expect(isSurfaceUnlocked('insurance', 3)).toBe(false);
   });
 });
 

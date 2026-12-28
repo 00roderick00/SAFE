@@ -39,7 +39,6 @@ const GATED = [
   { path: '/security', name: 'Security', unlocksAt: 1 },
   { path: '/security/pick/0', name: 'Security', unlocksAt: 1 },
   { path: '/history', name: 'History', unlocksAt: 1 },
-  { path: '/insurance', name: 'Insurance', unlocksAt: 2 },
   { path: '/marketplace', name: 'Marketplace', unlocksAt: 2 },
   { path: '/custom-games', name: 'Create', unlocksAt: 3 },
 ] as const;
@@ -129,11 +128,20 @@ describe('the locked screen explains the specific surface', () => {
   });
 
   it('shows progress toward the requirement, not just the requirement', async () => {
-    setTier(1); // 1 completed heist; Insurance needs 3
+    setTier(1); // 1 completed heist; Marketplace needs 3
+    goTo('/marketplace');
+    render(<App />);
+    expect(await screen.findByRole('region', { name: 'Marketplace is locked' })).toBeInTheDocument();
+    expect(screen.getByText('1 of 3 heists completed')).toBeInTheDocument();
+    expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '1');
+  });
+
+  it('keeps Insurance hidden even after the old unlock tier', async () => {
+    setTier(3);
     goTo('/insurance');
     render(<App />);
     expect(await screen.findByRole('region', { name: 'Insurance is locked' })).toBeInTheDocument();
-    expect(screen.getByText('1 of 3 heists completed')).toBeInTheDocument();
-    expect(screen.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '1');
+    expect(screen.getByText(/Insurance is hidden for now/i)).toBeInTheDocument();
+    expect(screen.queryByRole('progressbar')).not.toBeInTheDocument();
   });
 });

@@ -20,6 +20,7 @@
 // result") is unaffected. Enforced by roster tests.
 
 import { MODULE_CONFIG, MODULE_TYPES_BY_CATEGORY, ALL_MODULE_TYPES } from './constants.ts';
+import { isRaidReadyLoadout, isVerifiableModule, RAID_MODULE_TYPES } from './lock-solutions.ts';
 import type { ModuleType, SecurityLoadout, SecurityModule } from './types.ts';
 
 export const RETIRED_MODULE_TYPES: readonly ModuleType[] = [
@@ -201,4 +202,43 @@ export function migrateRetiredLoadout(loadout: SecurityLoadout): { loadout: Secu
 /** True when any module in the loadout still stores a retired type. */
 export function hasRetiredModule(loadout: { modules: { type: string }[] }): boolean {
   return loadout.modules.some((m) => RETIRED_SET.has(m.type));
+}
+
+const RAID_FALLBACKS: ModuleType[] = [...RAID_MODULE_TYPES];
+
+/**
+ * Replace practice-only / unverifiable built-in locks with raid-legal
+ * ones so a live safe can still be attacked. DSL customs stay; engine
+ * config customs are swapped for a raid-legal built-in.
+ */
+export function migratePracticeOnlyLoadout(loadout: SecurityLoadout): {
+  loadout: SecurityLoadout;
+  changed: boolean;
+} {
+  if (isRaidReadyLoadout(loadout) && loadout.modules.length > 0) {
+    return { loadout, changed: false };
+  }
+  const taken = new Set<string>();
+  const modules: SecurityModule[] = loadout.modules.map((m, index) => {
+    if (isVerifiableModule(m)) {
+      taken.add(m.type);
+      return m;
+    }
+    const replacement = RAID_FALLBACKS.find((t) => !taken.has(t)) ?? RAID_FALLBACKS[index % RAID_FALLBACKS.length];
+    taken.add(replacement);
+    const config = MODULE_CONFIG[replacement];
+    return {
+      ...m,
+      type: replacement,
+      name: config.name,
+      description: config.description,
+      weight: config.baseWeight,
+      customGameId: undefined,
+      customConfig: undefined,
+    };
+  });
+  if (modules.length === 0) {
+    return { loadout, changed: false };
+  }
+  return { loadout: { ...loadout, modules }, changed: true };
 }

@@ -5,7 +5,7 @@ import { persist } from 'zustand/middleware';
 import { PlayerState, SecurityModule, InsurancePolicy, ModuleType } from '../types';
 import { ECONOMY, MODULE_CONFIG } from '../game/constants';
 import { calculateSecurityScore } from '../game/economy';
-import { isRetiredModuleType, migrateRetiredLoadout } from '../game/roster';
+import { isRetiredModuleType, migratePracticeOnlyLoadout, migrateRetiredLoadout } from '../game/roster';
 import { getUnlockTier } from '../game/progression';
 
 interface PlayerStore extends PlayerState {
@@ -54,8 +54,8 @@ const createDefaultLoadout = () => {
   // lock (composition guarantee, PROGRESS-SECURITY.md).
   const modules = [
     createDefaultModule('keypad', 0),
-    createDefaultModule('slider', 1),
-    createDefaultModule('memorymatch', 2),
+    createDefaultModule('pattern', 1),
+    createDefaultModule('combination', 2),
   ];
 
   return {
@@ -68,6 +68,7 @@ const initialState: PlayerState = {
   id: `player-${Date.now()}`,
   username: '',
   safeBalance: ECONOMY.startingBalance,
+  valuables: ECONOMY.startingValuables,
   securityLoadout: createDefaultLoadout(),
   insurancePolicy: null,
   riskRating: ECONOMY.startingRiskRating,
@@ -281,9 +282,12 @@ export const usePlayerStore = create<PlayerStore>()(
       // holding a retired built-in is transparently substituted with its
       // kept analog so the safe stays playable (and its verifiable-lock
       // count is unchanged — retired types are all class-2).
-      version: 1,
+      version: 2,
       migrate: (persisted) => {
         let state = persisted as PlayerState;
+        if (state && (state.valuables === undefined || state.valuables === null)) {
+          state = { ...state, valuables: state.safeBalance ?? ECONOMY.startingValuables };
+        }
         // Progressive-disclosure grandfathering: any pre-ladder profile
         // with evidence of play keeps full access — never regress an
         // existing player to tier 0. (Server hydration re-asserts the
@@ -300,13 +304,14 @@ export const usePlayerStore = create<PlayerStore>()(
           };
         }
         if (state?.securityLoadout?.modules) {
-          const { loadout, changed } = migrateRetiredLoadout(state.securityLoadout);
-          if (changed) {
+          const retired = migrateRetiredLoadout(state.securityLoadout);
+          const raidReady = migratePracticeOnlyLoadout(retired.loadout);
+          if (retired.changed || raidReady.changed) {
             return {
               ...state,
               securityLoadout: {
-                modules: loadout.modules,
-                effectiveScore: calculateSecurityScore({ modules: loadout.modules, effectiveScore: 0 }),
+                modules: raidReady.loadout.modules,
+                effectiveScore: calculateSecurityScore({ modules: raidReady.loadout.modules, effectiveScore: 0 }),
               },
             };
           }

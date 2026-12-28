@@ -42,9 +42,8 @@ describe('application authentication boundary QA', () => {
     window.history.replaceState({}, '', '/?visualQa=1');
     render(<App />);
     // Longer timeout: under full-suite load the HomeScreen heading can
-    // take >1s to settle through its mount effects, which made the
-    // default 1000ms findBy intermittently time out.
-    expect(await screen.findByRole('heading', { name: 'Command vault' }, { timeout: 3000 })).toBeInTheDocument();
+    // take several seconds to settle through lazy loading and mount effects.
+    expect(await screen.findByRole('heading', { name: 'Command vault' }, { timeout: 10000 })).toBeInTheDocument();
     expect(screen.queryByLabelText('Email')).not.toBeInTheDocument();
-  });
+  }, 15000);
 });
