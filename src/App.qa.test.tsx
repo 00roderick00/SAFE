@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { usePlayerStore } from './store/playerStore';
 
@@ -16,19 +16,17 @@ beforeEach(() => {
 });
 
 describe('application authentication boundary QA', () => {
-  it('teaches the game before requiring authentication', () => {
+  it('opens on the starter vault with one crack button', async () => {
     render(<App />);
-    expect(screen.getByRole('button', { name: 'Skip to sign in' })).toBeInTheDocument();
+    expect(await screen.findByRole('button', { name: 'Crack this vault' })).toBeInTheDocument();
     expect(screen.queryByLabelText('Email')).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'Skip to sign in' }));
-    expect(screen.getByLabelText('Email')).toBeInTheDocument();
   });
 
-  it('takes returning signed-out players directly to authentication', () => {
+  it('does not block a signed-out player behind a sign-in form', async () => {
     usePlayerStore.setState({ onboardingCompleted: true });
     render(<App />);
-    expect(screen.getByRole('heading', { name: 'SAFE' })).toBeInTheDocument();
-    expect(screen.getByLabelText('Email')).toHaveAttribute('type', 'email');
+    expect(await screen.findByRole('button', { name: 'Crack this vault' })).toBeInTheDocument();
+    expect(screen.queryByLabelText('Email')).not.toBeInTheDocument();
   });
 
   it('keeps the loading boundary while session state is unresolved', () => {

@@ -224,7 +224,14 @@ serve(async (req) => {
 
   // Compute stake using shared economy.
   const defenderScore = calculateSecurityScore(defenderLoadout);
-  const stake = computeStake(defenderValuables || defenderBalance, defenderScore, attackerSafe.balance);
+  const { count: priorWins } = await supabase
+    .from('attacks')
+    .select('id', { count: 'exact', head: true })
+    .eq('attacker_id', userId)
+    .eq('status', 'won');
+  const stake = (priorWins ?? 0) === 0 && ECONOMY.firstSession.freeFirstRaid
+    ? 0
+    : computeStake(defenderValuables || defenderBalance, defenderScore, attackerSafe.balance);
   if (attackerSafe.balance < stake) return errorResponse('insufficient_balance', 402, { stake });
 
   // Reserve an attack id up front so seeds can be namespaced to it.

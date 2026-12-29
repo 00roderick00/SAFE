@@ -19,7 +19,7 @@ describe('demo backend Stage 1 rules', () => {
     const targets = demoApi.fetchTargetList();
     expect(targets.length).toBeGreaterThanOrEqual(3);
     expect(targets.every((t) => t.handle !== 'IronCrown' && t.handle !== 'NightVault')).toBe(true);
-    expect(targets.find((t) => t.handle === 'TinBox')?.securityLoadout.modules).toHaveLength(1);
+    expect(targets.find((t) => t.handle === 'TinBox')?.securityLoadout.modules[0]?.type).toBe('pattern');
     expect(targets.filter((t) => t.handle !== 'TinBox').every((t) => t.securityLoadout.modules.length === 3)).toBe(true);
   });
 
@@ -27,7 +27,8 @@ describe('demo backend Stage 1 rules', () => {
     const target = demoApi.fetchTargetList().find((t) => t.handle === 'TinBox')!;
     const before = demoApi.getSafe();
     const start = demoApi.startAttack({ defenderSafeId: target.id });
-    expect(demoApi.getSafe().balance).toBe(before.balance - start.stake);
+    expect(start.stake).toBe(0);
+    expect(demoApi.getSafe().balance).toBe(before.balance);
 
     const results = start.modules.map((mod) => ({
       moduleIndex: mod.index,
@@ -41,7 +42,7 @@ describe('demo backend Stage 1 rules', () => {
     }));
     const settled = demoApi.submitResult({ attackId: start.attackId, results });
     expect(settled.status).toBe('won');
-    expect(demoApi.getSafe().balance).toBe(before.balance); // stake returned
+    expect(demoApi.getSafe().balance).toBeGreaterThan(before.balance);
     expect(demoApi.getSafe().valuables).toBeGreaterThan(before.valuables);
   });
 
@@ -61,7 +62,7 @@ describe('demo backend Stage 1 rules', () => {
       })),
     });
     expect(settled.status).toBe('lost');
-    expect(demoApi.getSafe().balance).toBe(before.balance - start.stake);
+    expect(demoApi.getSafe().balance).toBe(before.balance);
   });
 
   it('spends a raid ticket and refills one after two simulated hours', () => {

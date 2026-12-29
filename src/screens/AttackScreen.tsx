@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { AlertTriangle, ArrowLeft, LockKeyhole, Radio, Volume2, VolumeX } from 'lucide-react';
+import { AlertTriangle, ArrowLeft, LockKeyhole, Volume2, VolumeX } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { BreachHud, GameIcon, VaultOutcome, type BreachRailLock } from '../components/game';
 import { MiniGameHost, preloadMiniGames } from '../components/minigames';
@@ -17,6 +17,7 @@ import { usePlayerStore } from '../store/playerStore';
 import type { MiniGameResult, ModuleType } from '../types';
 import { gameAudio } from '../utils/gameFeedback';
 import { haptics } from '../utils/haptics';
+import { getFirstSession, patchFirstSession } from '../services/firstSession';
 
 type Phase = 'briefing' | 'playing' | 'feedback' | 'settling' | 'outcome';
 
@@ -38,6 +39,7 @@ const seenBriefings = new Set<ModuleType>();
 export const AttackScreen = () => {
   const navigate = useNavigate();
   const [phase, setPhase] = useState<Phase>('briefing');
+  const [banner, setBanner] = useState(true);
   const [now, setNow] = useState(() => Date.now());
   const [soundEnabled, setSoundEnabled] = useState(() => gameAudio.isEnabled());
   const [settlement, setSettlement] = useState<SettlementView | null>(null);
@@ -65,8 +67,8 @@ export const AttackScreen = () => {
   const isServerAttack = Boolean(serverAttack);
 
   useEffect(() => {
-    if (!currentTarget && !serverAttack) navigate('/heist');
-  }, [currentTarget, serverAttack, navigate]);
+    if (!currentTarget && !serverAttack && phase !== 'outcome') navigate('/heist');
+  }, [currentTarget, serverAttack, navigate, phase]);
 
   useEffect(() => {
     const timer = window.setInterval(() => setNow(Date.now()), 1_000);
@@ -294,25 +296,42 @@ export const AttackScreen = () => {
     return '';
   }, [currentTarget, currentModule, currentModuleIndex]);
 
-  if ((!currentTarget && !serverAttack) || !currentModule) return null;
-  const moduleType = currentModule.type as ModuleType;
+  const moduleType = (currentModule?.type ?? 'pattern') as ModuleType;
   const brief = getMiniGameBrief(moduleType);
-  const seen = seenBriefings.has(moduleType);
   const lastResult = moduleResults[moduleResults.length - 1];
 
   const startLock = () => {
     seenBriefings.add(moduleType);
     gameAudio.play('tick');
+    setBanner(false);
     setPhase('playing');
   };
+
+  useEffect(() => {
+    if (phase !== 'briefing' || !currentModule) return;
+    setBanner(true);
+    const id = window.setTimeout(() => startLock(), 1000);
+    return () => window.clearTimeout(id);
+    // startLock is stable enough for this one-second handoff.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [phase, currentModuleIndex, currentModule]);
+
+  if ((!currentTarget && !serverAttack) || !currentModule) return null;
   const toggleSound = () => {
     const next = !soundEnabled;
     setSoundEnabled(next);
     gameAudio.setEnabled(next);
   };
   const leaveOutcome = () => {
+    const firstWin = Boolean(settlement?.success) && !getFirstSession().starterDone;
+    if (firstWin) {
+      patchFirstSession({ starterDone: true, raidsWon: 1, valuablesSeen: true });
+      resetHeist();
+      navigate('/fit-lock');
+      return;
+    }
     resetHeist();
-    navigate('/heist');
+    navigate(settlement?.abandoned ? '/heist' : '/');
   };
 
   return (
@@ -336,13 +355,9 @@ export const AttackScreen = () => {
 
       <main className="breach-stage">
         <AnimatePresence mode="wait">
-          {phase === 'briefing' && (
-            <motion.section key={`brief-${currentModuleIndex}`} className="lock-brief" initial={{ opacity: 0, y: 15 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -10 }}>
-              <div className="lock-brief__emblem"><GameIcon type={moduleType} size={42} /><span>{progress.current}</span></div>
-              <p className="eyebrow">LOCK {progress.current} / {progress.total}</p>
-              <h1>{brief.name}</h1>
-              <dl><div><dt>Objective</dt><dd>{brief.objective}</dd></div><div><dt>Pass requirement</dt><dd>{brief.passRequirement}</dd></div><div><dt>Controls</dt><dd>{brief.controls}</dd></div></dl>
-              <button className="btn-danger lock-brief__start" onClick={startLock}><Radio size={18} /> {seen ? 'Skip briefing & start' : 'Begin lock'}</button>
+          {phase === 'briefing' && banner && (
+            <motion.section key={`brief-${currentModuleIndex}`} className="lock-brief" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
+              <h1>Lock {progress.current}/{progress.total} · {brief.name}</h1>
             </motion.section>
           )}
 
@@ -386,7 +401,7 @@ export const AttackScreen = () => {
           {phase === 'outcome' && settlement && (
             <motion.section key="outcome" className="outcome-panel" initial={{ opacity: 0, scale: .96 }} animate={{ opacity: 1, scale: 1 }}>
               <VaultOutcome success={settlement.success} target={targetName} stake={settlement.stake} grossLoot={settlement.grossLoot} platformFee={settlement.platformFee} netLoot={settlement.netLoot} abandoned={settlement.abandoned} voided={settlement.voided} />
-              <button className={settlement.success ? 'btn-neon outcome-continue' : 'btn-danger outcome-continue'} onClick={leaveOutcome}>{settlement.success ? 'Find another target' : settlement.abandoned ? 'Leave heist' : 'Find another target'}</button>
+              <button className={settlement.success ? 'btn-neon outcome-continue' : 'btn-danger outcome-continue'} onClick={leaveOutcome}>{settlement.success && !getFirstSession().starterDone ? 'Put it in your vault' : settlement.success ? 'Find another target' : settlement.abandoned ? 'Leave heist' : 'Find another target'}</button>
             </motion.section>
           )}
         </AnimatePresence>

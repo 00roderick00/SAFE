@@ -1106,6 +1106,41 @@ input:focus-visible,
   text-transform: uppercase;
 }
 
+.dossier-list {
+  display: flex;
+  gap: 12px;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  padding-bottom: 8px;
+}
+.dossier-list > * {
+  flex: 0 0 min(86vw, 320px);
+  scroll-snap-align: center;
+}
+.target-controls.target-filters { display: none !important; }
+.target-controls.target-filters.is-open { display: grid !important; }
+.home-vault .action-bar { position: sticky; bottom: calc(var(--safe-nav-height) + env(safe-area-inset-bottom)); }
+.home-vault .tactical-vault__readout { display: none; }
+.starter-vault .tactical-vault__readout { display: none; }
+.stake-sizes { display: flex; gap: 8px; }
+.stake-sizes button { min-height: 48px; flex: 1; }
+
+.starter-vault {
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  padding: 24px 20px calc(24px + env(safe-area-inset-bottom));
+  text-align: center;
+}
+.starter-vault__tokens { font-size: 18px; font-weight: 700; }
+.starter-vault__cta { min-height: 52px; min-width: min(100%, 280px); }
+.fit-lock-choices { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+.home-vault .secured-balance,
+.home-vault [class*="secured"] { position: relative; z-index: 2; }
+
 .app-shell {
   min-height: 100dvh;
   isolation: isolate;

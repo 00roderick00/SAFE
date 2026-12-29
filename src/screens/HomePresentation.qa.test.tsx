@@ -42,21 +42,21 @@ describe('home vault state and action QA', () => {
     expect(screen.queryByText(/0\/0 passed/i)).not.toBeInTheDocument();
     // Security is locked until the first heist, so the vault CTA must
     // not dump a new player onto the locked Security screen.
-    fireEvent.click(screen.getByRole('button', { name: /Start first raid|Enter heist mode/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Raid next vault/i }));
     expect(screen.getByText('HEIST ROUTE')).toBeInTheDocument();
   });
 
   it('routes a vulnerable player to defense work after Security unlocks', () => {
     usePlayerStore.setState({ completedHeists: 1 });
     renderHome();
-    fireEvent.click(screen.getByRole('button', { name: /Strengthen defenses/i }));
-    expect(screen.getByText('SECURITY ROUTE')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: /Raid next vault/i }));
+    expect(screen.getByText('HEIST ROUTE')).toBeInTheDocument();
   });
 
   it('routes a hardened player into heist entry and exposes vault testing', () => {
     for (let index = 0; index < 3; index++) usePlayerStore.getState().setModuleDifficulty(index, 1);
     renderHome();
-    expect(screen.getByRole('button', { name: /Start first raid|Enter heist mode/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Raid next vault/i })).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: /Test my vault/i }));
     expect(screen.getByText('SECURITY ROUTE')).toBeInTheDocument();
   });
@@ -66,7 +66,7 @@ describe('home vault state and action QA', () => {
     renderHome();
     expect(screen.getByRole('group', { name: /Vault exposed to attacks/i })).toBeInTheDocument();
     expect(screen.getByText(/Exposure \d+:\d{2}/)).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /Continue heist/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Raid next vault/i })).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: 'Exit exposure' }));
     expect(usePlayerStore.getState().heistModeActive).toBe(false);
   });

@@ -5,7 +5,7 @@
  * a dedicated flavor element — visually separate from the difficulty
  * status and the StateBadge statuses.
  */
-import { fireEvent, render, screen } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { useGameStore } from '../store/gameStore';
@@ -44,7 +44,7 @@ beforeEach(() => {
 describe('bot tagline is presented as flavor, not status', () => {
   it('renders the tagline as an italic quoted callsign, separate from status', async () => {
     render(<MemoryRouter><HeistScreen /></MemoryRouter>);
-    fireEvent.click(screen.getByRole('button', { name: /Expose for .* minutes/i }));
+    usePlayerStore.getState().enterHeistMode();
 
     const flavor = await screen.findByText(/Untouchable/);
     // It's the dedicated flavor element (em), quoted, not a status badge.
