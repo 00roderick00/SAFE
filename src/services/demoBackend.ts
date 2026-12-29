@@ -25,6 +25,8 @@ import { usePlayerStore } from '../store/playerStore';
 import { firstWinBonusDue, refillTickets, spendTicket, utcDay } from '../game/daily';
 import { track } from './analytics';
 import { levelFromXp, lockSlotsForTier, tiersCanMeet, upgradeCheck, seasonIndex, cosmeticForRank } from '../game/progressionRules';
+import { pushAlert } from './alerts';
+import { addFriendPoints, listFriends } from './friends';
 
 interface DemoVault {
   id: string;
@@ -266,13 +268,29 @@ function startIncomingRaid(state: DemoState) {
     results: [],
   };
   state.attacks.unshift(attack);
+  pushAlert('being_raided', 'Raid incoming', `${raider.handle} is cracking your vault.`);
   player.lastAttackedAt = nowIso();
   state.incomingDueAt = Date.now() + (state.firstDefenceHeld ? 12_000 : 6_000);
 }
 
 function resolveAttack(state: DemoState, attack: DemoAttack, won: boolean, simulatedDefense: boolean) {
   const attacker = state.vaults.find((v) => v.ownerId === attack.attackerId);
-  const defender = vaultById(state, attack.defenderSafeId);
+  const defender = vaultById(state, attack.defenderSafeId) ?? (attack.defenderSafeId.startsWith('friend-') ? {
+    id: attack.defenderSafeId,
+    ownerId: attack.defenderSafeId,
+    handle: 'Friend',
+    tokens: 0,
+    valuables: 1000,
+    safeTier: 1,
+    xp: 0,
+    rankPoints: 0,
+    cosmetic: null,
+    loadout: attack.loadout,
+    lastAttackedAt: null,
+    exposedUntil: null,
+    shieldUntil: null,
+    tagline: '',
+  } : undefined);
   if (!defender) return;
 
   if (won) {
@@ -285,7 +303,12 @@ function resolveAttack(state: DemoState, attack: DemoAttack, won: boolean, simul
       state.losses.push({ ownerId: defender.ownerId, amount: split.defenderLoses, at: nowIso() });
     }
     if (attacker) {
-      attacker.valuables += split.attackerReceives;
+      if (attack.defenderSafeId.startsWith('friend-')) {
+        attacker.rankPoints = (attacker.rankPoints ?? 0) + ECONOMY.friends.friendlyWinPoints;
+        addFriendPoints(attack.defenderSafeId.replace('friend-', ''), ECONOMY.friends.friendlyWinPoints);
+      } else {
+        attacker.valuables += split.attackerReceives;
+      }
       attacker.tokens += attack.stake; // winning raid returns the stake
       attacker.xp = (attacker.xp ?? 0) + ECONOMY.progression.xpPerWin;
       attacker.rankPoints = (attacker.rankPoints ?? 0) + ECONOMY.progression.rankPointsWin;
@@ -297,6 +320,7 @@ function resolveAttack(state: DemoState, attack: DemoAttack, won: boolean, simul
     }
     defender.shieldUntil = new Date(Date.now() + ECONOMY.valuables.shieldSeconds * 1000).toISOString();
     if (defender.ownerId === DEMO_PLAYER_ID) {
+      pushAlert('revenge_ready', 'Revenge ready', `${attack.attackerHandle} breached you. Raid their current vault.`, state.vaults.find((v) => v.ownerId === attack.attackerId)?.id);
       state.revenge.push({
         id: `rev-${attack.id}`,
         defenderId: DEMO_PLAYER_ID,
@@ -348,13 +372,30 @@ export const demoApi = {
     if (state.attacks.some((a) => a.attackerId === DEMO_PLAYER_ID && a.status === 'pending')) {
       throw new Error('start_attack: attack_already_in_progress');
     }
-    const target = vaultById(state, input.defenderSafeId ?? '');
+    const friend = listFriends().find((item) => `friend-${item.code}` === input.defenderSafeId);
+    const target = friend ? {
+      id: `friend-${friend.code}`,
+      ownerId: `friend-${friend.code}`,
+      handle: friend.handle,
+      tokens: 1000,
+      valuables: 1000,
+      safeTier: 1,
+      xp: 0,
+      rankPoints: friend.points,
+      cosmetic: null,
+      loadout: loadoutOf(['keypad'], 0.15),
+      lastAttackedAt: null,
+      exposedUntil: new Date(Date.now() + 86_400_000).toISOString(),
+      shieldUntil: null,
+      tagline: 'Friendly raid',
+    } : vaultById(state, input.defenderSafeId ?? '');
     if (!target || target.ownerId === DEMO_PLAYER_ID) throw new Error('start_attack: target_not_found');
     if (!isRaidReadyLoadout(target.loadout)) throw new Error('start_attack: loadout_not_raid_ready');
     if (!tiersCanMeet(player.safeTier, target.safeTier)) throw new Error('start_attack: tier_mismatch');
 
     const revenge = state.revenge.find((r) => r.defenderId === DEMO_PLAYER_ID && r.attackerId === target.ownerId && !r.usedAt && Date.parse(r.expiresAt) > Date.now());
-    if (!revenge) {
+    const friendly = target.id.startsWith('friend-');
+    if (!revenge && !friendly) {
       if (target.shieldUntil && Date.parse(target.shieldUntil) > Date.now()) throw new Error('start_attack: target_shielded');
       if (!target.exposedUntil || Date.parse(target.exposedUntil) <= Date.now()) throw new Error('start_attack: target_not_exposed');
     }
@@ -370,12 +411,13 @@ export const demoApi = {
     state.tickets = spent.tickets;
     state.ticketsUpdatedAt = spent.updatedAt;
 
-    const stake = computeStake(target.valuables, score, player.tokens);
+    const rawStake = computeStake(target.valuables, score, player.tokens);
+    const stake = friendly ? Math.max(ECONOMY.feeMin, Math.round(rawStake * ECONOMY.friends.friendlyStakeRate)) : rawStake;
     if (player.tokens < stake) throw new Error('start_attack: insufficient_balance');
 
     player.tokens -= stake;
     track(state.firstRaidWon ? 'raid_started' : 'first_raid_started', { target: target.handle });
-    target.lastAttackedAt = nowIso();
+    if (!friend) target.lastAttackedAt = nowIso();
     if (revenge) revenge.usedAt = nowIso();
 
     const attackId = `atk-${Date.now()}`;
@@ -500,7 +542,20 @@ export const demoApi = {
     return state.vaults
       .filter((v) => v.ownerId !== DEMO_PLAYER_ID && tiersCanMeet(player.safeTier, v.safeTier))
       .slice(0, count)
-      .map((v) => cardFor(v, player.tokens, state.firstRaidWon));
+      .map((v) => cardFor(v, player.tokens, state.firstRaidWon))
+      .concat(listFriends().map((friend) => ({
+        id: `friend-${friend.code}`,
+        handle: friend.handle,
+        balance: 1000,
+        securityScore: 10,
+        securityLoadout: loadoutOf(['keypad'], 0.15),
+        difficultyBand: 'soft' as const,
+        lootRange: 'small' as const,
+        attackFee: Math.max(ECONOMY.feeMin, Math.round(computeStake(1000, 10, player.tokens) * ECONOMY.friends.friendlyStakeRate)),
+        isBot: true,
+        tagline: 'Friendly raid — points only, no valuables',
+        lastAttackedAt: null,
+      })));
   },
 
   searchTargets(query: string): TargetCard[] {

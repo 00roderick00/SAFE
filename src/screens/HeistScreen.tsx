@@ -383,7 +383,7 @@ export const HeistScreen = () => {
               <div className="dossier-card__head">
                 <TargetSafeGraphic size={62} difficulty={target.difficultyBand} />
                 <div className="dossier-card__identity">
-                  <span className="eyebrow">{target.ownerName === 'TinBox' || (firstHeist && index === 0 && target.difficultyBand === 'soft') ? 'FIRST RAID' : practice ? 'PRACTICE BOT' : 'LIVE VAULT'}</span>
+                  <span className="eyebrow">{target.id.startsWith('friend-') ? 'FRIEND' : target.ownerName === 'TinBox' || (firstHeist && index === 0 && target.difficultyBand === 'soft') ? 'FIRST RAID' : practice ? 'PRACTICE BOT' : 'LIVE VAULT'}</span>
                   <strong>{target.ownerName}</strong>
                   {target.tagline && (
                     <em className="dossier-card__flavor" title="Callsign — flavor text, not a game state">“{target.tagline}”</em>
@@ -396,7 +396,7 @@ export const HeistScreen = () => {
               </div>
               <div className="dossier-economy dossier-economy--simple">
                 <span><small>Risk</small><b className={affordable ? '' : 'text-loss'}>{formatTokens(target.attackFee)}</b></span>
-                <span className="dossier-economy__net"><small>Potential win</small><b>{formatTokens(payout.netPayout)}</b></span>
+                <span className="dossier-economy__net"><small>{target.id.startsWith('friend-') ? 'Points' : 'Potential win'}</small><b>{target.id.startsWith('friend-') ? `${ECONOMY.friends.friendlyWinPoints} pts` : formatTokens(payout.netPayout)}</b></span>
               </div>
               <div className="dossier-card__foot">
                 <span><Clock3 size={14} /> {formatDuration(getExpectedDuration(target.securityLoadout.modules))}</span>

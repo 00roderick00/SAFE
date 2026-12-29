@@ -1,0 +1,9 @@
+{
+  "name": "SAFE",
+  "short_name": "SAFE",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#070908",
+  "theme_color": "#070908",
+  "description": "Guard your vault and raid other safes."
+}
