@@ -29,7 +29,8 @@ vi.mock('./services/api', () => ({
   },
 }));
 vi.mock('./services/supabaseClient', () => ({
-  supabase: { auth: { getSession: () => Promise.resolve({ data: { session: { user: { id: 'u1' } } } }) } },
+  supabase: { auth: { getSession: () => Promise.resolve({ data: { session: { user: { id: 'u1' } } } }), signInAnonymously: () => Promise.resolve({ data: {}, error: null }) } },
+  isSupabaseConfigured: () => true,
 }));
 
 import App from './App';

@@ -33,7 +33,7 @@ export const PatternLock = ({ difficulty, seed, onComplete }: MiniGameProps) => 
   const finish = useCallback(() => {
     if (completedRef.current) return;
     completedRef.current = true;
-    const timeSpent = startTimeRef.current ? Date.now() - startTimeRef.current : 0;
+    const timeSpent = (startTimeRef.current ? Date.now() - startTimeRef.current : 0) + 3_200;
     const score = scorePatternAttempt(config, patternRef.current, timeSpent);
     const passed = patternRef.current.length === config.pattern.length
       && patternRef.current.every((cell, index) => cell === config.pattern[index]);

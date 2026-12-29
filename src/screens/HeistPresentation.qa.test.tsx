@@ -40,6 +40,7 @@ beforeEach(() => {
     targetsSource: 'local',
     recentlyAttacked: [],
     refreshBotSafes: vi.fn(),
+    attackHistory: [{ id: 'a' }, { id: 'b' }, { id: 'c' }] as never,
   });
 });
 
@@ -74,7 +75,7 @@ describe('heist briefing, dossier, and confirmation QA', () => {
     const dialog = screen.getByRole('dialog', { name: /Attack Night Warden/i });
     expect(dialog).toHaveTextContent(`Valuables taken${Math.round(payout.grossLoot).toLocaleString()} TK`);
     expect(dialog).toHaveTextContent(`You keep${Math.round(payout.netPayout).toLocaleString()} TK`);
-    fireEvent.click(screen.getByRole('button', { name: /Risk .* TK/i }));
+    fireEvent.click(screen.getByRole('button', { name: /^Raid$/i }));
     expect(await screen.findByText('ATTACK ROUTE')).toBeInTheDocument();
     expect(usePlayerStore.getState().safeBalance).toBe(balanceBefore - target.attackFee);
   });

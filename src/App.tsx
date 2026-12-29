@@ -1,17 +1,18 @@
-import { lazy, Suspense, useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect } from 'react';
 import { BrowserRouter, Route, Routes } from 'react-router-dom';
 import { Layout } from './components/Layout';
 import { useHydrateFromServer } from './services/useHydrateFromServer';
 import { useSession } from './services/useSession';
 import { usePlayerStore } from './store/playerStore';
-import { AuthScreen } from './screens/AuthScreen';
-import { OnboardingScreen } from './screens/OnboardingScreen';
+import { StarterVaultScreen } from './screens/StarterVaultScreen';
+import { FitLockScreen } from './screens/FitLockScreen';
+import { getFirstSession } from './services/firstSession';
+import { startDemoSession, demoSessionActive as demoActive } from './services/demoBackend';
+import { supabase, isSupabaseConfigured } from './services/supabaseClient';
 import { LockedSurfaceScreen } from './components/LockedSurface';
 import { useSurfaceUnlocked } from './store/useUnlockTier';
 import type { GatedSurface } from './game/progression';
 import { isDemoMode } from './services/demoMode';
-import { demoSessionActive } from './services/demoBackend';
-import { DemoWelcome } from './screens/DemoWelcome';
 import { trackReturnVisit } from './services/analytics';
 import { acceptInvite } from './services/friends';
 
@@ -56,7 +57,6 @@ function App() {
   const visualQa = import.meta.env.DEV
     && new URLSearchParams(window.location.search).get('visualQa') === '1';
   const demo = isDemoMode();
-  const [demoReady, setDemoReady] = useState(() => demo && demoSessionActive());
   useEffect(() => { trackReturnVisit(); }, []);
   useEffect(() => {
     const code = new URLSearchParams(window.location.search).get('invite');
@@ -70,16 +70,28 @@ function App() {
     window.addEventListener('beforeinstallprompt', onPrompt);
     return () => window.removeEventListener('beforeinstallprompt', onPrompt);
   }, []);
-  if (!visualQa && !onboardingCompleted) return <OnboardingScreen onComplete={completeOnboarding} />;
-  if (demo && !demoReady) return <DemoWelcome onStart={() => setDemoReady(true)} />;
+  useEffect(() => {
+    if (!onboardingCompleted) completeOnboarding();
+    if (demo && !demoActive()) {
+      startDemoSession('You');
+    }
+  }, [demo, onboardingCompleted, completeOnboarding]);
+  useEffect(() => {
+    if (demo || visualQa || session) return;
+    if (!isSupabaseConfigured()) return;
+    void supabase.auth.signInAnonymously();
+  }, [demo, visualQa, session]);
   if (!demo && !visualQa && session === undefined) return <RouteFallback />;
-  if (!demo && !visualQa && session === null) return <AuthScreen />;
+  if (!demo && !visualQa && isSupabaseConfigured() && session === null) return <RouteFallback />;
+  const first = getFirstSession();
 
   return (
     <BrowserRouter basename={import.meta.env.BASE_URL}>
       <Suspense fallback={<RouteFallback />}>
         <Routes>
           <Route path="/attack" element={<AttackScreen />} />
+          <Route path="/fit-lock" element={<FitLockScreen />} />
+          <Route path="/start" element={<StarterVaultScreen />} />
           <Route path="/security/pick/:slotIndex" element={<RequireTier surface="security"><GamePickerScreen /></RequireTier>} />
           <Route path="/custom-games" element={<RequireTier surface="create"><CustomGameScreen /></RequireTier>} />
           <Route path="/marketplace" element={<RequireTier surface="marketplace"><MarketplaceScreen /></RequireTier>} />
@@ -87,6 +99,7 @@ function App() {
           <Route path="/profile" element={<ProfileScreen />} />
           <Route path="/upgrade" element={<UpgradeScreen />} />
           <Route path="/workshop" element={<WorkshopScreen />} />
+          <Route path="/" element={first.starterDone || visualQa ? <Layout><HomeScreen /></Layout> : <StarterVaultScreen />} />
           <Route path="*" element={<Layout><Routes><Route path="/" element={<HomeScreen />} /><Route path="/security" element={<RequireTier surface="security"><SecurityScreen /></RequireTier>} /><Route path="/insurance" element={<LockedSurfaceScreen surface="insurance" />} /><Route path="/heist" element={<HeistScreen />} /><Route path="/history" element={<RequireTier surface="history"><HistoryScreen /></RequireTier>} /></Routes></Layout>} />
         </Routes>
       </Suspense>

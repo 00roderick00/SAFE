@@ -29,6 +29,20 @@ export const ECONOMY = {
     maxPushAlerts: 3, // raid alerts per day
   },
 
+  // First-session rewards. Generous at the start, tapering by day 3.
+  firstSession: {
+    freeFirstRaid: true,
+    starterLock: 'pattern',
+    starterDifficulty: 0.12,
+    firstWinTokens: 60,
+    doubleTokenWins: 3,
+    firstWinValuable: 100,
+    firstDefenceValuable: 40,
+    taperAfterDay: 3,
+    newPlayerShieldHours: 24,
+    botRaidsBeforeExposure: 3,
+  },
+
   friends: {
     friendlyStakeRate: 0.5, // friendly raids cost half the normal token stake
     friendlyWinPoints: 15, // points only; no valuables move

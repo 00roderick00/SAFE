@@ -50,6 +50,8 @@ const difficultyCopy = { soft: 'Soft perimeter', tricky: 'Tricky system', brutal
 const formatTokens = (value: number) => `${Math.round(value).toLocaleString()} TK`;
 const formatDuration = (seconds: number) => seconds < 60 ? `~${seconds}s` : `~${Math.ceil(seconds / 60)} min`;
 
+const attackHistoryLength = () => useGameStore.getState().attackHistory.length;
+
 export const HeistScreen = () => {
   const navigate = useNavigate();
   const session = useSession();
@@ -71,6 +73,8 @@ export const HeistScreen = () => {
   const firstHeist = unlockTier === 0;
   const [familiarityFilter, setFamiliarityFilter] = useState<FamiliarityFilter>('all');
   const [maxDifficulty, setMaxDifficulty] = useState<'all' | 'soft' | 'tricky' | 'brutal'>('all');
+  const [filtersOpen, setFiltersOpen] = useState(false);
+  const [stakeSize, setStakeSize] = useState<'Small' | 'Medium' | 'Big'>('Medium');
   const {
     heistModeActive,
     heistModeExpiresAt,
@@ -113,11 +117,12 @@ export const HeistScreen = () => {
   }, [heistModeActive, heistModeExpiresAt, now, exitHeistMode, navigate]);
 
   const sessionKey = session === undefined ? 'loading' : session?.user?.id ?? 'anon';
+  const earlyRaids = attackHistoryLength() < ECONOMY.firstSession.botRaidsBeforeExposure;
   useEffect(() => {
-    if (!heistModeActive || sessionKey === 'loading') return;
+    if ((!heistModeActive && !earlyRaids) || sessionKey === 'loading') return;
     if (session?.user?.id) refreshTargetsFromServer(session.user.id, riskRating);
     else refreshBotSafes(riskRating);
-  }, [heistModeActive, sessionKey, session?.user?.id, riskRating, refreshTargetsFromServer, refreshBotSafes]);
+  }, [heistModeActive, earlyRaids, sessionKey, session?.user?.id, riskRating, refreshTargetsFromServer, refreshBotSafes]);
 
   const handleRefresh = async () => {
     haptics.light();
@@ -192,7 +197,8 @@ export const HeistScreen = () => {
       if (sortMode === 'stake-asc') return a.attackFee - b.attackFee;
       if (sortMode === 'stake-desc') return b.attackFee - a.attackFee;
       if (sortMode === 'difficulty-asc') return difficultyRank[a.difficultyBand] - difficultyRank[b.difficultyBand];
-      return getPayoutPresentation(b.safeBalance).netPayout - getPayoutPresentation(a.safeBalance).netPayout;
+      return difficultyRank[a.difficultyBand] - difficultyRank[b.difficultyBand]
+        || getPayoutPresentation(a.safeBalance).netPayout - getPayoutPresentation(b.safeBalance).netPayout;
     });
   }, [botSafes, familiarTypes, familiarityFilter, maxDifficulty, sortMode, firstHeist]);
 
@@ -247,7 +253,7 @@ export const HeistScreen = () => {
     navigate('/attack');
   };
 
-  if (!heistModeActive) {
+  if (!heistModeActive && !earlyRaids) {
     return (
       <div className="heist-briefing">
         <header className="tactical-header">
@@ -261,7 +267,7 @@ export const HeistScreen = () => {
           </div>
           <StateBadge state="warning" label="Exposure required" />
           <h2>Your vault becomes a target.</h2>
-          <p className="briefing-lede">For the next {ECONOMY.heistDuration / 60} minutes, you can raid other safes—and other players can attack yours.</p>
+          <p className="briefing-lede">Raid for 10 minutes. Your vault can be hit too.</p>
           <div className="briefing-grid">
             <StateFrame state="warning" label="Exposure duration"><Clock3 /><span>Exposure window</span><strong>{ECONOMY.heistDuration / 60} minutes</strong></StateFrame>
             <StateFrame state="exposed" label="Amount potentially at risk"><ShieldAlert /><span>Your potential loss</span><strong>{formatTokens(potentialOwnLoss)}</strong></StateFrame>
@@ -283,7 +289,7 @@ export const HeistScreen = () => {
         <button className={`icon-button ${refreshing ? 'is-scanning' : ''}`} onClick={handleRefresh} disabled={refreshing} aria-label="Refresh targets"><RefreshCw size={20} /></button>
       </header>
 
-      <div className="exposure-strip"><StateBadge state="exposed" /><span><Clock3 size={14} /> {exposureLabel}</span><span><WalletCards size={14} /> {formatTokens(safeBalance)}</span></div>
+      <div className="exposure-strip"><StateBadge state={heistModeActive ? 'exposed' : 'secure'} label={heistModeActive ? undefined : 'Practice raids'} /><span><Clock3 size={14} /> {heistModeActive ? exposureLabel : 'Vault stays closed'}</span><span><WalletCards size={14} /> {formatTokens(safeBalance)}</span></div>
 
       {isDemoMode() && getDemoRevengeCards().length > 0 && (
         <StateFrame state="warning" className="practice-notice" label="Revenge available">
@@ -344,7 +350,8 @@ export const HeistScreen = () => {
         )}
       </form>
 
-      <section className="target-controls" aria-label="Sort and filter targets">
+      <button type="button" className="icon-button" aria-label="Filters" onClick={() => setFiltersOpen((open) => !open)}><Filter size={18} /></button>
+      <section className={`target-controls target-filters ${filtersOpen ? 'is-open' : ''}`} aria-label="Sort and filter targets">
         <label><ArrowDownUp size={15} /><span>Sort</span><select value={sortMode} onChange={(event) => setSortMode(event.target.value as SortMode)}><option value="net-desc">Net payout</option><option value="stake-asc">Stake: low first</option><option value="stake-desc">Stake: high first</option><option value="difficulty-asc">Difficulty</option></select></label>
         <label><Filter size={15} /><span>Games</span><select value={familiarityFilter} onChange={(event) => setFamiliarityFilter(event.target.value as FamiliarityFilter)}><option value="all">All games</option><option value="familiar">All familiar</option><option value="unfamiliar">Has unfamiliar</option></select></label>
         <label><ShieldAlert size={15} /><span>Max risk</span><select value={maxDifficulty} onChange={(event) => setMaxDifficulty(event.target.value as typeof maxDifficulty)}><option value="all">Any difficulty</option><option value="soft">Soft only</option><option value="tricky">Up to tricky</option><option value="brutal">Up to brutal</option></select></label>
@@ -361,7 +368,7 @@ export const HeistScreen = () => {
       <section className={`dossier-list ${refreshing ? 'dossier-list--scanning' : ''}`} aria-label="Available targets" aria-busy={refreshing}>
         {visibleTargets.length === 0 ? (
           <div className="honest-empty target-empty"><ScanLine size={28} /><div><strong>No matching dossiers</strong><span>Adjust filters or scan for a new target set.</span></div><button className="btn-secondary" onClick={handleRefresh}>Scan again</button></div>
-        ) : visibleTargets.map((target, index) => {
+        ) : visibleTargets.slice(0, 3).map((target, index) => {
           const payout = getPayoutPresentation(target.safeBalance);
           const familiarity = getFamiliarity(target.securityLoadout.modules, familiarTypes);
           const availability = getTargetAvailability(target.attackFee, safeBalance, target.attackCooldownUntil, now);
@@ -420,7 +427,7 @@ export const HeistScreen = () => {
         })}
       </section>
 
-      <button
+      {heistModeActive && <button
         className="exit-exposure-button"
         onClick={async () => {
           exitHeistMode();
@@ -440,7 +447,7 @@ export const HeistScreen = () => {
         }}
       >
         Exit exposure
-      </button>
+      </button>}
 
       {/* Portaled to <body> so the fixed-position sheet is always anchored
           to the viewport — a transformed/animating ancestor would otherwise
@@ -479,7 +486,13 @@ export const HeistScreen = () => {
                 </div>
                 <dl className="settlement-breakdown"><div><dt>Valuables taken<InfoTip label={STAT_HELP.grossLoot.title} body={STAT_HELP.grossLoot.body} align="start" /></dt><dd>{formatTokens(payout.grossLoot)}</dd></div>{payout.platformCut > 0 && <div><dt>Platform cut<InfoTip label={STAT_HELP.platformCut.title} body={STAT_HELP.platformCut.body} align="start" /></dt><dd>-{formatTokens(payout.platformCut)}</dd></div>}<div><dt>You keep<InfoTip label={STAT_HELP.netWin.title} body={STAT_HELP.netWin.body} align="start" /></dt><dd>{formatTokens(payout.netPayout)}</dd></div></dl>
                 <p className="attack-sheet__rule"><AlertTriangle size={16} /> The stake is already committed when the attack starts. Abandoning counts as a loss.</p>
-                <div className="attack-sheet__actions"><button className="btn-secondary" onClick={() => setSelectedTarget(null)}>Cancel</button><button className="btn-danger" onClick={handleConfirmAttack}><Crosshair size={18} /> Risk {formatTokens(selectedTarget.attackFee)}</button></div>
+                <div className="stake-sizes">
+                  {(['Small', 'Medium', 'Big'] as const).map((size) => (
+                    <button key={size} type="button" className={stakeSize === size ? 'btn-neon' : 'btn-secondary'} onClick={() => setStakeSize(size)}>{size}</button>
+                  ))}
+                </div>
+                <p>Risk {formatTokens(Math.round(selectedTarget.attackFee * (stakeSize === 'Small' ? 0.6 : stakeSize === 'Big' ? 1.4 : 1)))} to win {formatTokens(payout.netPayout)}</p>
+                <div className="attack-sheet__actions"><button className="btn-secondary" onClick={() => setSelectedTarget(null)}>Cancel</button><button className="btn-danger" onClick={handleConfirmAttack}><Crosshair size={18} /> Raid</button></div>
               </motion.section>
             </motion.div>
           );

@@ -200,7 +200,7 @@ function lostLast24h(state: DemoState, ownerId: string): number {
 }
 
 function cardFor(vault: DemoVault, attackerTokens: number, firstRaidWon = true): TargetCard {
-  const loadout = !firstRaidWon && vault.id === 'bot-soft' ? loadoutOf(['keypad'], 0.12) : vault.loadout;
+  const loadout = !firstRaidWon && vault.id === 'bot-soft' ? loadoutOf(['pattern'], ECONOMY.firstSession.starterDifficulty) : vault.loadout;
   const score = calculateSecurityScore(loadout);
   const cooldown = raidCooldownRemainingMs(vault.lastAttackedAt);
   const card: TargetCard = {
@@ -245,6 +245,8 @@ function startIncomingRaid(state: DemoState) {
   const player = playerVault(state);
   if (!player.exposedUntil || Date.parse(player.exposedUntil) <= Date.now()) return;
   if (!state.firstRaidWon) return;
+  const started = Date.parse(state.ticketsUpdatedAt);
+  if (!state.firstDefenceHeld && Date.now() - started < ECONOMY.firstSession.newPlayerShieldHours * 3600_000) return;
   if (player.shieldUntil && Date.parse(player.shieldUntil) > Date.now()) return;
   if (state.attacks.some((a) => a.defenderOwnerId === DEMO_PLAYER_ID && a.status === 'pending')) return;
   const raider = state.vaults.find((v) => v.ownerId === 'bot-raider')!;
@@ -310,6 +312,12 @@ function resolveAttack(state: DemoState, attack: DemoAttack, won: boolean, simul
         attacker.valuables += split.attackerReceives;
       }
       attacker.tokens += attack.stake; // winning raid returns the stake
+      if (attacker.ownerId === DEMO_PLAYER_ID) {
+        const wins = state.attacks.filter((row) => row.attackerId === DEMO_PLAYER_ID && row.status === 'won').length;
+        const bonus = ECONOMY.firstSession.firstWinTokens * (wins <= ECONOMY.firstSession.doubleTokenWins ? 2 : 1);
+        attacker.tokens += bonus;
+        if (!state.firstRaidWon) attacker.valuables += ECONOMY.firstSession.firstWinValuable;
+      }
       attacker.xp = (attacker.xp ?? 0) + ECONOMY.progression.xpPerWin;
       attacker.rankPoints = (attacker.rankPoints ?? 0) + ECONOMY.progression.rankPointsWin;
       if (attacker.ownerId === DEMO_PLAYER_ID && firstWinBonusDue(state.lastFirstWinOn)) {
@@ -403,7 +411,7 @@ export const demoApi = {
     if (cooldown > 0) throw new Error('start_attack: target_on_cooldown');
 
     const raidLoadout = !state.firstRaidWon && target.id === 'bot-soft'
-      ? loadoutOf(['keypad'], 0.12)
+      ? loadoutOf(['pattern'], ECONOMY.firstSession.starterDifficulty)
       : target.loadout;
     const score = calculateSecurityScore(raidLoadout);
     const spent = spendTicket({ tickets: state.tickets, updatedAt: state.ticketsUpdatedAt });
@@ -412,7 +420,8 @@ export const demoApi = {
     state.ticketsUpdatedAt = spent.updatedAt;
 
     const rawStake = computeStake(target.valuables, score, player.tokens);
-    const stake = friendly ? Math.max(ECONOMY.feeMin, Math.round(rawStake * ECONOMY.friends.friendlyStakeRate)) : rawStake;
+    const free = ECONOMY.firstSession.freeFirstRaid && !state.firstRaidWon;
+    const stake = free ? 0 : friendly ? Math.max(ECONOMY.feeMin, Math.round(rawStake * ECONOMY.friends.friendlyStakeRate)) : rawStake;
     if (player.tokens < stake) throw new Error('start_attack: insufficient_balance');
 
     player.tokens -= stake;

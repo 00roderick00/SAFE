@@ -114,8 +114,7 @@ describe('continuous breach presentation QA', () => {
     expect(hud).toHaveTextContent(`+${Math.round(payout.netPayout)} TK`);
     expect(screen.getByRole('progressbar', { name: 'Overall breach progress' })).toHaveAttribute('aria-valuenow', '0');
 
-    fireEvent.click(screen.getByRole('button', { name: /Begin lock|start/i }));
-    act(() => { vi.advanceTimersByTime(500); });
+    act(() => { vi.advanceTimersByTime(1_000); });
     fireEvent.click(screen.getByRole('button', { name: 'Pass lock' }));
     expect(screen.getByRole('heading', { name: 'Bolt retracted' })).toBeInTheDocument();
 
@@ -129,8 +128,7 @@ describe('continuous breach presentation QA', () => {
     const balanceBefore = usePlayerStore.getState().safeBalance;
     renderAttack();
 
-    fireEvent.click(screen.getByRole('button', { name: /Begin lock|start/i }));
-    act(() => { vi.advanceTimersByTime(500); });
+    act(() => { vi.advanceTimersByTime(1_000); });
     fireEvent.click(screen.getByRole('button', { name: 'Fail lock' }));
     expect(screen.getByRole('heading', { name: 'Bolt slammed shut' })).toBeInTheDocument();
     expect(screen.getByText(/stake will be lost/i)).toBeInTheDocument();

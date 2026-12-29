@@ -23,7 +23,6 @@ import { useGameStore } from '../store/gameStore';
 import { usePlayerStore } from '../store/playerStore';
 import { InfoTip } from '../components/InfoTip';
 import { STAT_HELP } from '../game/statHelp';
-import { useSurfaceUnlocked } from '../store/useUnlockTier';
 import { haptics } from '../utils/haptics';
 import { api } from '../services/api';
 import { useSession } from '../services/useSession';
@@ -61,7 +60,6 @@ export const HomeScreen = () => {
   } = useGameStore();
 
   const stats = calculateEconomyStats(valuables, securityLoadout);
-  const securityUnlocked = useSurfaceUnlocked('security');
   const latestDefense = defenseHistory[0];
   const latestDefenseAge = latestDefense ? now - latestDefense.timestamp : Infinity;
   const vaultState: VaultState = heistModeActive
@@ -159,29 +157,13 @@ export const HomeScreen = () => {
     setTimeRange(range);
   }, []);
 
-  const needsDefenseWork = securityLoadout.modules.length < 3 || stats.securityScore < 35;
-  // Security stays locked until the first heist. Sending a brand-new
-  // player to /security from the vault CTA lands on the locked screen.
-  const sendToSecurity = needsDefenseWork && securityUnlocked;
 
   const handlePrimaryAction = () => {
     haptics.medium();
-    if (heistModeActive || !firstRaidWon) {
-      navigate('/heist');
-    } else if (sendToSecurity) {
-      navigate('/security');
-    } else {
-      navigate('/heist');
-    }
+    navigate('/heist');
   };
 
-  const primaryLabel = heistModeActive
-    ? 'Continue heist'
-    : !firstRaidWon
-      ? 'Start first raid'
-      : sendToSecurity
-        ? 'Strengthen defenses'
-        : 'Enter heist mode';
+  const primaryLabel = 'Raid next vault';
 
   return (
     <div className={`home-vault ${heistModeActive ? 'danger-mode' : ''}`}>
@@ -209,7 +191,7 @@ export const HomeScreen = () => {
             <div>
               <p className="eyebrow">FIRST RAID</p>
               <strong>Raid TinBox</strong>
-              <span>Tap Start first raid, expose, then crack TinBox’s one keypad. The first win of the day also adds {ECONOMY.daily.firstWinBonusValuables} valuables.</span>
+              <span>Crack one lock. Keep the tokens.</span>
             </div>
           </StateFrame>
         )}
@@ -221,9 +203,9 @@ export const HomeScreen = () => {
 
         <motion.div initial={{ opacity: 0, scale: 0.94 }} animate={{ opacity: 1, scale: 1 }}>
           <SafeGraphic
-            size={330}
+            size={240}
             state={vaultState}
-            balance={valuables}
+            balance={safeBalance}
             locks={securityLoadout.modules}
             insured={false}
             onLockSelect={(index) => navigate(`/security/pick/${index}`)}

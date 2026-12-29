@@ -60,6 +60,7 @@ export function resetLocalState(): void {
   for (const key of PERSISTED_STORE_KEYS) {
     try {
       window.localStorage.removeItem(key);
+      window.localStorage.removeItem('safe-first-session-v1');
     } catch {
       // Private mode / storage disabled — the in-memory reset above
       // still applies, so carry on rather than blocking sign-out.
