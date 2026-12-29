@@ -151,8 +151,20 @@ export const GamePickerScreen = () => {
       usePlayerStore.getState().updateSecurityModule(index, buildCustomModule(selectedCustom, index));
     } else {
       if (isPracticeOnlyModuleType(selectedType) || !isVerifiableModule({ type: selectedType })) return;
-      setModuleType(index, selectedType);
-      setModuleDifficulty(index, difficulty);
+      if (!currentModule) {
+        const config = MODULE_CONFIG[selectedType];
+        usePlayerStore.getState().addSecurityModule({
+          id: `slot-${index}-${selectedType}`,
+          type: selectedType,
+          difficulty,
+          weight: config.baseWeight,
+          name: config.name,
+          description: config.description,
+        });
+      } else {
+        setModuleType(index, selectedType);
+        setModuleDifficulty(index, difficulty);
+      }
     }
     setSaving(true);
     try {

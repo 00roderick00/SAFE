@@ -42,7 +42,7 @@ describe('home vault state and action QA', () => {
     expect(screen.queryByText(/0\/0 passed/i)).not.toBeInTheDocument();
     // Security is locked until the first heist, so the vault CTA must
     // not dump a new player onto the locked Security screen.
-    fireEvent.click(screen.getByRole('button', { name: /Enter heist mode/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Start first raid|Enter heist mode/i }));
     expect(screen.getByText('HEIST ROUTE')).toBeInTheDocument();
   });
 
@@ -56,7 +56,7 @@ describe('home vault state and action QA', () => {
   it('routes a hardened player into heist entry and exposes vault testing', () => {
     for (let index = 0; index < 3; index++) usePlayerStore.getState().setModuleDifficulty(index, 1);
     renderHome();
-    expect(screen.getByRole('button', { name: /Enter heist mode/i })).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Start first raid|Enter heist mode/i })).toBeInTheDocument();
     fireEvent.click(screen.getByRole('button', { name: /Test my vault/i }));
     expect(screen.getByText('SECURITY ROUTE')).toBeInTheDocument();
   });

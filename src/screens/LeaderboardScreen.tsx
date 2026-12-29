@@ -6,6 +6,8 @@ import { usePlayerStore } from '../store/playerStore';
 import { useSession } from '../services/useSession';
 import { api } from '../services/api';
 import { isSupabaseConfigured } from '../services/supabaseClient';
+import { isDemoMode } from '../services/demoMode';
+import { demoApi } from '../services/demoBackend';
 import { rankLeaderboardByBalance, type RankedLeaderboardEntry } from '../game/leaderboard';
 
 export const LeaderboardScreen = () => {
@@ -46,7 +48,10 @@ export const LeaderboardScreen = () => {
     void load();
   }, [load]);
 
-  const playerRank = entries.find((e) => e.isPlayer)?.rank || 0;
+  const seasonRank = isDemoMode()
+    ? demoApi.seasonBoard().entries.findIndex((entry) => entry.handle === (username || 'You') || entry.handle === 'You') + 1
+    : 0;
+  const playerRank = seasonRank || entries.find((e) => e.isPlayer)?.rank || 0;
 
   const getRankStyle = (rank: number) => {
     if (rank === 1) return 'bg-yellow-500/20 text-yellow-500';
@@ -107,7 +112,19 @@ export const LeaderboardScreen = () => {
 
         <div className="flex items-center gap-2 mb-4 text-text-dim">
           <Trophy size={16} />
-          <p className="text-sm">Ranked by tokens in each vault</p>
+          <p className="text-sm">{isDemoMode() ? `Season ${demoApi.seasonBoard().season + 1} · ranked by season points · cosmetic seals only` : 'Ranked by tokens in each vault'}</p>
+        </div>
+        {isDemoMode() && (
+          <div className="space-y-2 mb-4">
+            {demoApi.seasonBoard().entries.map((entry, index) => (
+              <div key={entry.handle} className="card-clean p-3 flex justify-between">
+                <span>#{index + 1} {entry.handle} · tier {entry.tier}</span>
+                <span>{entry.rankPoints} pts · {entry.cosmetic}</span>
+              </div>
+            ))}
+          </div>
+        )}
+        <div className="flex items-center gap-2 mb-4 text-text-dim" hidden>
         </div>
 
         {error && (

@@ -128,7 +128,7 @@ export const usePlayerStore = create<PlayerStore>()(
 
       addSecurityModule: (module) =>
         set((state) => {
-          if (state.securityLoadout.modules.length >= ECONOMY.maxModules) return state;
+          if (state.securityLoadout.modules.length >= 6) return state;
           const newModules = [...state.securityLoadout.modules, module];
           const newLoadout = {
             modules: newModules,

@@ -17,7 +17,8 @@ describe('demo backend Stage 1 rules', () => {
 
   it('lists raid-ready bot vaults across tiers', () => {
     const targets = demoApi.fetchTargetList();
-    expect(targets.length).toBeGreaterThanOrEqual(5);
+    expect(targets.length).toBeGreaterThanOrEqual(3);
+    expect(targets.every((t) => t.handle !== 'IronCrown' && t.handle !== 'NightVault')).toBe(true);
     expect(targets.find((t) => t.handle === 'TinBox')?.securityLoadout.modules).toHaveLength(1);
     expect(targets.filter((t) => t.handle !== 'TinBox').every((t) => t.securityLoadout.modules.length === 3)).toBe(true);
   });

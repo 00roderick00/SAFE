@@ -109,9 +109,17 @@ export function raidLossRate(tier: number | null | undefined): number {
  * Always the lower of the tier percentage and the flat 2,000-unit cap,
  * and never more than the stealable amount above the 10% protected floor.
  */
+export function floorRateForTier(tier: number | null | undefined): number {
+  return ECONOMY.progression.floorRateByTier[clampSafeTier(tier)];
+}
+
+export function lockSlotsForTier(tier: number | null | undefined): number {
+  return ECONOMY.progression.lockSlotsByTier[clampSafeTier(tier)];
+}
+
 export function perRaidLossCap(valuables: number, tier: number | null | undefined): number {
   const vault = Math.max(0, Math.floor(valuables));
-  const floor = Math.floor(vault * ECONOMY.valuables.protectedFloorRate);
+  const floor = Math.floor(vault * floorRateForTier(tier));
   const stealable = Math.max(0, vault - floor);
   const byTier = Math.floor(vault * raidLossRate(tier));
   return Math.max(0, Math.min(stealable, byTier, ECONOMY.valuables.perRaidFlatCap));
@@ -144,7 +152,7 @@ export function computeRaidLoot(input: {
   lostLast24h?: number;
 }): RaidLootResult {
   const vault = Math.max(0, Math.floor(input.defenderValuables));
-  const protectedFloor = Math.floor(vault * ECONOMY.valuables.protectedFloorRate);
+  const protectedFloor = Math.floor(vault * floorRateForTier(input.safeTier));
   const perRaidCap = perRaidLossCap(vault, input.safeTier);
   const dailyRemaining = remainingDailyLossCap(input.lostLast24h ?? 0);
   const stolen = Math.max(0, Math.min(perRaidCap, dailyRemaining));

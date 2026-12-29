@@ -40,6 +40,7 @@ import { isRaidReadyLoadout } from '../_shared/lock-solutions.ts';
 import { raidCooldownRemainingMs } from '../_shared/economy.ts';
 import { refillTickets, spendTicket } from '../_shared/daily.ts';
 import { ECONOMY } from '../_shared/constants.ts';
+import { tiersCanMeet } from '../_shared/progression.ts';
 
 serve(async (req) => {
   const cors = handleCors(req);
@@ -62,7 +63,7 @@ serve(async (req) => {
   // Attacker + safe row.
   const { data: attackerSafe, error: attackerErr } = await supabase
     .from('safes')
-    .select('id, balance, raid_tickets, tickets_updated_at')
+    .select('id, balance, raid_tickets, tickets_updated_at, safe_tier')
     .eq('owner_id', userId)
     .maybeSingle();
   if (attackerErr || !attackerSafe) return errorResponse('attacker_safe_missing', 404);
@@ -190,6 +191,10 @@ serve(async (req) => {
       balance: bot.balance,
       difficulty: bot.difficulty,
     };
+  }
+
+  if (!tiersCanMeet(attackerSafe.safe_tier ?? 1, defenderTier)) {
+    return errorResponse('tier_mismatch', 409);
   }
 
   if (!isRaidReadyLoadout(defenderLoadout)) {
