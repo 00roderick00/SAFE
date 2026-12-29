@@ -25,6 +25,7 @@ const MarketplaceScreen = lazy(() => import('./screens/MarketplaceScreen').then(
 const LeaderboardScreen = lazy(() => import('./screens/LeaderboardScreen').then((module) => ({ default: module.LeaderboardScreen })));
 const ProfileScreen = lazy(() => import('./screens/ProfileScreen').then((module) => ({ default: module.ProfileScreen })));
 const UpgradeScreen = lazy(() => import('./screens/UpgradeScreen').then((module) => ({ default: module.UpgradeScreen })));
+const WorkshopScreen = lazy(() => import('./screens/WorkshopScreen').then((module) => ({ default: module.WorkshopScreen })));
 
 const RouteFallback = () => <div className="route-loading" role="status"><span />Initializing secure channel…</div>;
 
@@ -72,6 +73,7 @@ function App() {
           <Route path="/leaderboard" element={<LeaderboardScreen />} />
           <Route path="/profile" element={<ProfileScreen />} />
           <Route path="/upgrade" element={<UpgradeScreen />} />
+          <Route path="/workshop" element={<WorkshopScreen />} />
           <Route path="*" element={<Layout><Routes><Route path="/" element={<HomeScreen />} /><Route path="/security" element={<RequireTier surface="security"><SecurityScreen /></RequireTier>} /><Route path="/insurance" element={<LockedSurfaceScreen surface="insurance" />} /><Route path="/heist" element={<HeistScreen />} /><Route path="/history" element={<RequireTier surface="history"><HistoryScreen /></RequireTier>} /></Routes></Layout>} />
         </Routes>
       </Suspense>

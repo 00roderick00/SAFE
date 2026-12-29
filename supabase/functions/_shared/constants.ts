@@ -47,6 +47,17 @@ export const ECONOMY = {
     seasonCosmetics: ['Bronze seal', 'Silver seal', 'Gold seal', 'Obsidian seal'],
   },
 
+  // Minimum human solve times. A faster "win" is treated as a script.
+  solveFloorMs: {
+    keypad: 2500,
+    pattern: 3000,
+    combination: 3500,
+    colorcode: 3500,
+    safedial: 4000,
+    chesspuzzle: 4000,
+    custom: 2500,
+  },
+
   // Creator royalties (per distinct custom-game creator in a loadout).
   // Win: share of the platform cut. Loss/both: a flat per-play floor so
   // small-stake losses don't round the royalty to zero — the failure in
