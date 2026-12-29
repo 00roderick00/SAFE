@@ -92,6 +92,8 @@ export function buildDefenseEventFromAttack(
     feeEarned: attack.feeEarned,
     lootLost: attack.lootLost,
     insurancePayout,
+    locksCracked: attack.locksCracked,
+    lockCount: attack.lockCount,
   };
 }
 

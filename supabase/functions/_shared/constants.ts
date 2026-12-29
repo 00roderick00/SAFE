@@ -21,6 +21,13 @@ export const ECONOMY = {
     revengeWindowSeconds: 24 * 60 * 60, // revenge raid window after being raided
   },
 
+  // Daily loop. Keep every M1 tunable here.
+  daily: {
+    raidTickets: 5, // tickets available at the start of a day / refill cap
+    ticketRefillSeconds: 2 * 60 * 60, // +1 ticket every 2 hours, up to the cap
+    firstWinBonusValuables: 40, // earned valuables for the first win of a UTC day
+  },
+
   // Creator royalties (per distinct custom-game creator in a loadout).
   // Win: share of the platform cut. Loss/both: a flat per-play floor so
   // small-stake losses don't round the royalty to zero — the failure in

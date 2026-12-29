@@ -2,12 +2,14 @@ import { useState } from 'react';
 import { Lock, Play } from 'lucide-react';
 import { startDemoSession } from '../services/demoBackend';
 import { ECONOMY } from '../game/constants';
+import { track } from '../services/analytics';
 
 export const DemoWelcome = ({ onStart }: { onStart: () => void }) => {
   const [handle, setHandle] = useState('Roderick');
 
   const play = () => {
     startDemoSession(handle);
+    track('demo_started');
     onStart();
   };
 

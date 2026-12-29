@@ -62,7 +62,7 @@ export const VaultOutcome = ({
       </div>
       <StateBadge state={success ? 'breached' : 'failed'} label={success ? 'Full breach' : voided ? 'Raid voided' : abandoned ? 'Attack abandoned' : 'Vault sealed'} />
       <h2>{success ? `You won ${Math.round(netLoot).toLocaleString()} valuables` : voided ? 'Nothing lost' : `You lost ${Math.round(stake).toLocaleString()} TK`}</h2>
-      <p className="outcome-subhead">{success ? `You cracked all three locks on ${target}.` : voided ? 'A lock could not load, so this raid does not count. Your stake was returned.' : abandoned ? 'You backed out after committing the stake.' : `A lock on ${target} held.`}</p>
+      <p className="outcome-subhead">{success ? `You cracked every lock on ${target}.` : voided ? 'A lock could not load, so this raid does not count. Your stake was returned.' : abandoned ? 'You backed out after committing the stake.' : `A lock on ${target} held.`}</p>
       {success ? (
         <div className="outcome-reward"><Coins size={24} /><span>VALUABLES RECEIVED</span><strong>+{Math.round(netLoot).toLocaleString()}</strong></div>
       ) : voided ? (

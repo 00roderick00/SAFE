@@ -18,7 +18,8 @@ describe('demo backend Stage 1 rules', () => {
   it('lists raid-ready bot vaults across tiers', () => {
     const targets = demoApi.fetchTargetList();
     expect(targets.length).toBeGreaterThanOrEqual(5);
-    expect(targets.every((t) => t.securityLoadout.modules.length === 3)).toBe(true);
+    expect(targets.find((t) => t.handle === 'TinBox')?.securityLoadout.modules).toHaveLength(1);
+    expect(targets.filter((t) => t.handle !== 'TinBox').every((t) => t.securityLoadout.modules.length === 3)).toBe(true);
   });
 
   it('returns the stake on a verified win and moves valuables', () => {
@@ -60,5 +61,14 @@ describe('demo backend Stage 1 rules', () => {
     });
     expect(settled.status).toBe('lost');
     expect(demoApi.getSafe().balance).toBe(before.balance - start.stake);
+  });
+
+  it('spends a raid ticket and refills one after two simulated hours', () => {
+    const target = demoApi.fetchTargetList().find((t) => t.handle === 'TinBox')!;
+    expect(demoApi.getDaily().tickets).toBe(ECONOMY.daily.raidTickets);
+    demoApi.startAttack({ defenderSafeId: target.id });
+    expect(demoApi.getDaily().tickets).toBe(ECONOMY.daily.raidTickets - 1);
+    demoApi.advanceClock(ECONOMY.daily.ticketRefillSeconds * 1000);
+    expect(demoApi.getDaily().tickets).toBe(ECONOMY.daily.raidTickets);
   });
 });

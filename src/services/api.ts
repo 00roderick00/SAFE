@@ -75,6 +75,8 @@ export interface ResolvedAttack {
   loot: number;
   lootLost: number;
   feeEarned: number;
+  locksCracked?: number;
+  lockCount?: number;
 }
 
 export interface DefenseTickPayload {
@@ -235,6 +237,11 @@ export const api = {
    * Closing stops NEW attacks; it never cancels raids already in
    * flight, and the response says how many are still underway.
    */
+  async practiceDefence(): Promise<{ alreadyHeld: boolean }> {
+    if (isDemoMode()) return { alreadyHeld: demoApi.getDaily().firstDefenceHeld };
+    return callFunction('practice_defence', {});
+  },
+
   async setExposure(exposed: boolean): Promise<ExposurePayload> {
     if (isDemoMode()) return demoApi.setExposure(exposed);
     return callFunction<ExposurePayload>('set_exposure', { exposed });
@@ -331,11 +338,14 @@ export const api = {
     valuables: number;
     security_loadout: SecurityLoadout;
     exposed_until: string | null;
+    raid_tickets?: number;
+    first_raid_won?: boolean;
+    first_defence_held?: boolean;
   } | null> {
     if (isDemoMode()) return demoApi.getSafe();
     const { data, error } = await supabase
       .from('safes')
-      .select('id, balance, valuables, security_loadout, exposed_until')
+      .select('id, balance, valuables, security_loadout, exposed_until, raid_tickets, last_first_win_on, first_defence_held')
       .eq('owner_id', userId)
       .maybeSingle();
     if (error) throw error;

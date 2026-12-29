@@ -92,7 +92,7 @@ export const HistoryScreen = () => {
                           <div className="log-entry__copy">
                             <div className="log-entry__title">
                               <strong>Attacked {a.targetName}</strong>
-                              <StateBadge state={state} label={a.success ? 'Breached' : 'Repelled'} compact />
+                              <StateBadge state={state} label={a.success ? 'Won' : 'Failed'} compact />
                             </div>
                             <small><Clock size={11} /> {formatTime(a.timestamp)} · Score {Math.round(a.totalScore * 100)}%</small>
                           </div>
@@ -116,7 +116,7 @@ export const HistoryScreen = () => {
                             <strong>Defended from {d.attackerName}</strong>
                             <StateBadge state={state} label={d.success ? 'Held' : 'Breached'} compact />
                           </div>
-                          <small><Clock size={11} /> {formatTime(d.timestamp)}</small>
+                          <small><Clock size={11} /> {formatTime(d.timestamp)}{typeof d.lockCount === 'number' ? ` · stopped at lock ${Math.min(d.lockCount, (d.locksCracked ?? 0) + (d.success ? 1 : 0))} of ${d.lockCount}` : ''}</small>
                         </div>
                         <b className={d.success ? 'log-amount log-amount--gain' : 'log-amount log-amount--loss'}>
                           {d.success ? `+${d.feeEarned}` : `-${d.lootLost}`}
