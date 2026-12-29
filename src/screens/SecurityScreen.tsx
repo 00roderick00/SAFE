@@ -26,6 +26,7 @@ import { useSurfaceUnlocked } from '../store/useUnlockTier';
 import { calculateEconomyStats } from '../game/economy';
 import { isRaidReadyLoadout, isVerifiableModule } from '../game/lockSolutions';
 import { api } from '../services/api';
+import { isDemoMode } from '../services/demoMode';
 import { supabase } from '../services/supabaseClient';
 import { usePlayerStore } from '../store/playerStore';
 import type { MiniGameResult } from '../types';
@@ -59,7 +60,7 @@ export const SecurityScreen = () => {
   const persistLoadout = async () => {
     try {
       const { data } = await supabase.auth.getSession();
-      if (data.session) await api.updateLoadout(data.session.user.id, usePlayerStore.getState().securityLoadout);
+      if (data.session || isDemoMode()) await api.updateLoadout(data.session?.user.id ?? 'demo-player', usePlayerStore.getState().securityLoadout);
     } catch {
       // Reorder remains available for offline practice.
     }

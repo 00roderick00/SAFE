@@ -1,0 +1,544 @@
+// In-browser Stage 1 backend for demo mode. Same rules as the Edge
+// Functions: server-style lock verification, tokens vs valuables, caps,
+// floor, destruction, cooldown, shield, revenge, and stake refund on win.
+
+import { ECONOMY, MODULE_CONFIG } from '../game/constants';
+import {
+  calculateSecurityScore,
+  raidCooldownRemainingMs,
+} from '../game/economy';
+import { computeStake, computeLootSplit, buildAttackSeeds, type AttackModuleSeed, type AttackStartPayload } from '../../supabase/functions/_shared/attack-flow';
+import { verifyAttack, type SubmittedResultV } from '../../supabase/functions/_shared/verify';
+import { isRaidReadyLoadout } from '../../supabase/functions/_shared/lock-solutions';
+import { migratePracticeOnlyLoadout, migrateRetiredLoadout } from '../game/roster';
+import type { SecurityLoadout, SecurityModule, ModuleType } from '../types';
+import type { SettledAttackRow } from '../game/history';
+import type {
+  DefenseTickPayload,
+  ExposurePayload,
+  SubmitResultPayload,
+  TargetCard,
+  Profile,
+} from './api';
+import { DEMO_PLAYER_ID, DEMO_STORAGE_KEY, DEMO_SESSION_KEY } from './demoMode';
+import { usePlayerStore } from '../store/playerStore';
+
+interface DemoVault {
+  id: string;
+  ownerId: string;
+  handle: string;
+  tokens: number;
+  valuables: number;
+  safeTier: number;
+  loadout: SecurityLoadout;
+  lastAttackedAt: string | null;
+  exposedUntil: string | null;
+  shieldUntil: string | null;
+  tagline: string;
+}
+
+interface DemoAttack {
+  id: string;
+  attackerId: string;
+  attackerHandle: string;
+  defenderSafeId: string;
+  defenderOwnerId: string;
+  stake: number;
+  status: 'pending' | 'won' | 'lost';
+  loot: number;
+  platformFee: number;
+  loadout: SecurityLoadout;
+  seeds: AttackModuleSeed[];
+  createdAt: string;
+  resolvedAt: string | null;
+  results: { moduleIndex: number; score: number; passed: boolean }[];
+}
+
+interface RevengeRight {
+  id: string;
+  defenderId: string;
+  attackerId: string;
+  expiresAt: string;
+  usedAt: string | null;
+}
+
+interface LossRow {
+  ownerId: string;
+  amount: number;
+  at: string;
+}
+
+interface DemoState {
+  playerStarted: boolean;
+  handle: string;
+  vaults: DemoVault[];
+  attacks: DemoAttack[];
+  revenge: RevengeRight[];
+  losses: LossRow[];
+  incomingDueAt: number | null;
+}
+
+const nowIso = () => new Date().toISOString();
+
+function moduleOf(type: ModuleType, difficulty: number, slot: number): SecurityModule {
+  const config = MODULE_CONFIG[type];
+  return {
+    id: `demo-${type}-${slot}`,
+    type,
+    difficulty,
+    weight: config.baseWeight,
+    name: config.name,
+    description: config.description,
+  };
+}
+
+function loadoutOf(types: ModuleType[], difficulty: number): SecurityLoadout {
+  const modules = types.map((type, index) => moduleOf(type, difficulty, index));
+  return { modules, effectiveScore: calculateSecurityScore({ modules, effectiveScore: 0 }) };
+}
+
+function seedState(): DemoState {
+  const player: DemoVault = {
+    id: 'safe-demo-player',
+    ownerId: DEMO_PLAYER_ID,
+    handle: 'You',
+    tokens: ECONOMY.startingBalance,
+    valuables: ECONOMY.startingValuables,
+    safeTier: 1,
+    loadout: loadoutOf(['keypad', 'pattern', 'combination'], 0.28),
+    lastAttackedAt: null,
+    exposedUntil: null,
+    shieldUntil: null,
+    tagline: 'Your demo vault',
+  };
+
+  const bots: DemoVault[] = [
+    { id: 'bot-soft', ownerId: 'bot-soft', handle: 'TinBox', tokens: 800, valuables: 900, safeTier: 1, loadout: loadoutOf(['keypad', 'pattern', 'colorcode'], 0.18), lastAttackedAt: null, exposedUntil: new Date(Date.now() + 86_400_000).toISOString(), shieldUntil: null, tagline: 'Soft starter vault' },
+    { id: 'bot-mid', ownerId: 'bot-mid', handle: 'BrassDoor', tokens: 1400, valuables: 2200, safeTier: 2, loadout: loadoutOf(['combination', 'safedial', 'keypad'], 0.42), lastAttackedAt: null, exposedUntil: new Date(Date.now() + 86_400_000).toISOString(), shieldUntil: null, tagline: 'Mid-tier dials' },
+    { id: 'bot-hard', ownerId: 'bot-hard', handle: 'NightVault', tokens: 2100, valuables: 4800, safeTier: 3, loadout: loadoutOf(['safedial', 'chesspuzzle', 'pattern'], 0.62), lastAttackedAt: null, exposedUntil: new Date(Date.now() + 86_400_000).toISOString(), shieldUntil: null, tagline: 'Hard checkmate door' },
+    { id: 'bot-elite', ownerId: 'bot-elite', handle: 'IronCrown', tokens: 3000, valuables: 9000, safeTier: 4, loadout: loadoutOf(['chesspuzzle', 'safedial', 'combination'], 0.78), lastAttackedAt: null, exposedUntil: new Date(Date.now() + 86_400_000).toISOString(), shieldUntil: null, tagline: 'Elite tier-4 vault' },
+    { id: 'bot-rich', ownerId: 'bot-rich', handle: 'GoldRoom', tokens: 1800, valuables: 12000, safeTier: 2, loadout: loadoutOf(['colorcode', 'pattern', 'keypad'], 0.35), lastAttackedAt: null, exposedUntil: new Date(Date.now() + 86_400_000).toISOString(), shieldUntil: null, tagline: 'Rich, lightly locked' },
+    { id: 'bot-raider', ownerId: 'bot-raider', handle: 'RedSpecter', tokens: 1600, valuables: 2600, safeTier: 2, loadout: loadoutOf(['keypad', 'combination', 'pattern'], 0.4), lastAttackedAt: null, exposedUntil: new Date(Date.now() + 86_400_000).toISOString(), shieldUntil: null, tagline: 'Will raid you if you expose' },
+  ];
+
+  return {
+    playerStarted: false,
+    handle: 'You',
+    vaults: [player, ...bots],
+    attacks: [],
+    revenge: [],
+    losses: [],
+    incomingDueAt: null,
+  };
+}
+
+function loadState(): DemoState {
+  try {
+    const raw = localStorage.getItem(DEMO_STORAGE_KEY);
+    if (!raw) return seedState();
+    const parsed = JSON.parse(raw) as DemoState;
+    if (!parsed?.vaults?.length) return seedState();
+    return parsed;
+  } catch {
+    return seedState();
+  }
+}
+
+function saveState(state: DemoState) {
+  localStorage.setItem(DEMO_STORAGE_KEY, JSON.stringify(state));
+}
+
+function playerVault(state: DemoState): DemoVault {
+  return state.vaults.find((v) => v.ownerId === DEMO_PLAYER_ID)!;
+}
+
+function vaultById(state: DemoState, id: string): DemoVault | undefined {
+  return state.vaults.find((v) => v.id === id);
+}
+
+function lostLast24h(state: DemoState, ownerId: string): number {
+  const cutoff = Date.now() - 24 * 60 * 60 * 1000;
+  return state.losses
+    .filter((row) => row.ownerId === ownerId && Date.parse(row.at) >= cutoff)
+    .reduce((sum, row) => sum + row.amount, 0);
+}
+
+function cardFor(vault: DemoVault, attackerTokens: number): TargetCard {
+  const score = calculateSecurityScore(vault.loadout);
+  const cooldown = raidCooldownRemainingMs(vault.lastAttackedAt);
+  const card: TargetCard = {
+    id: vault.id,
+    handle: vault.handle,
+    balance: vault.valuables,
+    securityScore: score,
+    securityLoadout: vault.loadout,
+    difficultyBand: score >= 67 ? 'brutal' : score >= 34 ? 'tricky' : 'soft',
+    lootRange: vault.valuables > 2000 ? 'rich' : vault.valuables > 500 ? 'moderate' : 'small',
+    attackFee: computeStake(vault.valuables, score, attackerTokens),
+    isBot: vault.ownerId !== DEMO_PLAYER_ID,
+    tagline: vault.tagline,
+    lastAttackedAt: vault.lastAttackedAt,
+  };
+  if (cooldown > 0) card.cooldownRemainingMs = cooldown;
+  if (!isRaidReadyLoadout(vault.loadout)) card.unattackableReason = 'no_verifiable_lock';
+  return card;
+}
+
+function settleIncomingIfDue(state: DemoState) {
+  if (!state.incomingDueAt || Date.now() < state.incomingDueAt) return;
+  const player = playerVault(state);
+  const pending = state.attacks.find((a) => a.defenderOwnerId === DEMO_PLAYER_ID && a.status === 'pending');
+  if (!pending) {
+    state.incomingDueAt = null;
+    return;
+  }
+  // Simulated bot play: easier player locks are more likely to fall.
+  const avg = player.loadout.modules.reduce((s, m) => s + m.difficulty, 0) / Math.max(1, player.loadout.modules.length);
+  const botWins = avg < 0.55;
+  resolveAttack(state, pending, botWins, true);
+  state.incomingDueAt = null;
+}
+
+function startIncomingRaid(state: DemoState) {
+  const player = playerVault(state);
+  if (!player.exposedUntil || Date.parse(player.exposedUntil) <= Date.now()) return;
+  if (player.shieldUntil && Date.parse(player.shieldUntil) > Date.now()) return;
+  if (state.attacks.some((a) => a.defenderOwnerId === DEMO_PLAYER_ID && a.status === 'pending')) return;
+  const raider = state.vaults.find((v) => v.ownerId === 'bot-raider')!;
+  const stake = Math.min(80, Math.max(ECONOMY.feeMin, Math.round(raider.tokens * 0.08)));
+  if (raider.tokens < stake) return;
+  raider.tokens -= stake;
+  const attack: DemoAttack = {
+    id: `in-${Date.now()}`,
+    attackerId: raider.ownerId,
+    attackerHandle: raider.handle,
+    defenderSafeId: player.id,
+    defenderOwnerId: player.ownerId,
+    stake,
+    status: 'pending',
+    loot: 0,
+    platformFee: 0,
+    loadout: player.loadout,
+    seeds: buildAttackSeeds(`in-${Date.now()}`, player.loadout),
+    createdAt: nowIso(),
+    resolvedAt: null,
+    results: [],
+  };
+  state.attacks.unshift(attack);
+  player.lastAttackedAt = nowIso();
+  state.incomingDueAt = Date.now() + 12_000;
+}
+
+function resolveAttack(state: DemoState, attack: DemoAttack, won: boolean, simulatedDefense: boolean) {
+  const attacker = state.vaults.find((v) => v.ownerId === attack.attackerId);
+  const defender = vaultById(state, attack.defenderSafeId);
+  if (!defender) return;
+
+  if (won) {
+    const split = computeLootSplit(defender.valuables, defender.safeTier, lostLast24h(state, defender.ownerId));
+    attack.status = 'won';
+    attack.loot = split.potentialLoot;
+    attack.platformFee = 0;
+    defender.valuables = Math.max(0, defender.valuables - split.defenderLoses);
+    if (split.defenderLoses > 0) {
+      state.losses.push({ ownerId: defender.ownerId, amount: split.defenderLoses, at: nowIso() });
+    }
+    if (attacker) {
+      attacker.valuables += split.attackerReceives;
+      attacker.tokens += attack.stake; // winning raid returns the stake
+    }
+    defender.shieldUntil = new Date(Date.now() + ECONOMY.valuables.shieldSeconds * 1000).toISOString();
+    if (defender.ownerId === DEMO_PLAYER_ID) {
+      state.revenge.push({
+        id: `rev-${attack.id}`,
+        defenderId: DEMO_PLAYER_ID,
+        attackerId: attack.attackerId,
+        expiresAt: new Date(Date.now() + ECONOMY.valuables.revengeWindowSeconds * 1000).toISOString(),
+        usedAt: null,
+      });
+    }
+  } else {
+    attack.status = 'lost';
+    attack.loot = 0;
+    if (defender.ownerId !== attack.attackerId) defender.tokens += attack.stake;
+  }
+  attack.resolvedAt = nowIso();
+  void simulatedDefense;
+}
+
+export function demoSessionActive(): boolean {
+  return localStorage.getItem(DEMO_SESSION_KEY) === '1' && loadState().playerStarted;
+}
+
+export function startDemoSession(handle = 'You') {
+  const state = loadState();
+  state.playerStarted = true;
+  state.handle = handle.trim() || 'You';
+  playerVault(state).handle = state.handle;
+  saveState(state);
+  localStorage.setItem(DEMO_SESSION_KEY, '1');
+  usePlayerStore.getState().setProgressionFromServer(5, 1);
+  usePlayerStore.setState({ username: state.handle, onboardingCompleted: true });
+  window.dispatchEvent(new Event('safe-demo-session'));
+}
+
+export function resetDemoSession() {
+  localStorage.removeItem(DEMO_STORAGE_KEY);
+  localStorage.removeItem(DEMO_SESSION_KEY);
+  const fresh = seedState();
+  saveState(fresh);
+  window.dispatchEvent(new Event('safe-demo-session'));
+}
+
+export const demoApi = {
+  startAttack(input: { defenderSafeId?: string }): AttackStartPayload {
+    const state = loadState();
+    settleIncomingIfDue(state);
+    const player = playerVault(state);
+    if (state.attacks.some((a) => a.attackerId === DEMO_PLAYER_ID && a.status === 'pending')) {
+      throw new Error('start_attack: attack_already_in_progress');
+    }
+    const target = vaultById(state, input.defenderSafeId ?? '');
+    if (!target || target.ownerId === DEMO_PLAYER_ID) throw new Error('start_attack: target_not_found');
+    if (!isRaidReadyLoadout(target.loadout)) throw new Error('start_attack: loadout_not_raid_ready');
+
+    const revenge = state.revenge.find((r) => r.defenderId === DEMO_PLAYER_ID && r.attackerId === target.ownerId && !r.usedAt && Date.parse(r.expiresAt) > Date.now());
+    if (!revenge) {
+      if (target.shieldUntil && Date.parse(target.shieldUntil) > Date.now()) throw new Error('start_attack: target_shielded');
+      if (!target.exposedUntil || Date.parse(target.exposedUntil) <= Date.now()) throw new Error('start_attack: target_not_exposed');
+    }
+    const cooldown = raidCooldownRemainingMs(target.lastAttackedAt);
+    if (cooldown > 0) throw new Error('start_attack: target_on_cooldown');
+
+    const score = calculateSecurityScore(target.loadout);
+    const stake = computeStake(target.valuables, score, player.tokens);
+    if (player.tokens < stake) throw new Error('start_attack: insufficient_balance');
+
+    player.tokens -= stake;
+    target.lastAttackedAt = nowIso();
+    if (revenge) revenge.usedAt = nowIso();
+
+    const attackId = `atk-${Date.now()}`;
+    const seeds = buildAttackSeeds(attackId, target.loadout);
+    const split = computeLootSplit(target.valuables, target.safeTier, lostLast24h(state, target.ownerId));
+    state.attacks.unshift({
+      id: attackId,
+      attackerId: DEMO_PLAYER_ID,
+      attackerHandle: player.handle,
+      defenderSafeId: target.id,
+      defenderOwnerId: target.ownerId,
+      stake,
+      status: 'pending',
+      loot: 0,
+      platformFee: 0,
+      loadout: target.loadout,
+      seeds,
+      createdAt: nowIso(),
+      resolvedAt: null,
+      results: [],
+    });
+    saveState(state);
+    const payload: AttackStartPayload = {
+      attackId,
+      defenderHandle: target.handle,
+      isBotTarget: true,
+      stake,
+      potentialLoot: split.potentialLoot,
+      modules: seeds,
+    };
+    return payload;
+  },
+
+  submitResult(input: { attackId: string; results: SubmittedResultV[] }): SubmitResultPayload {
+    const state = loadState();
+    const attack = state.attacks.find((a) => a.id === input.attackId);
+    if (!attack) throw new Error('submit_result: attack_not_found');
+    const player = playerVault(state);
+    if (attack.status !== 'pending') {
+      return {
+        attackId: attack.id,
+        status: attack.status,
+        loot: attack.loot,
+        platformFee: attack.platformFee,
+        stake: attack.stake,
+        newBalance: player.tokens,
+        modules: attack.results,
+      };
+    }
+    const verified = verifyAttack(attack.id, attack.loadout, attack.seeds, input.results);
+    if (!verified.ok) throw new Error(`submit_result: ${verified.error}`);
+    const won = verified.allPassed && verified.submittedCount === attack.loadout.modules.length && isRaidReadyLoadout(attack.loadout);
+    attack.results = verified.rows.map((r) => ({ moduleIndex: r.module_index, score: r.score, passed: r.passed }));
+    resolveAttack(state, attack, won, false);
+    saveState(state);
+    return {
+      attackId: attack.id,
+      status: won ? 'won' : 'lost',
+      loot: attack.loot,
+      platformFee: 0,
+      stake: attack.stake,
+      newBalance: player.tokens,
+      modules: attack.results,
+    };
+  },
+
+  resolveDefense(): DefenseTickPayload {
+    const state = loadState();
+    settleIncomingIfDue(state);
+    saveState(state);
+    const player = playerVault(state);
+    const exposed = Boolean(player.exposedUntil && Date.parse(player.exposedUntil) > Date.now());
+    const mine = state.attacks.filter((a) => a.defenderOwnerId === DEMO_PLAYER_ID);
+    return {
+      checkedAt: nowIso(),
+      exposed,
+      exposedUntil: player.exposedUntil,
+      balance: player.tokens,
+      inFlight: mine.filter((a) => a.status === 'pending').map((a) => ({
+        attackId: a.id,
+        attackerHandle: a.attackerHandle,
+        startedAt: a.createdAt,
+        elapsedSeconds: Math.round((Date.now() - Date.parse(a.createdAt)) / 1000),
+        lockCount: a.loadout.modules.length,
+      })),
+      resolved: mine.filter((a) => a.status !== 'pending').slice(0, 8).map((a) => ({
+        attackId: a.id,
+        attackerHandle: a.attackerHandle,
+        status: a.status,
+        resolvedAt: a.resolvedAt ?? nowIso(),
+        stake: a.stake,
+        loot: a.loot,
+        lootLost: a.status === 'won' ? a.loot : 0,
+        feeEarned: a.status === 'lost' ? a.stake : 0,
+      })),
+    };
+  },
+
+  setExposure(exposed: boolean): ExposurePayload {
+    const state = loadState();
+    const player = playerVault(state);
+    player.exposedUntil = exposed ? new Date(Date.now() + ECONOMY.heistDuration * 1000).toISOString() : null;
+    if (exposed) startIncomingRaid(state);
+    saveState(state);
+    return {
+      exposed,
+      exposedUntil: player.exposedUntil,
+      inFlightAttacks: state.attacks.filter((a) => a.defenderOwnerId === DEMO_PLAYER_ID && a.status === 'pending').length,
+    };
+  },
+
+  fetchTargetList(count = 15): TargetCard[] {
+    const state = loadState();
+    settleIncomingIfDue(state);
+    saveState(state);
+    const player = playerVault(state);
+    return state.vaults
+      .filter((v) => v.ownerId !== DEMO_PLAYER_ID)
+      .slice(0, count)
+      .map((v) => cardFor(v, player.tokens));
+  },
+
+  searchTargets(query: string): TargetCard[] {
+    const q = query.trim().toLowerCase();
+    return this.fetchTargetList(30).filter((card) => card.handle.toLowerCase().includes(q));
+  },
+
+  getProfile(): Profile {
+    const state = loadState();
+    return { id: DEMO_PLAYER_ID, handle: state.handle, mmr: 1000, migrated_from_local: true };
+  },
+
+  updateProfile(patch: Partial<Pick<Profile, 'handle' | 'mmr' | 'migrated_from_local'>>) {
+    const state = loadState();
+    if (patch.handle) {
+      state.handle = patch.handle;
+      playerVault(state).handle = patch.handle;
+    }
+    saveState(state);
+  },
+
+  getSafe() {
+    const state = loadState();
+    settleIncomingIfDue(state);
+    saveState(state);
+    const player = playerVault(state);
+    return {
+      id: player.id,
+      balance: player.tokens,
+      valuables: player.valuables,
+      security_loadout: player.loadout,
+      exposed_until: player.exposedUntil,
+    };
+  },
+
+  updateLoadout(loadout: SecurityLoadout) {
+    const state = loadState();
+    const cleaned = migratePracticeOnlyLoadout(migrateRetiredLoadout(loadout).loadout).loadout;
+    playerVault(state).loadout = {
+      ...cleaned,
+      effectiveScore: calculateSecurityScore(cleaned),
+    };
+    saveState(state);
+  },
+
+  listLeaderboardSnapshots() {
+    const state = loadState();
+    return state.vaults.map((v) => ({ ownerId: v.ownerId, handle: v.handle, balance: v.valuables }));
+  },
+
+  listSettledAttacks() {
+    const state = loadState();
+    const asAttacker = state.attacks.filter((a) => a.attackerId === DEMO_PLAYER_ID && a.status !== 'pending');
+    const asDefender = state.attacks.filter((a) => a.defenderOwnerId === DEMO_PLAYER_ID && a.status !== 'pending');
+    const toRow = (a: DemoAttack): SettledAttackRow => ({
+      id: a.id,
+      attacker_id: a.attackerId,
+      defender_safe_id: a.defenderSafeId,
+      is_bot_target: a.defenderOwnerId !== DEMO_PLAYER_ID,
+      bot_target: { handle: state.vaults.find((v) => v.id === a.defenderSafeId)?.handle ?? a.attackerHandle },
+      stake: a.stake,
+      status: a.status,
+      loot: a.loot,
+      platform_fee: a.platformFee,
+      resolved_at: a.resolvedAt,
+      created_at: a.createdAt,
+    });
+    const attackerHandles: Record<string, string> = {};
+    const defenderHandles: Record<string, string> = {};
+    for (const a of asDefender) attackerHandles[a.attackerId] = a.attackerHandle;
+    for (const a of asAttacker) defenderHandles[a.defenderSafeId] = state.vaults.find((v) => v.id === a.defenderSafeId)?.handle ?? 'Vault';
+    return {
+      asAttacker: asAttacker.map(toRow),
+      asDefender: asDefender.map(toRow),
+      attackerHandles,
+      defenderHandles,
+    };
+  },
+
+  getAttackStats() {
+    const state = loadState();
+    const mine = state.attacks.filter((a) => a.attackerId === DEMO_PLAYER_ID && a.status !== 'pending');
+    const defended = state.attacks.filter((a) => a.defenderOwnerId === DEMO_PLAYER_ID && a.status !== 'pending');
+    return { completed: mine.length + defended.length, won: mine.filter((a) => a.status === 'won').length };
+  },
+
+  listPendingAttacks() {
+    return loadState().attacks
+      .filter((a) => a.attackerId === DEMO_PLAYER_ID && a.status === 'pending')
+      .map((a) => ({ id: a.id, created_at: a.createdAt }));
+  },
+
+  revengeTargets(): TargetCard[] {
+    const state = loadState();
+    const player = playerVault(state);
+    const open = state.revenge.filter((r) => r.defenderId === DEMO_PLAYER_ID && !r.usedAt && Date.parse(r.expiresAt) > Date.now());
+    return open
+      .map((r) => state.vaults.find((v) => v.ownerId === r.attackerId))
+      .filter((v): v is DemoVault => Boolean(v))
+      .map((v) => ({ ...cardFor(v, player.tokens), tagline: 'Revenge raid — loot comes from their current vault' }));
+  },
+};
+
+export function getDemoRevengeCards(): TargetCard[] {
+  return demoApi.revengeTargets();
+}

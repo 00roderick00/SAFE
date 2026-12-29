@@ -235,6 +235,10 @@ serve(async (req) => {
   const insuranceNewClaims: number | null = null;
 
   if (status === 'won') {
+    // A successful raid returns the token stake. Only a failed raid loses it.
+    if (attack.stake > 0) {
+      ledger.push({ user_id: userId, delta: attack.stake, reason: 'attack_stake_return', ref_type: 'attack', ref_id: attack.id });
+    }
     // Stolen goods are valuables. 25% are destroyed; the raider keeps 75%.
     // Bot raids mint the raider's share because bots have no vault row.
     if (attackerReceives > 0) {

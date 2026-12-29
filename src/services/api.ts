@@ -3,6 +3,8 @@
 // the Edge Functions are the source of truth.
 
 import { supabase } from './supabaseClient';
+import { isDemoMode } from './demoMode';
+import { demoApi } from './demoBackend';
 import { clientSupportedModuleTypes } from '../components/minigames/registry';
 import { migratePracticeOnlyLoadout, migrateRetiredLoadout } from '../game/roster';
 import type { SettledAttackRow } from '../game/history';
@@ -189,6 +191,7 @@ async function callFunction<T>(name: string, body: unknown): Promise<T> {
 
 export const api = {
   async startAttack(input: { defenderSafeId?: string; botDifficulty?: number }): Promise<AttackStartPayload> {
+    if (isDemoMode()) return demoApi.startAttack(input);
     // Declare what THIS build can actually render. start_attack refuses
     // (pre-stake) to deal a loadout containing anything we'd have to
     // show an error for, so a stale frontend can never be charged for
@@ -214,11 +217,13 @@ export const api = {
       answer?: string | number[] | string[];
     }[];
   }): Promise<SubmitResultPayload> {
+    if (isDemoMode()) return demoApi.submitResult(input);
     return callFunction<SubmitResultPayload>('submit_result', input);
   },
 
   /** Report-only: never adjudicates, never moves tokens. */
   async resolveDefense(since?: string): Promise<DefenseTickPayload> {
+    if (isDemoMode()) return demoApi.resolveDefense();
     return callFunction<DefenseTickPayload>('resolve_defense', since ? { since } : {});
   },
 
@@ -231,6 +236,7 @@ export const api = {
    * flight, and the response says how many are still underway.
    */
   async setExposure(exposed: boolean): Promise<ExposurePayload> {
+    if (isDemoMode()) return demoApi.setExposure(exposed);
     return callFunction<ExposurePayload>('set_exposure', { exposed });
   },
 
@@ -248,11 +254,13 @@ export const api = {
    * confirm-and-attack path unchanged.
    */
   async searchTargets(query: string): Promise<TargetCard[]> {
+    if (isDemoMode()) return demoApi.searchTargets(query);
     const res = await callFunction<{ targets: TargetCard[] }>('search_targets', { query });
     return res.targets ?? [];
   },
 
   async fetchTargetList(count = 15): Promise<TargetCard[]> {
+    if (isDemoMode()) return demoApi.fetchTargetList(count);
     const res = await callFunction<{ targets: TargetCard[] }>('list_targets', { count });
     return res.targets ?? [];
   },
@@ -298,6 +306,7 @@ export const api = {
   // ------- CRUD over user data -------
 
   async getProfile(userId: string): Promise<Profile | null> {
+    if (isDemoMode()) return demoApi.getProfile();
     const { data, error } = await supabase
       .from('profiles')
       .select('id, handle, mmr, migrated_from_local')
@@ -308,6 +317,10 @@ export const api = {
   },
 
   async updateProfile(userId: string, patch: Partial<Pick<Profile, 'handle' | 'mmr' | 'migrated_from_local'>>): Promise<void> {
+    if (isDemoMode()) {
+      demoApi.updateProfile(patch);
+      return;
+    }
     const { error } = await supabase.from('profiles').update(patch).eq('id', userId);
     if (error) throw error;
   },
@@ -319,6 +332,7 @@ export const api = {
     security_loadout: SecurityLoadout;
     exposed_until: string | null;
   } | null> {
+    if (isDemoMode()) return demoApi.getSafe();
     const { data, error } = await supabase
       .from('safes')
       .select('id, balance, valuables, security_loadout, exposed_until')
@@ -331,6 +345,7 @@ export const api = {
   /** Public handle + balance rows for the leaderboard. Reads the
    *  snapshot view the target list already uses — no fake names. */
   async listLeaderboardSnapshots(limit = 50): Promise<LeaderboardSnapshot[]> {
+    if (isDemoMode()) return demoApi.listLeaderboardSnapshots().slice(0, limit);
     const { data, error } = await supabase
       .from('public_safe_snapshots')
       .select('owner_id, handle, balance')
@@ -352,6 +367,7 @@ export const api = {
     attackerHandles: Record<string, string>;
     defenderHandles: Record<string, string>;
   }> {
+    if (isDemoMode()) return demoApi.listSettledAttacks();
     const safe = await api.getSafe(userId);
     const attackSelect =
       'id, attacker_id, defender_safe_id, is_bot_target, bot_target, stake, status, loot, platform_fee, resolved_at, created_at';
@@ -417,6 +433,10 @@ export const api = {
    * enforces the same rule server-side for clients that bypass this.)
    */
   async updateLoadout(userId: string, loadout: SecurityLoadout): Promise<void> {
+    if (isDemoMode()) {
+      demoApi.updateLoadout(loadout);
+      return;
+    }
     const safeLoadout = migratePracticeOnlyLoadout(migrateRetiredLoadout(loadout).loadout).loadout;
     const { error } = await supabase
       .from('safes')
@@ -453,6 +473,7 @@ export const api = {
   /** Progression counters derived from the server's attack ledger —
    *  the durable source of truth for the unlock ladder (§3). */
   async getAttackStats(userId: string): Promise<{ completed: number; won: number }> {
+    if (isDemoMode()) return demoApi.getAttackStats();
     const { count: completed, error: completedErr } = await supabase
       .from('attacks')
       .select('id', { count: 'exact', head: true })
@@ -483,6 +504,7 @@ export const api = {
   },
 
   async listPendingAttacks(userId: string): Promise<{ id: string; created_at: string }[]> {
+    if (isDemoMode()) return demoApi.listPendingAttacks();
     const { data, error } = await supabase
       .from('attacks')
       .select('id, created_at')
@@ -542,6 +564,7 @@ export interface LocalMigrationInput {
 }
 
 export async function migrateLocalIfNeeded(input: LocalMigrationInput): Promise<'migrated' | 'skipped'> {
+  if (isDemoMode()) return 'skipped';
   const profile = await api.getProfile(input.userId);
   if (!profile) return 'skipped';
   if (profile.migrated_from_local) return 'skipped';

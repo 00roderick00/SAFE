@@ -336,7 +336,7 @@ export function calculateEconomyStats(
   const securityScore = calculateSecurityScore(loadout);
   const successProb = calculateSuccessProbability(attackerRating, securityScore);
   const attackFee = calculateAttackFee(safeValue, securityScore);
-  const potentialLoot = calculateLoot(safeValue);
+  const potentialLoot = computeRaidLoot({ defenderValuables: safeValue, safeTier: 1 }).stolen;
 
   // Estimate attacks per day based on attractiveness
   // Lower security = more attractive = more attacks

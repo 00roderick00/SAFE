@@ -20,9 +20,9 @@ describe('balance history presentation', () => {
 describe('target payout presentation', () => {
   it('labels a complete economy split without presenting gross as net', () => {
     const payout = getPayoutPresentation(10_000);
-    expect(payout.netPayout + payout.platformCut).toBe(payout.grossLoot);
     expect(payout.platformCut).toBe(0);
-    expect(payout.netPayout).toBe(payout.grossLoot);
+    expect(payout.grossLoot).toBe(2_000);
+    expect(payout.netPayout).toBe(1_500);
   });
 });
 

@@ -10,6 +10,7 @@
 import type { ResolvedAttack } from '../services/api';
 import type { AttackResult, DefenseEvent } from '../types';
 import type { SubmitResultPayload } from '../services/api';
+import { ECONOMY } from './constants';
 
 /** Settled attack row as stored in `attacks` (pending rows are excluded
  *  by the History fetch). Used to rebuild the activity log from the
@@ -41,7 +42,8 @@ export function buildServerAttackResult(
   timestamp: number
 ): AttackResult {
   const success = payload.status === 'won';
-  const netLoot = success ? Math.max(0, payload.loot - payload.platformFee) : 0;
+  const destroyed = success ? Math.round(payload.loot * ECONOMY.valuables.destructionRate) : 0;
+  const netLoot = success ? Math.max(0, payload.loot - destroyed) : 0;
   const modules = payload.modules ?? [];
   const totalScore = modules.length
     ? modules.reduce((sum, m) => sum + m.score, 0) / modules.length
@@ -115,7 +117,7 @@ export function buildAttackResultFromSettledRow(
     totalScore: success ? 1 : 0,
     threshold: 1,
     stakePaid: row.stake ?? 0,
-    lootGained: success ? Math.max(0, loot - platformFee) : 0,
+    lootGained: success ? Math.max(0, loot - Math.round(loot * ECONOMY.valuables.destructionRate)) : 0,
     platformFee,
   };
 }

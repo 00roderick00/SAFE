@@ -42,7 +42,7 @@ export const STAT_HELP = {
   },
   potentialBreachLoss: {
     title: 'Potential breach loss',
-    body: `What a raider takes if they crack all your locks: ${pct(ECONOMY.lootFraction)} of your balance, capped at ${tokens(ECONOMY.lootCap)} TK. One lock holding is enough to stop them.`,
+    body: `What a raider takes if they crack all your locks: up to ${ECONOMY.valuables.perRaidFlatCap.toLocaleString()} valuables, never more than your tier cap, and never the 10% protected floor.`,
   },
   skillCoverage: {
     title: 'Skill coverage',
@@ -52,19 +52,19 @@ export const STAT_HELP = {
   // ---- Heist / attack confirmation ----------------------------------
   stake: {
     title: 'Stake',
-    body: `What this raid costs you up front, from the target's balance and how easy its locks are. You forfeit it the moment one lock holds — and abandoning counts as a loss.`,
+    body: `Tokens you put up to start the raid. A win returns the stake; if one lock holds, the defender keeps it.`,
   },
   grossLoot: {
     title: 'Gross loot',
-    body: `The full haul if every lock cracks: ${pct(ECONOMY.lootFraction)} of the target's balance, capped at ${tokens(ECONOMY.lootCap)} TK.`,
+    body: `Valuables taken from the target if every lock cracks, after the tier cap, 2,000-unit raid cap, 10% floor, and 4,000 daily cap.`,
   },
   platformCut: {
     title: 'Platform cut',
-    body: `The house takes ${pct(ECONOMY.platformCut)} of the gross loot on a win. Nothing is taken when you lose.`,
+    body: `Stage 1 takes no platform cut. 25% of stolen valuables are destroyed; you keep the rest.`,
   },
   netWin: {
     title: 'Net win',
-    body: `What actually lands in your safe: gross loot minus the ${pct(ECONOMY.platformCut)} platform cut. You only see it if all locks crack.`,
+    body: `Valuables that land in your vault after 25% destruction. Your token stake is returned on a win.`,
   },
 } as const;
 

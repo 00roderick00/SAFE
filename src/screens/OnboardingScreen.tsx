@@ -105,7 +105,7 @@ export const OnboardingScreen = ({ onComplete }: OnboardingScreenProps) => {
                 <p>Expose your vault for {ECONOMY.heistDuration / 60} minutes to go after other players. While you're exposed, your own vault can be attacked too.</p>
                 <div className="tutorial-settlement">
                   <StateFrame state="failed" label="Failed raid"><AlertTriangle /><small>FAIL ANY LOCK</small><strong>Lose the stake</strong></StateFrame>
-                  <StateFrame state="cracked" label="Successful raid"><Crosshair /><small>CRACK EVERY LOCK</small><strong>Win {Math.round(examplePayout.netPayout).toLocaleString()} TK net</strong><span>{Math.round(examplePayout.grossLoot)} gross − {Math.round(examplePayout.platformCut)} platform cut</span></StateFrame>
+                  <StateFrame state="cracked" label="Successful raid"><Crosshair /><small>CRACK EVERY LOCK</small><strong>Win {Math.round(examplePayout.netPayout).toLocaleString()} valuables</strong><span>{Math.round(examplePayout.grossLoot)} taken, 25% destroyed, stake returned</span></StateFrame>
                 </div>
                 <label className="tutorial-name"><span>Optional callsign</span><input value={username} onChange={(event) => setUsernameInput(event.target.value)} maxLength={20} placeholder="Enter a name" /></label>
                 <button className="tutorial-primary btn-neon" onClick={finish}><LockKeyhole size={18} /> Continue to sign in</button>

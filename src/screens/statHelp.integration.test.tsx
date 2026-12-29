@@ -114,7 +114,7 @@ describe('Heist target list + attack confirmation', () => {
     expect(reveal(STAT_HELP.netWin.title)).toHaveTextContent(STAT_HELP.netWin.body);
   });
 
-  it('the attack confirmation explains Gross loot, Platform cut and Net win on tap', () => {
+  it('the attack confirmation explains Gross loot and Net win on tap', () => {
     renderAt(<HeistScreen />);
     // Any dossier card — the feed may be repopulated with generated
     // bots; the confirmation sheet is what's under test.
@@ -122,7 +122,7 @@ describe('Heist target list + attack confirmation', () => {
     fireEvent.click(cards[0]);
 
     const sheet = screen.getByRole('dialog');
-    for (const { title, body } of [STAT_HELP.grossLoot, STAT_HELP.platformCut]) {
+    for (const { title, body } of [STAT_HELP.grossLoot]) {
       const trigger = within(sheet).getByRole('button', { name: `What is ${title}?` });
       expect(trigger).not.toHaveAttribute('title');
       fireEvent.click(trigger);

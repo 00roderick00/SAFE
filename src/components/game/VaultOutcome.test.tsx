@@ -7,7 +7,7 @@ const props = { target: 'Vault 07', stake: 40, grossLoot: 220, platformFee: 22, 
 describe('VaultOutcome vault-event choreography', () => {
   it('reveals the interior token chamber and loot transfer on a win', () => {
     const { container } = render(<VaultOutcome success {...props} />);
-    expect(screen.getByRole('heading', { name: 'You won 198 TK' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'You won 198 valuables' })).toBeInTheDocument();
     expect(container.querySelector('.outcome-vault--open')).not.toBeNull();
     expect(container.querySelector('.outcome-vault__chamber')).not.toBeNull();
     expect(container.querySelectorAll('.chamber-coin').length).toBeGreaterThan(0);

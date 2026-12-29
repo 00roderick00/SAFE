@@ -18,7 +18,7 @@ const flush = async (ms = 0) => {
 };
 
 const resolveDefense = vi.fn<[string | undefined], Promise<DefenseTickPayload>>();
-vi.mock('./api', () => ({ api: { resolveDefense: (s?: string) => resolveDefense(s) } }));
+vi.mock('./api', () => ({ api: { resolveDefense: (s?: string) => resolveDefense(s), getSafe: async () => null } }));
 
 const SESSION = { user: { id: 'me' } } as unknown as Session;
 

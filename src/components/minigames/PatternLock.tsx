@@ -50,7 +50,7 @@ export const PatternLock = ({ difficulty, seed, onComplete }: MiniGameProps) => 
       startTimeRef.current = Date.now();
       setStatus('Draw or tap the route in the same order.');
       gameAudio.play('ready');
-    }, reducedMotion ? 900 : 1_700);
+    }, reducedMotion ? 1_400 : 3_200);
     return () => window.clearTimeout(timer);
   }, [reducedMotion]);
 
