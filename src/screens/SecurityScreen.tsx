@@ -147,6 +147,7 @@ export const SecurityScreen = () => {
               </motion.article>
             );
           })}
+          <button className="btn-secondary" onClick={() => navigate('/workshop')}>Open lock workshop</button>
           {isDemoMode() && securityLoadout.modules.length < lockSlotsForTier(demoApi.getSafe().safe_tier ?? 1) && (
             <button className="btn-secondary" onClick={() => navigate(`/security/pick/${securityLoadout.modules.length}`)}>Add lock slot</button>
           )}

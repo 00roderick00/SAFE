@@ -30,6 +30,7 @@ import {
 } from './lock-solutions.ts';
 import { verifyChessAnswer } from './chess-puzzle.ts';
 import { SUPPORTED_MODULE_TYPES, renderableType } from './roster.ts';
+import { ECONOMY } from './constants.ts';
 
 const SUPPORTED = new Set<string>(SUPPORTED_MODULE_TYPES);
 
@@ -244,6 +245,18 @@ export function verifyAttack(
     });
     submittedCount++;
     allPassed = false;
+  }
+
+  for (const row of rows) {
+    if (!row.passed) continue;
+    const floor = ECONOMY.solveFloorMs[row.module_type as keyof typeof ECONOMY.solveFloorMs]
+      ?? ECONOMY.solveFloorMs.custom;
+    if (row.time_spent_ms < floor) {
+      row.passed = false;
+      row.score = 0;
+      row.reason = 'below_solve_floor';
+      allPassed = false;
+    }
   }
 
   if (expected === 0) allPassed = false;
