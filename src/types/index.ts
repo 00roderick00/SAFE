@@ -164,6 +164,8 @@ export interface DefenseEvent {
   feeEarned: number;
   lootLost: number;
   insurancePayout: number;
+  locksCracked?: number;
+  lockCount?: number;
 }
 
 export interface GameHistory {

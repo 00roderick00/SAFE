@@ -7,6 +7,7 @@ import { ECONOMY } from '../game/constants';
 import { getPayoutPresentation } from '../game/presentation';
 import { usePlayerStore } from '../store/playerStore';
 import { haptics } from '../utils/haptics';
+import { track } from '../services/analytics';
 
 interface OnboardingScreenProps { onComplete: () => void; }
 type TutorialStep = 'inspect' | 'practice' | 'breach' | 'exposure';
@@ -25,10 +26,12 @@ export const OnboardingScreen = ({ onComplete }: OnboardingScreenProps) => {
   const finish = () => {
     if (username.trim()) saveUsername(username.trim());
     completeOnboarding();
+    track('onboarding_step', { step: 'complete' });
     onComplete();
   };
   const next = () => {
     haptics.medium();
+    track('onboarding_step', { step: STEPS[stepIndex] });
     setStepIndex((index) => Math.min(index + 1, STEPS.length - 1));
   };
   const hitNode = (node: number) => {

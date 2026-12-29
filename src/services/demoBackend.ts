@@ -22,6 +22,8 @@ import type {
 } from './api';
 import { DEMO_PLAYER_ID, DEMO_STORAGE_KEY, DEMO_SESSION_KEY } from './demoMode';
 import { usePlayerStore } from '../store/playerStore';
+import { firstWinBonusDue, refillTickets, spendTicket, utcDay } from '../game/daily';
+import { track } from './analytics';
 
 interface DemoVault {
   id: string;
@@ -76,6 +78,11 @@ interface DemoState {
   revenge: RevengeRight[];
   losses: LossRow[];
   incomingDueAt: number | null;
+  tickets: number;
+  ticketsUpdatedAt: string;
+  lastFirstWinOn: string | null;
+  firstRaidWon: boolean;
+  firstDefenceHeld: boolean;
 }
 
 const nowIso = () => new Date().toISOString();
@@ -129,6 +136,11 @@ function seedState(): DemoState {
     revenge: [],
     losses: [],
     incomingDueAt: null,
+    tickets: ECONOMY.daily.raidTickets,
+    ticketsUpdatedAt: nowIso(),
+    lastFirstWinOn: null,
+    firstRaidWon: false,
+    firstDefenceHeld: false,
   };
 }
 
@@ -138,7 +150,16 @@ function loadState(): DemoState {
     if (!raw) return seedState();
     const parsed = JSON.parse(raw) as DemoState;
     if (!parsed?.vaults?.length) return seedState();
-    return parsed;
+    const fresh = seedState();
+    return {
+      ...fresh,
+      ...parsed,
+      tickets: parsed.tickets ?? fresh.tickets,
+      ticketsUpdatedAt: parsed.ticketsUpdatedAt ?? fresh.ticketsUpdatedAt,
+      lastFirstWinOn: parsed.lastFirstWinOn ?? null,
+      firstRaidWon: Boolean(parsed.firstRaidWon),
+      firstDefenceHeld: Boolean(parsed.firstDefenceHeld),
+    };
   } catch {
     return seedState();
   }
@@ -163,15 +184,16 @@ function lostLast24h(state: DemoState, ownerId: string): number {
     .reduce((sum, row) => sum + row.amount, 0);
 }
 
-function cardFor(vault: DemoVault, attackerTokens: number): TargetCard {
-  const score = calculateSecurityScore(vault.loadout);
+function cardFor(vault: DemoVault, attackerTokens: number, firstRaidWon = true): TargetCard {
+  const loadout = !firstRaidWon && vault.id === 'bot-soft' ? loadoutOf(['keypad'], 0.12) : vault.loadout;
+  const score = calculateSecurityScore(loadout);
   const cooldown = raidCooldownRemainingMs(vault.lastAttackedAt);
   const card: TargetCard = {
     id: vault.id,
     handle: vault.handle,
     balance: vault.valuables,
     securityScore: score,
-    securityLoadout: vault.loadout,
+    securityLoadout: loadout,
     difficultyBand: score >= 67 ? 'brutal' : score >= 34 ? 'tricky' : 'soft',
     lootRange: vault.valuables > 2000 ? 'rich' : vault.valuables > 500 ? 'moderate' : 'small',
     attackFee: computeStake(vault.valuables, score, attackerTokens),
@@ -192,16 +214,22 @@ function settleIncomingIfDue(state: DemoState) {
     state.incomingDueAt = null;
     return;
   }
-  // Simulated bot play: easier player locks are more likely to fall.
+  // The first defence is scripted to hold, so a new player sees their
+  // locks repel a raid. Later raids follow lock difficulty.
   const avg = player.loadout.modules.reduce((s, m) => s + m.difficulty, 0) / Math.max(1, player.loadout.modules.length);
-  const botWins = avg < 0.55;
+  const botWins = state.firstDefenceHeld ? avg < 0.55 : false;
   resolveAttack(state, pending, botWins, true);
+  if (!botWins) {
+    state.firstDefenceHeld = true;
+    track('first_defence_held', { attacker: pending.attackerHandle });
+  }
   state.incomingDueAt = null;
 }
 
 function startIncomingRaid(state: DemoState) {
   const player = playerVault(state);
   if (!player.exposedUntil || Date.parse(player.exposedUntil) <= Date.now()) return;
+  if (!state.firstRaidWon) return;
   if (player.shieldUntil && Date.parse(player.shieldUntil) > Date.now()) return;
   if (state.attacks.some((a) => a.defenderOwnerId === DEMO_PLAYER_ID && a.status === 'pending')) return;
   const raider = state.vaults.find((v) => v.ownerId === 'bot-raider')!;
@@ -226,7 +254,7 @@ function startIncomingRaid(state: DemoState) {
   };
   state.attacks.unshift(attack);
   player.lastAttackedAt = nowIso();
-  state.incomingDueAt = Date.now() + 12_000;
+  state.incomingDueAt = Date.now() + (state.firstDefenceHeld ? 12_000 : 6_000);
 }
 
 function resolveAttack(state: DemoState, attack: DemoAttack, won: boolean, simulatedDefense: boolean) {
@@ -246,6 +274,11 @@ function resolveAttack(state: DemoState, attack: DemoAttack, won: boolean, simul
     if (attacker) {
       attacker.valuables += split.attackerReceives;
       attacker.tokens += attack.stake; // winning raid returns the stake
+      if (attacker.ownerId === DEMO_PLAYER_ID && firstWinBonusDue(state.lastFirstWinOn)) {
+        attacker.valuables += ECONOMY.daily.firstWinBonusValuables;
+        state.lastFirstWinOn = utcDay();
+      }
+      if (attacker.ownerId === DEMO_PLAYER_ID) state.firstRaidWon = true;
     }
     defender.shieldUntil = new Date(Date.now() + ECONOMY.valuables.shieldSeconds * 1000).toISOString();
     if (defender.ownerId === DEMO_PLAYER_ID) {
@@ -310,16 +343,25 @@ export const demoApi = {
     const cooldown = raidCooldownRemainingMs(target.lastAttackedAt);
     if (cooldown > 0) throw new Error('start_attack: target_on_cooldown');
 
-    const score = calculateSecurityScore(target.loadout);
+    const raidLoadout = !state.firstRaidWon && target.id === 'bot-soft'
+      ? loadoutOf(['keypad'], 0.12)
+      : target.loadout;
+    const score = calculateSecurityScore(raidLoadout);
+    const spent = spendTicket({ tickets: state.tickets, updatedAt: state.ticketsUpdatedAt });
+    if (!spent) throw new Error('start_attack: no_raid_tickets');
+    state.tickets = spent.tickets;
+    state.ticketsUpdatedAt = spent.updatedAt;
+
     const stake = computeStake(target.valuables, score, player.tokens);
     if (player.tokens < stake) throw new Error('start_attack: insufficient_balance');
 
     player.tokens -= stake;
+    track(state.firstRaidWon ? 'raid_started' : 'first_raid_started', { target: target.handle });
     target.lastAttackedAt = nowIso();
     if (revenge) revenge.usedAt = nowIso();
 
     const attackId = `atk-${Date.now()}`;
-    const seeds = buildAttackSeeds(attackId, target.loadout);
+    const seeds = buildAttackSeeds(attackId, raidLoadout);
     const split = computeLootSplit(target.valuables, target.safeTier, lostLast24h(state, target.ownerId));
     state.attacks.unshift({
       id: attackId,
@@ -331,7 +373,7 @@ export const demoApi = {
       status: 'pending',
       loot: 0,
       platformFee: 0,
-      loadout: target.loadout,
+      loadout: raidLoadout,
       seeds,
       createdAt: nowIso(),
       resolvedAt: null,
@@ -369,7 +411,10 @@ export const demoApi = {
     if (!verified.ok) throw new Error(`submit_result: ${verified.error}`);
     const won = verified.allPassed && verified.submittedCount === attack.loadout.modules.length && isRaidReadyLoadout(attack.loadout);
     attack.results = verified.rows.map((r) => ({ moduleIndex: r.module_index, score: r.score, passed: r.passed }));
+    const firstWin = won && !state.firstRaidWon;
     resolveAttack(state, attack, won, false);
+    track(firstWin ? 'first_raid_won' : 'raid_settled', { won, target: attack.defenderSafeId });
+    if (won) startIncomingRaid(state);
     saveState(state);
     return {
       attackId: attack.id,
@@ -410,6 +455,8 @@ export const demoApi = {
         loot: a.loot,
         lootLost: a.status === 'won' ? a.loot : 0,
         feeEarned: a.status === 'lost' ? a.stake : 0,
+        locksCracked: a.results.filter((r) => r.passed).length,
+        lockCount: a.loadout.modules.length,
       })),
     };
   },
@@ -435,7 +482,7 @@ export const demoApi = {
     return state.vaults
       .filter((v) => v.ownerId !== DEMO_PLAYER_ID)
       .slice(0, count)
-      .map((v) => cardFor(v, player.tokens));
+      .map((v) => cardFor(v, player.tokens, state.firstRaidWon));
   },
 
   searchTargets(query: string): TargetCard[] {
@@ -468,7 +515,32 @@ export const demoApi = {
       valuables: player.valuables,
       security_loadout: player.loadout,
       exposed_until: player.exposedUntil,
+      raid_tickets: refillTickets({ tickets: state.tickets, updatedAt: state.ticketsUpdatedAt }).tickets,
+      first_raid_won: state.firstRaidWon,
+      first_defence_held: state.firstDefenceHeld,
     };
+  },
+
+  getDaily() {
+    const state = loadState();
+    const filled = refillTickets({ tickets: state.tickets, updatedAt: state.ticketsUpdatedAt });
+    state.tickets = filled.tickets;
+    state.ticketsUpdatedAt = filled.updatedAt;
+    saveState(state);
+    return {
+      tickets: filled.tickets,
+      cap: ECONOMY.daily.raidTickets,
+      firstWinBonusDue: firstWinBonusDue(state.lastFirstWinOn),
+      firstRaidWon: state.firstRaidWon,
+      firstDefenceHeld: state.firstDefenceHeld,
+    };
+  },
+
+  /** Test helper: move the ticket clock forward without waiting. */
+  advanceClock(ms: number) {
+    const state = loadState();
+    state.ticketsUpdatedAt = new Date(Date.parse(state.ticketsUpdatedAt) - ms).toISOString();
+    saveState(state);
   },
 
   updateLoadout(loadout: SecurityLoadout) {

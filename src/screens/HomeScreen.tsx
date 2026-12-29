@@ -26,12 +26,19 @@ import { STAT_HELP } from '../game/statHelp';
 import { useSurfaceUnlocked } from '../store/useUnlockTier';
 import { haptics } from '../utils/haptics';
 import { api } from '../services/api';
+import { useSession } from '../services/useSession';
+import { isDemoMode } from '../services/demoMode';
+import { demoApi } from '../services/demoBackend';
+import { ECONOMY } from '../game/constants';
 
 const formatTokens = (value: number) => `${Math.round(value).toLocaleString()} TK`;
 
 export const HomeScreen = () => {
   const navigate = useNavigate();
+  const session = useSession();
   const [now, setNow] = useState(() => Date.now());
+  const [tickets, setTickets] = useState<number>(ECONOMY.daily.raidTickets);
+  const [firstRaidWon, setFirstRaidWon] = useState(false);
   const [timeRange, setTimeRange] = useState<TimeRange>('1W');
   const {
     safeBalance,
@@ -111,6 +118,38 @@ export const HomeScreen = () => {
     if (botSafes.length === 0) refreshBotSafes(usePlayerStore.getState().riskRating);
   }, [botSafes.length, refreshBotSafes]);
 
+  useEffect(() => {
+    let cancelled = false;
+    const load = async () => {
+      try {
+        if (isDemoMode()) {
+          const daily = demoApi.getDaily();
+          if (!cancelled) {
+            setTickets(daily.tickets);
+            setFirstRaidWon(daily.firstRaidWon);
+          }
+          return;
+        }
+        const userId = session?.user?.id;
+        if (!userId) return;
+        const safe = await api.getSafe(userId);
+        if (!cancelled && safe) {
+          setTickets(safe.raid_tickets ?? ECONOMY.daily.raidTickets);
+          setFirstRaidWon(Boolean(safe.first_defence_held) || attackHistory.some((row) => row.success));
+        }
+      } catch {
+        // Ticket display is informational; a failed read leaves the last known count.
+      }
+    };
+    void load();
+    return () => { cancelled = true; };
+  }, [attackHistory, defenseHistory.length, heistModeActive, session?.user?.id]);
+
+  useEffect(() => {
+    if (!heistModeActive || !firstRaidWon || isDemoMode()) return;
+    void api.practiceDefence().catch(() => undefined);
+  }, [heistModeActive, firstRaidWon]);
+
   const setRange = useCallback((range: TimeRange) => {
     haptics.selection();
     setTimeRange(range);
@@ -123,7 +162,7 @@ export const HomeScreen = () => {
 
   const handlePrimaryAction = () => {
     haptics.medium();
-    if (heistModeActive) {
+    if (heistModeActive || !firstRaidWon) {
       navigate('/heist');
     } else if (sendToSecurity) {
       navigate('/security');
@@ -134,9 +173,11 @@ export const HomeScreen = () => {
 
   const primaryLabel = heistModeActive
     ? 'Continue heist'
-    : sendToSecurity
-      ? 'Strengthen defenses'
-      : 'Enter heist mode';
+    : !firstRaidWon
+      ? 'Start first raid'
+      : sendToSecurity
+        ? 'Strengthen defenses'
+        : 'Enter heist mode';
 
   return (
     <div className={`home-vault ${heistModeActive ? 'danger-mode' : ''}`}>
@@ -151,6 +192,24 @@ export const HomeScreen = () => {
       </header>
 
       <main>
+        <StateFrame state="secure" className="next-action-panel" label="Raid tickets">
+          <div>
+            <p className="eyebrow">RAID TICKETS</p>
+            <strong>{tickets} of {ECONOMY.daily.raidTickets}</strong>
+            <span>One ticket per raid. +1 every 2 hours, up to {ECONOMY.daily.raidTickets}.</span>
+          </div>
+        </StateFrame>
+
+        {!firstRaidWon && (
+          <StateFrame state="warning" className="next-action-panel" label="First raid">
+            <div>
+              <p className="eyebrow">FIRST RAID</p>
+              <strong>Raid TinBox</strong>
+              <span>Tap Start first raid, expose, then crack TinBox’s one keypad. The first win of the day also adds {ECONOMY.daily.firstWinBonusValuables} valuables.</span>
+            </div>
+          </StateFrame>
+        )}
+
         <div className="vault-status-row">
           <StateBadge state={vaultState} />
           {heistModeActive && <span className="exposure-clock"><AlertTriangle size={15} /> Exposure {timeLabel}</span>}

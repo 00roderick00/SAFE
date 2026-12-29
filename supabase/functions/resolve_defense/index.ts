@@ -53,6 +53,8 @@ interface ResolvedAttack {
   lootLost: number;
   /** Fee earned for holding (the forfeited stake). */
   feeEarned: number;
+  locksCracked?: number;
+  lockCount?: number;
 }
 
 serve(async (req) => {
@@ -88,7 +90,7 @@ serve(async (req) => {
   // client last looked.
   const { data: rows, error: rowsErr } = await supabase
     .from('attacks')
-    .select('id, attacker_id, status, stake, loot, created_at, resolved_at, loadout_snapshot')
+    .select('id, attacker_id, status, stake, loot, created_at, resolved_at, loadout_snapshot, locks_cracked, lock_count, bot_target, is_bot_target')
     .eq('defender_safe_id', safe.id)
     .or(`status.eq.pending,resolved_at.gt.${since}`)
     .order('created_at', { ascending: false })
@@ -111,7 +113,8 @@ serve(async (req) => {
   const resolved: ResolvedAttack[] = [];
 
   for (const row of rows ?? []) {
-    const attackerHandle = handles.get(row.attacker_id as string) ?? 'Raider';
+    const botHandle = (row.bot_target as { handle?: string } | null)?.handle;
+    const attackerHandle = botHandle || handles.get(row.attacker_id as string) || 'Raider';
     if (row.status === 'pending') {
       const startedAt = row.created_at as string;
       inFlight.push({
@@ -143,6 +146,8 @@ serve(async (req) => {
       loot: (row.loot as number) ?? 0,
       lootLost: attackerWon ? ((row.loot as number) ?? 0) : 0,
       feeEarned: attackerWon ? 0 : ((row.stake as number) ?? 0),
+      locksCracked: (row.locks_cracked as number) ?? 0,
+      lockCount: (row.lock_count as number) ?? 0,
     });
   }
 

@@ -383,7 +383,7 @@ export const HeistScreen = () => {
               <div className="dossier-card__head">
                 <TargetSafeGraphic size={62} difficulty={target.difficultyBand} />
                 <div className="dossier-card__identity">
-                  <span className="eyebrow">{firstHeist && index === 0 && target.difficultyBand === 'soft' ? 'GOOD FIRST TARGET' : practice ? 'PRACTICE BOT' : 'LIVE VAULT'}</span>
+                  <span className="eyebrow">{target.ownerName === 'TinBox' || (firstHeist && index === 0 && target.difficultyBand === 'soft') ? 'FIRST RAID' : practice ? 'PRACTICE BOT' : 'LIVE VAULT'}</span>
                   <strong>{target.ownerName}</strong>
                   {target.tagline && (
                     <em className="dossier-card__flavor" title="Callsign — flavor text, not a game state">“{target.tagline}”</em>
@@ -400,7 +400,7 @@ export const HeistScreen = () => {
               </div>
               <div className="dossier-card__foot">
                 <span><Clock3 size={14} /> {formatDuration(getExpectedDuration(target.securityLoadout.modules))}</span>
-                <span><LockKeyhole size={14} /> {target.securityLoadout.modules.length} locks</span>
+                <span><LockKeyhole size={14} /> {target.securityLoadout.modules.length} {target.securityLoadout.modules.length === 1 ? 'lock' : 'locks'}</span>
                 <span>{familiarity.unfamiliar === 0 ? 'Familiar set' : `${familiarity.unfamiliar} unfamiliar`}</span>
                 {!affordable && <StateBadge state="failed" label="Cannot afford" compact />}
                 {cooldown && (

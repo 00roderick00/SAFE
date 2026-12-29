@@ -29,6 +29,7 @@ import { computeCreatorRoyalty, computeLootSplit, type AttackModuleSeed } from '
 import { verifyAttack, type SubmittedResultV } from '../_shared/verify.ts';
 import { isRaidReadyLoadout } from '../_shared/lock-solutions.ts';
 import { ECONOMY } from '../_shared/constants.ts';
+import { firstWinBonusDue, utcDay } from '../_shared/daily.ts';
 import type { SecurityLoadout } from '../_shared/types.ts';
 
 interface SubmitBody {
@@ -317,6 +318,31 @@ serve(async (req) => {
       p_revenge_defender: status === 'won' && !attack.is_bot_target ? defenderOwnerId : null,
       p_revenge_seconds: status === 'won' && !attack.is_bot_target ? ECONOMY.valuables.revengeWindowSeconds : 0,
     });
+  if (!settleErr) {
+    const cracked = verified.rows.filter((r) => r.passed).length;
+    await supabase.from('attacks').update({
+      locks_cracked: cracked,
+      lock_count: loadout.modules.length,
+    }).eq('id', attack.id);
+    if (status === 'won') {
+      const { data: safe } = await supabase
+        .from('safes')
+        .select('id, last_first_win_on')
+        .eq('owner_id', userId)
+        .maybeSingle();
+      if (safe && firstWinBonusDue(safe.last_first_win_on)) {
+        await supabase.rpc('insert_valuables_ledger', {
+          p_user_id: userId,
+          p_delta: ECONOMY.daily.firstWinBonusValuables,
+          p_reason: 'first_win_bonus',
+          p_ref_type: 'attack',
+          p_ref_id: attack.id,
+        });
+        await supabase.from('safes').update({ last_first_win_on: utcDay() }).eq('id', safe.id);
+      }
+    }
+  }
+
   if (settleErr) {
     // A concurrent submit resolved it first → return the resolved state.
     if (settleErr.message?.includes('attack_not_pending')) {

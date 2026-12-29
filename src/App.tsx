@@ -1,4 +1,4 @@
-import { lazy, Suspense, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { BrowserRouter, Route, Routes } from 'react-router-dom';
 import { Layout } from './components/Layout';
 import { useHydrateFromServer } from './services/useHydrateFromServer';
@@ -12,6 +12,7 @@ import type { GatedSurface } from './game/progression';
 import { isDemoMode } from './services/demoMode';
 import { demoSessionActive } from './services/demoBackend';
 import { DemoWelcome } from './screens/DemoWelcome';
+import { trackReturnVisit } from './services/analytics';
 
 const HomeScreen = lazy(() => import('./screens/HomeScreen').then((module) => ({ default: module.HomeScreen })));
 const SecurityScreen = lazy(() => import('./screens/SecurityScreen').then((module) => ({ default: module.SecurityScreen })));
@@ -53,6 +54,7 @@ function App() {
     && new URLSearchParams(window.location.search).get('visualQa') === '1';
   const demo = isDemoMode();
   const [demoReady, setDemoReady] = useState(() => demo && demoSessionActive());
+  useEffect(() => { trackReturnVisit(); }, []);
   if (!visualQa && !onboardingCompleted) return <OnboardingScreen onComplete={completeOnboarding} />;
   if (demo && !demoReady) return <DemoWelcome onStart={() => setDemoReady(true)} />;
   if (!demo && !visualQa && session === undefined) return <RouteFallback />;

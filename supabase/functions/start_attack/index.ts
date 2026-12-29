@@ -38,6 +38,8 @@ import type { SecurityLoadout } from '../_shared/types.ts';
 import { SUPPORTED_MODULE_TYPES, unsupportedTypesIn } from '../_shared/roster.ts';
 import { isRaidReadyLoadout } from '../_shared/lock-solutions.ts';
 import { raidCooldownRemainingMs } from '../_shared/economy.ts';
+import { refillTickets, spendTicket } from '../_shared/daily.ts';
+import { ECONOMY } from '../_shared/constants.ts';
 
 serve(async (req) => {
   const cors = handleCors(req);
@@ -60,10 +62,22 @@ serve(async (req) => {
   // Attacker + safe row.
   const { data: attackerSafe, error: attackerErr } = await supabase
     .from('safes')
-    .select('id, balance')
+    .select('id, balance, raid_tickets, tickets_updated_at')
     .eq('owner_id', userId)
     .maybeSingle();
   if (attackerErr || !attackerSafe) return errorResponse('attacker_safe_missing', 404);
+
+  const ticketState = refillTickets({
+    tickets: attackerSafe.raid_tickets ?? ECONOMY.daily.raidTickets,
+    updatedAt: attackerSafe.tickets_updated_at ?? new Date().toISOString(),
+  });
+  const spent = spendTicket(ticketState);
+  if (!spent) return errorResponse('no_raid_tickets', 429, { tickets: 0 });
+  const { error: ticketErr } = await supabase
+    .from('safes')
+    .update({ raid_tickets: spent.tickets, tickets_updated_at: spent.updatedAt })
+    .eq('id', attackerSafe.id);
+  if (ticketErr) return errorResponse('ticket_spend_failed', 500);
 
   // Any pending attack? Reject stacking.
   const { count: pendingCount } = await supabase
