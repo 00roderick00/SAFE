@@ -99,6 +99,16 @@ export const Layout = ({ children }: LayoutProps) => {
             type="button"
             className="text-button"
             onClick={() => {
+              const prompt = (window as Window & { safeInstallPrompt?: Event & { prompt?: () => void } }).safeInstallPrompt;
+              if (prompt?.prompt) prompt.prompt();
+            }}
+          >
+            Add to Home Screen
+          </button>
+          <button
+            type="button"
+            className="text-button"
+            onClick={() => {
               resetDemoSession();
               resetLocalState();
               window.location.reload();

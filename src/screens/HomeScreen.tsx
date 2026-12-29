@@ -30,8 +30,11 @@ import { useSession } from '../services/useSession';
 import { isDemoMode } from '../services/demoMode';
 import { demoApi } from '../services/demoBackend';
 import { ECONOMY } from '../game/constants';
+import { listAlerts } from '../services/alerts';
+import { inviteCode, listFriends } from '../services/friends';
 
 const formatTokens = (value: number) => `${Math.round(value).toLocaleString()} TK`;
+const usernameOrYou = () => usePlayerStore.getState().username || 'You';
 
 export const HomeScreen = () => {
   const navigate = useNavigate();
@@ -240,6 +243,32 @@ export const HomeScreen = () => {
             <strong>{recommendation}</strong>
           </div>
           <ArrowRight size={20} aria-hidden="true" />
+        </StateFrame>
+
+        {listAlerts().length > 0 && (
+          <section className="home-section" aria-label="Raid alerts">
+            <div className="section-title-row"><div><p className="eyebrow">ALERTS</p><h2>Today</h2></div></div>
+            {listAlerts().slice(0, 3).map((alert) => (
+              <StateFrame key={alert.id} state={alert.kind === 'revenge_ready' ? 'warning' : 'secure'} className="next-action-panel" label={alert.title}>
+                <div>
+                  <strong>{alert.title}</strong>
+                  <span>{alert.body}</span>
+                  {alert.kind === 'revenge_ready' && (
+                    <button className="btn-secondary" onClick={() => navigate('/heist')}>Revenge raid</button>
+                  )}
+                </div>
+              </StateFrame>
+            ))}
+          </section>
+        )}
+
+        <StateFrame state="secure" className="next-action-panel" label="Friends">
+          <div>
+            <p className="eyebrow">FRIENDS</p>
+            <strong>{listFriends().length} paired</strong>
+            <span>Invite link: {`${window.location.origin}/?invite=${inviteCode(usernameOrYou())}`}</span>
+            {listFriends().map((friend) => <span key={friend.code}>{friend.handle} · {friend.points} pts</span>)}
+          </div>
         </StateFrame>
 
         <div className="vault-quick-actions">

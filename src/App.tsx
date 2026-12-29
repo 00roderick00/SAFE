@@ -13,6 +13,7 @@ import { isDemoMode } from './services/demoMode';
 import { demoSessionActive } from './services/demoBackend';
 import { DemoWelcome } from './screens/DemoWelcome';
 import { trackReturnVisit } from './services/analytics';
+import { acceptInvite } from './services/friends';
 
 const HomeScreen = lazy(() => import('./screens/HomeScreen').then((module) => ({ default: module.HomeScreen })));
 const SecurityScreen = lazy(() => import('./screens/SecurityScreen').then((module) => ({ default: module.SecurityScreen })));
@@ -57,6 +58,18 @@ function App() {
   const demo = isDemoMode();
   const [demoReady, setDemoReady] = useState(() => demo && demoSessionActive());
   useEffect(() => { trackReturnVisit(); }, []);
+  useEffect(() => {
+    const code = new URLSearchParams(window.location.search).get('invite');
+    if (code) acceptInvite(code);
+  }, []);
+  useEffect(() => {
+    const onPrompt = (event: Event) => {
+      event.preventDefault();
+      (window as Window & { safeInstallPrompt?: Event }).safeInstallPrompt = event;
+    };
+    window.addEventListener('beforeinstallprompt', onPrompt);
+    return () => window.removeEventListener('beforeinstallprompt', onPrompt);
+  }, []);
   if (!visualQa && !onboardingCompleted) return <OnboardingScreen onComplete={completeOnboarding} />;
   if (demo && !demoReady) return <DemoWelcome onStart={() => setDemoReady(true)} />;
   if (!demo && !visualQa && session === undefined) return <RouteFallback />;

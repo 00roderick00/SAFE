@@ -26,6 +26,12 @@ export const ECONOMY = {
     raidTickets: 5, // tickets available at the start of a day / refill cap
     ticketRefillSeconds: 2 * 60 * 60, // +1 ticket every 2 hours, up to the cap
     firstWinBonusValuables: 40, // earned valuables for the first win of a UTC day
+    maxPushAlerts: 3, // raid alerts per day
+  },
+
+  friends: {
+    friendlyStakeRate: 0.5, // friendly raids cost half the normal token stake
+    friendlyWinPoints: 15, // points only; no valuables move
   },
 
   // Vault tiers, levels, and 3-week seasons. Upgrades cost valuables only.
