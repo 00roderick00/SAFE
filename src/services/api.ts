@@ -237,6 +237,11 @@ export const api = {
    * Closing stops NEW attacks; it never cancels raids already in
    * flight, and the response says how many are still underway.
    */
+  async upgradeSafe(): Promise<{ tier: number; valuables: number; lockSlots: number }> {
+    if (isDemoMode()) return demoApi.upgradeSafe();
+    return callFunction('upgrade_safe', {});
+  },
+
   async practiceDefence(): Promise<{ alreadyHeld: boolean }> {
     if (isDemoMode()) return { alreadyHeld: demoApi.getDaily().firstDefenceHeld };
     return callFunction('practice_defence', {});
@@ -341,6 +346,11 @@ export const api = {
     raid_tickets?: number;
     first_raid_won?: boolean;
     first_defence_held?: boolean;
+    safe_tier?: number;
+    xp?: number;
+    rank_points?: number;
+    cosmetic?: string | null;
+    lock_slots?: number;
   } | null> {
     if (isDemoMode()) return demoApi.getSafe();
     const { data, error } = await supabase

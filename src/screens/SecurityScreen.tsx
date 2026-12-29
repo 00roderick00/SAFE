@@ -28,6 +28,8 @@ import { isRaidReadyLoadout, isVerifiableModule } from '../game/lockSolutions';
 import { api } from '../services/api';
 import { isDemoMode } from '../services/demoMode';
 import { supabase } from '../services/supabaseClient';
+import { demoApi } from '../services/demoBackend';
+import { lockSlotsForTier } from '../game/progressionRules';
 import { usePlayerStore } from '../store/playerStore';
 import type { MiniGameResult } from '../types';
 import { haptics } from '../utils/haptics';
@@ -145,6 +147,9 @@ export const SecurityScreen = () => {
               </motion.article>
             );
           })}
+          {isDemoMode() && securityLoadout.modules.length < lockSlotsForTier(demoApi.getSafe().safe_tier ?? 1) && (
+            <button className="btn-secondary" onClick={() => navigate(`/security/pick/${securityLoadout.modules.length}`)}>Add lock slot</button>
+          )}
         </section>
 
         <section className="defense-tools">

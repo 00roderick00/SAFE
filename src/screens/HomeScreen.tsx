@@ -38,7 +38,8 @@ export const HomeScreen = () => {
   const session = useSession();
   const [now, setNow] = useState(() => Date.now());
   const [tickets, setTickets] = useState<number>(ECONOMY.daily.raidTickets);
-  const [firstRaidWon, setFirstRaidWon] = useState(false);
+  const completedHeists = usePlayerStore((s) => s.completedHeists);
+  const [firstRaidWon, setFirstRaidWon] = useState(completedHeists > 0);
   const [timeRange, setTimeRange] = useState<TimeRange>('1W');
   const {
     safeBalance,
@@ -126,7 +127,7 @@ export const HomeScreen = () => {
           const daily = demoApi.getDaily();
           if (!cancelled) {
             setTickets(daily.tickets);
-            setFirstRaidWon(daily.firstRaidWon);
+            setFirstRaidWon(daily.firstRaidWon || completedHeists > 0);
           }
           return;
         }
@@ -244,6 +245,9 @@ export const HomeScreen = () => {
         <div className="vault-quick-actions">
           <button className="btn-secondary" onClick={() => navigate('/security?test=sequence')}>
             <TestTube2 size={18} aria-hidden="true" /> Test my vault
+          </button>
+          <button className="btn-secondary" onClick={() => navigate('/upgrade')}>
+            Upgrade vault
           </button>
         </div>
 

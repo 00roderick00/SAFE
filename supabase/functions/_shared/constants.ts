@@ -28,6 +28,25 @@ export const ECONOMY = {
     firstWinBonusValuables: 40, // earned valuables for the first win of a UTC day
   },
 
+  // Vault tiers, levels, and 3-week seasons. Upgrades cost valuables only.
+  progression: {
+    lockSlotsByTier: { 1: 3, 2: 4, 3: 5, 4: 6 },
+    // Higher tiers protect a larger floor. Combined with the lower loss
+    // rate, an upgrade never raises the most a raid can take.
+    floorRateByTier: { 1: 0.10, 2: 0.12, 3: 0.14, 4: 0.16 },
+    upgradeCostValuables: { 2: 400, 3: 900, 4: 1800 },
+    upgradeMinLevel: { 2: 2, 3: 4, 4: 7 },
+    xpPerWin: 20,
+    xpPerHold: 10,
+    xpPerLevel: 50,
+    seasonDays: 21,
+    seasonEpoch: '2026-12-01T00:00:00.000Z',
+    matchmakingTierGap: 1,
+    rankPointsWin: 25,
+    rankPointsHold: 10,
+    seasonCosmetics: ['Bronze seal', 'Silver seal', 'Gold seal', 'Obsidian seal'],
+  },
+
   // Creator royalties (per distinct custom-game creator in a loadout).
   // Win: share of the platform cut. Loss/both: a flat per-play floor so
   // small-stake losses don't round the royalty to zero — the failure in
@@ -51,7 +70,7 @@ export const ECONOMY = {
   heistMinActivity: 60, // must spend 60 seconds or complete 1 attempt to exit
 
   // Security
-  maxModules: 3, // security slots available
+  maxModules: 3, // default starter slots; higher tiers add slots via lockSlotsByTier
   maxSecurityScore: 100, // S capped at 100
 
   // Success-probability sigmoid (used only for insurance pricing and

@@ -26,6 +26,7 @@ import {
 import { generateBotTarget, newBotId, parseBotId } from '../_shared/bot-target.ts';
 import { isRaidReadyLoadout } from '../_shared/lock-solutions.ts';
 import { raidCooldownRemainingMs } from '../_shared/economy.ts';
+import { tiersCanMeet } from '../_shared/progression.ts';
 import type { SecurityLoadout } from '../_shared/types.ts';
 
 interface TargetCard {
@@ -88,21 +89,23 @@ serve(async (req) => {
   // fix, and also covers a player who deliberately equips three
   // class-2-only locks (the Security screen warns them about exactly
   // this). Bots always carry a verifiable lock by construction.
+  // Attacker balance for fee capping.
+  const { data: attackerSafe } = await supabase
+    .from('safes')
+    .select('balance, safe_tier')
+    .eq('owner_id', userId)
+    .maybeSingle();
+  const attackerBalance = attackerSafe?.balance;
+  const attackerTier = attackerSafe?.safe_tier ?? 1;
+
   const listable = (real ?? []).filter((row) => {
     if (!isRaidReadyLoadout(row.security_loadout as SecurityLoadout)) return false;
     if (raidCooldownRemainingMs(row.last_attacked_at as string | null) > 0) return false;
     const shieldUntil = row.shield_until as string | null;
     if (shieldUntil && new Date(shieldUntil).getTime() > Date.now()) return false;
+    if (!tiersCanMeet(attackerTier, (row.safe_tier as number | null) ?? 1)) return false;
     return true;
   });
-
-  // Attacker balance for fee capping.
-  const { data: attackerSafe } = await supabase
-    .from('safes')
-    .select('balance')
-    .eq('owner_id', userId)
-    .maybeSingle();
-  const attackerBalance = attackerSafe?.balance;
 
   const realCards: TargetCard[] = listable.slice(0, count).map((row) => {
     const loadout = row.security_loadout as SecurityLoadout;

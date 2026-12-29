@@ -24,6 +24,7 @@ import { DEMO_PLAYER_ID, DEMO_STORAGE_KEY, DEMO_SESSION_KEY } from './demoMode';
 import { usePlayerStore } from '../store/playerStore';
 import { firstWinBonusDue, refillTickets, spendTicket, utcDay } from '../game/daily';
 import { track } from './analytics';
+import { levelFromXp, lockSlotsForTier, tiersCanMeet, upgradeCheck, seasonIndex, cosmeticForRank } from '../game/progressionRules';
 
 interface DemoVault {
   id: string;
@@ -32,6 +33,9 @@ interface DemoVault {
   tokens: number;
   valuables: number;
   safeTier: number;
+  xp: number;
+  rankPoints: number;
+  cosmetic: string | null;
   loadout: SecurityLoadout;
   lastAttackedAt: string | null;
   exposedUntil: string | null;
@@ -112,6 +116,9 @@ function seedState(): DemoState {
     tokens: ECONOMY.startingBalance,
     valuables: ECONOMY.startingValuables,
     safeTier: 1,
+    xp: 0,
+    rankPoints: 0,
+    cosmetic: null,
     loadout: loadoutOf(['keypad', 'pattern', 'combination'], 0.28),
     lastAttackedAt: null,
     exposedUntil: null,
@@ -120,12 +127,12 @@ function seedState(): DemoState {
   };
 
   const bots: DemoVault[] = [
-    { id: 'bot-soft', ownerId: 'bot-soft', handle: 'TinBox', tokens: 800, valuables: 900, safeTier: 1, loadout: loadoutOf(['keypad', 'pattern', 'colorcode'], 0.18), lastAttackedAt: null, exposedUntil: new Date(Date.now() + 86_400_000).toISOString(), shieldUntil: null, tagline: 'Soft starter vault' },
-    { id: 'bot-mid', ownerId: 'bot-mid', handle: 'BrassDoor', tokens: 1400, valuables: 2200, safeTier: 2, loadout: loadoutOf(['combination', 'safedial', 'keypad'], 0.42), lastAttackedAt: null, exposedUntil: new Date(Date.now() + 86_400_000).toISOString(), shieldUntil: null, tagline: 'Mid-tier dials' },
-    { id: 'bot-hard', ownerId: 'bot-hard', handle: 'NightVault', tokens: 2100, valuables: 4800, safeTier: 3, loadout: loadoutOf(['safedial', 'chesspuzzle', 'pattern'], 0.62), lastAttackedAt: null, exposedUntil: new Date(Date.now() + 86_400_000).toISOString(), shieldUntil: null, tagline: 'Hard checkmate door' },
-    { id: 'bot-elite', ownerId: 'bot-elite', handle: 'IronCrown', tokens: 3000, valuables: 9000, safeTier: 4, loadout: loadoutOf(['chesspuzzle', 'safedial', 'combination'], 0.78), lastAttackedAt: null, exposedUntil: new Date(Date.now() + 86_400_000).toISOString(), shieldUntil: null, tagline: 'Elite tier-4 vault' },
-    { id: 'bot-rich', ownerId: 'bot-rich', handle: 'GoldRoom', tokens: 1800, valuables: 12000, safeTier: 2, loadout: loadoutOf(['colorcode', 'pattern', 'keypad'], 0.35), lastAttackedAt: null, exposedUntil: new Date(Date.now() + 86_400_000).toISOString(), shieldUntil: null, tagline: 'Rich, lightly locked' },
-    { id: 'bot-raider', ownerId: 'bot-raider', handle: 'RedSpecter', tokens: 1600, valuables: 2600, safeTier: 2, loadout: loadoutOf(['keypad', 'combination', 'pattern'], 0.4), lastAttackedAt: null, exposedUntil: new Date(Date.now() + 86_400_000).toISOString(), shieldUntil: null, tagline: 'Will raid you if you expose' },
+    { id: 'bot-soft', ownerId: 'bot-soft', handle: 'TinBox', tokens: 800, valuables: 900, safeTier: 1, xp: 0, rankPoints: 10, cosmetic: null, loadout: loadoutOf(['keypad', 'pattern', 'colorcode'], 0.18), lastAttackedAt: null, exposedUntil: new Date(Date.now() + 86_400_000).toISOString(), shieldUntil: null, tagline: 'Soft starter vault' },
+    { id: 'bot-mid', ownerId: 'bot-mid', handle: 'BrassDoor', tokens: 1400, valuables: 2200, safeTier: 2, xp: 80, rankPoints: 40, cosmetic: null, loadout: loadoutOf(['combination', 'safedial', 'keypad'], 0.42), lastAttackedAt: null, exposedUntil: new Date(Date.now() + 86_400_000).toISOString(), shieldUntil: null, tagline: 'Mid-tier dials' },
+    { id: 'bot-hard', ownerId: 'bot-hard', handle: 'NightVault', tokens: 2100, valuables: 4800, safeTier: 3, xp: 160, rankPoints: 90, cosmetic: null, loadout: loadoutOf(['safedial', 'chesspuzzle', 'pattern'], 0.62), lastAttackedAt: null, exposedUntil: new Date(Date.now() + 86_400_000).toISOString(), shieldUntil: null, tagline: 'Hard checkmate door' },
+    { id: 'bot-elite', ownerId: 'bot-elite', handle: 'IronCrown', tokens: 3000, valuables: 9000, safeTier: 4, xp: 280, rankPoints: 160, cosmetic: null, loadout: loadoutOf(['chesspuzzle', 'safedial', 'combination'], 0.78), lastAttackedAt: null, exposedUntil: new Date(Date.now() + 86_400_000).toISOString(), shieldUntil: null, tagline: 'Elite tier-4 vault' },
+    { id: 'bot-rich', ownerId: 'bot-rich', handle: 'GoldRoom', tokens: 1800, valuables: 12000, safeTier: 2, xp: 70, rankPoints: 35, cosmetic: null, loadout: loadoutOf(['colorcode', 'pattern', 'keypad'], 0.35), lastAttackedAt: null, exposedUntil: new Date(Date.now() + 86_400_000).toISOString(), shieldUntil: null, tagline: 'Rich, lightly locked' },
+    { id: 'bot-raider', ownerId: 'bot-raider', handle: 'RedSpecter', tokens: 1600, valuables: 2600, safeTier: 2, xp: 90, rankPoints: 55, cosmetic: null, loadout: loadoutOf(['keypad', 'combination', 'pattern'], 0.4), lastAttackedAt: null, exposedUntil: new Date(Date.now() + 86_400_000).toISOString(), shieldUntil: null, tagline: 'Will raid you if you expose' },
   ];
 
   return {
@@ -159,6 +166,12 @@ function loadState(): DemoState {
       lastFirstWinOn: parsed.lastFirstWinOn ?? null,
       firstRaidWon: Boolean(parsed.firstRaidWon),
       firstDefenceHeld: Boolean(parsed.firstDefenceHeld),
+      vaults: (parsed.vaults ?? fresh.vaults).map((vault) => ({
+        ...vault,
+        xp: vault.xp ?? 0,
+        rankPoints: vault.rankPoints ?? 0,
+        cosmetic: vault.cosmetic ?? null,
+      })),
     };
   } catch {
     return seedState();
@@ -274,6 +287,8 @@ function resolveAttack(state: DemoState, attack: DemoAttack, won: boolean, simul
     if (attacker) {
       attacker.valuables += split.attackerReceives;
       attacker.tokens += attack.stake; // winning raid returns the stake
+      attacker.xp = (attacker.xp ?? 0) + ECONOMY.progression.xpPerWin;
+      attacker.rankPoints = (attacker.rankPoints ?? 0) + ECONOMY.progression.rankPointsWin;
       if (attacker.ownerId === DEMO_PLAYER_ID && firstWinBonusDue(state.lastFirstWinOn)) {
         attacker.valuables += ECONOMY.daily.firstWinBonusValuables;
         state.lastFirstWinOn = utcDay();
@@ -294,6 +309,8 @@ function resolveAttack(state: DemoState, attack: DemoAttack, won: boolean, simul
     attack.status = 'lost';
     attack.loot = 0;
     if (defender.ownerId !== attack.attackerId) defender.tokens += attack.stake;
+    defender.xp = (defender.xp ?? 0) + ECONOMY.progression.xpPerHold;
+    defender.rankPoints = (defender.rankPoints ?? 0) + ECONOMY.progression.rankPointsHold;
   }
   attack.resolvedAt = nowIso();
   void simulatedDefense;
@@ -334,6 +351,7 @@ export const demoApi = {
     const target = vaultById(state, input.defenderSafeId ?? '');
     if (!target || target.ownerId === DEMO_PLAYER_ID) throw new Error('start_attack: target_not_found');
     if (!isRaidReadyLoadout(target.loadout)) throw new Error('start_attack: loadout_not_raid_ready');
+    if (!tiersCanMeet(player.safeTier, target.safeTier)) throw new Error('start_attack: tier_mismatch');
 
     const revenge = state.revenge.find((r) => r.defenderId === DEMO_PLAYER_ID && r.attackerId === target.ownerId && !r.usedAt && Date.parse(r.expiresAt) > Date.now());
     if (!revenge) {
@@ -480,7 +498,7 @@ export const demoApi = {
     saveState(state);
     const player = playerVault(state);
     return state.vaults
-      .filter((v) => v.ownerId !== DEMO_PLAYER_ID)
+      .filter((v) => v.ownerId !== DEMO_PLAYER_ID && tiersCanMeet(player.safeTier, v.safeTier))
       .slice(0, count)
       .map((v) => cardFor(v, player.tokens, state.firstRaidWon));
   },
@@ -518,6 +536,40 @@ export const demoApi = {
       raid_tickets: refillTickets({ tickets: state.tickets, updatedAt: state.ticketsUpdatedAt }).tickets,
       first_raid_won: state.firstRaidWon,
       first_defence_held: state.firstDefenceHeld,
+      safe_tier: player.safeTier,
+      xp: player.xp ?? 0,
+      rank_points: player.rankPoints ?? 0,
+      cosmetic: player.cosmetic,
+      lock_slots: lockSlotsForTier(player.safeTier),
+    };
+  },
+
+  upgradeSafe() {
+    const state = loadState();
+    const player = playerVault(state);
+    const check = upgradeCheck({
+      tier: player.safeTier,
+      level: levelFromXp(player.xp ?? 0),
+      valuables: player.valuables,
+    });
+    if (!check.ok) throw new Error(`upgrade_safe: ${check.reason}`);
+    player.valuables -= check.cost;
+    player.safeTier = check.nextTier;
+    saveState(state);
+    return { tier: player.safeTier, valuables: player.valuables, lockSlots: lockSlotsForTier(player.safeTier) };
+  },
+
+  seasonBoard() {
+    const state = loadState();
+    const ranked = [...state.vaults].sort((a, b) => (b.rankPoints ?? 0) - (a.rankPoints ?? 0));
+    return {
+      season: seasonIndex(),
+      entries: ranked.map((vault, index) => ({
+        handle: vault.handle,
+        tier: vault.safeTier,
+        rankPoints: vault.rankPoints ?? 0,
+        cosmetic: cosmeticForRank(index + 1, ranked.length),
+      })),
     };
   },
 
