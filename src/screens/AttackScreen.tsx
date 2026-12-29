@@ -4,12 +4,12 @@ import { AlertTriangle, ArrowLeft, LockKeyhole, Radio, Volume2, VolumeX } from '
 import { useNavigate } from 'react-router-dom';
 import { BreachHud, GameIcon, VaultOutcome, type BreachRailLock } from '../components/game';
 import { MiniGameHost, preloadMiniGames } from '../components/minigames';
-import { MODULE_CONFIG } from '../game/constants';
-import { calculateLootDistribution } from '../game/economy';
+import { ECONOMY, MODULE_CONFIG } from '../game/constants';
 import { buildServerAttackResult } from '../game/history';
 import { getMiniGameBrief, getModuleDuration } from '../game/minigamePresentation';
 import { getPayoutPresentation } from '../game/presentation';
 import { api } from '../services/api';
+import { isDemoMode } from '../services/demoMode';
 import { supabase } from '../services/supabaseClient';
 import { useGameStore } from '../store/gameStore';
 import { useHeistStore } from '../store/heistStore';
@@ -57,7 +57,7 @@ export const AttackScreen = () => {
     getCurrentModule,
     getProgress,
   } = useHeistStore();
-  const { addEarnings, recordSuccessfulHeist, updateRiskRating } = usePlayerStore();
+  const { recordSuccessfulHeist, updateRiskRating } = usePlayerStore();
   const { addAttackResult, addNotification, updateBotCooldown } = useGameStore();
   const currentModule = getCurrentModule();
   const progress = getProgress();
@@ -95,13 +95,13 @@ export const AttackScreen = () => {
 
   const payout = useMemo(() => {
     if (serverAttack) {
-      const split = calculateLootDistribution(serverAttack.potentialLoot);
-      return { grossLoot: serverAttack.potentialLoot, platformCut: split.platformReceives, netPayout: split.attackerReceives };
+      const destroyed = Math.round(serverAttack.potentialLoot * ECONOMY.valuables.destructionRate);
+      return { grossLoot: serverAttack.potentialLoot, platformCut: 0, netPayout: serverAttack.potentialLoot - destroyed };
     }
     return getPayoutPresentation(currentTarget?.safeBalance ?? 0);
   }, [serverAttack, currentTarget]);
 
-  const totalDuration = modules.reduce((total, module) => total + getModuleDuration(module.type), 0);
+  const totalDuration = modules.reduce((total, module) => total + getModuleDuration(module.type), 0) + (isDemoMode() ? 25 : 0);
   const elapsed = attackStartedAt ? Math.floor((now - attackStartedAt) / 1_000) : 0;
   const remainingTime = Math.max(0, totalDuration - elapsed);
   const passedCount = moduleResults.filter((result) => result.passed).length;
@@ -119,14 +119,18 @@ export const AttackScreen = () => {
   });
 
   const rehydrateBalance = useCallback(async (newBalance: number | null | undefined) => {
+    const { data } = await supabase.auth.getUser();
+    const userId = data.user?.id ?? (isDemoMode() ? 'demo-player' : undefined);
+    if (userId) {
+      const safe = await api.getSafe(userId);
+      if (safe) {
+        usePlayerStore.setState({ safeBalance: safe.balance, valuables: safe.valuables ?? safe.balance });
+        return;
+      }
+    }
     if (typeof newBalance === 'number') {
       usePlayerStore.setState({ safeBalance: newBalance });
-      return;
     }
-    const { data } = await supabase.auth.getUser();
-    if (!data.user?.id) return;
-    const safe = await api.getSafe(data.user.id);
-    if (safe) usePlayerStore.setState({ safeBalance: safe.balance });
   }, []);
 
   const settleAttack = useCallback(async (abandoned = false) => {
@@ -140,7 +144,8 @@ export const AttackScreen = () => {
         await rehydrateBalance(payload.newBalance);
         const success = payload.status === 'won';
         const voided = payload.status === 'voided';
-        const netLoot = success ? payload.loot - payload.platformFee : 0;
+        const destroyed = success ? Math.round(payload.loot * ECONOMY.valuables.destructionRate) : 0;
+        const netLoot = success ? payload.loot - destroyed : 0;
         if (voided) {
           // Our deploy skew, not the player's failure: stake refunded,
           // no history row, no MMR change, no loss notification.
@@ -161,7 +166,7 @@ export const AttackScreen = () => {
         if (success) {
           recordSuccessfulHeist();
           updateRiskRating(15);
-          addNotification({ type: 'attack_success', title: 'Full breach', message: `${netLoot} net tokens received from ${targetName}.` });
+          addNotification({ type: 'attack_success', title: 'Full breach', message: `${netLoot} valuables kept from ${targetName}. Stake returned.` });
           haptics.success();
           gameAudio.play('breach');
         } else {
@@ -188,10 +193,13 @@ export const AttackScreen = () => {
     addAttackResult(result);
     updateBotCooldown(result.targetId);
     if (result.success) {
-      addEarnings(result.lootGained);
+      usePlayerStore.setState((state) => ({
+        safeBalance: state.safeBalance + result.stakePaid,
+        valuables: state.valuables + result.lootGained,
+      }));
       recordSuccessfulHeist();
       updateRiskRating(15);
-      addNotification({ type: 'attack_success', title: 'Full breach', message: `${result.lootGained} net tokens received from ${result.targetName}.` });
+      addNotification({ type: 'attack_success', title: 'Full breach', message: `${result.lootGained} valuables kept from ${result.targetName}. Stake returned.` });
       haptics.success();
       gameAudio.play('breach');
     } else {
@@ -202,7 +210,7 @@ export const AttackScreen = () => {
     }
     setSettlement({ success: result.success, stake: result.stakePaid, grossLoot: result.success ? result.lootGained + result.platformFee : 0, platformFee: result.platformFee, netLoot: result.lootGained, abandoned: abandoned && !result.success });
     setPhase('outcome');
-  }, [isServerAttack, serverAttack, completeServerAttack, rehydrateBalance, recordSuccessfulHeist, updateRiskRating, addNotification, targetName, stakePaid, completeAttack, addAttackResult, updateBotCooldown, addEarnings]);
+  }, [isServerAttack, serverAttack, completeServerAttack, rehydrateBalance, recordSuccessfulHeist, updateRiskRating, addNotification, targetName, stakePaid, completeAttack, addAttackResult, updateBotCooldown]);
 
   /** Version skew: no component exists for this lock. Never score it as
    *  a failed lock (that would burn the stake for our bug). Settle with

@@ -14,6 +14,9 @@ import { useSession } from '../services/useSession';
 import { useDefenseWatch } from '../services/useDefenseWatch';
 import { UnderAttackAlert } from './UnderAttackAlert';
 import { LockedSurfaceSheet } from './LockedSurface';
+import { isDemoMode } from '../services/demoMode';
+import { resetDemoSession } from '../services/demoBackend';
+import { resetLocalState } from '../services/localState';
 import {
   getUnlockTier,
   isSurfaceUnlocked,
@@ -89,6 +92,22 @@ export const Layout = ({ children }: LayoutProps) => {
 
   return (
     <div className="app-shell bg-background grid-bg">
+      {isDemoMode() && (
+        <div className="demo-badge-bar">
+          <span className="demo-badge">Demo</span>
+          <button
+            type="button"
+            className="text-button"
+            onClick={() => {
+              resetDemoSession();
+              resetLocalState();
+              window.location.reload();
+            }}
+          >
+            Reset demo
+          </button>
+        </div>
+      )}
       {/* Main content */}
       <main className="app-main" id="main-content">
         <div className="app-canvas">{children}</div>

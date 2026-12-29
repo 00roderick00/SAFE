@@ -19,7 +19,7 @@ import { useNavigate } from 'react-router-dom';
 import { GameIcon, StateBadge, StateFrame } from '../components/game';
 import { TargetSafeGraphic } from '../components/SafeGraphic';
 import { ECONOMY } from '../game/constants';
-import { calculateLoot } from '../game/economy';
+import { computeRaidLoot } from '../game/economy';
 import { getExpectedDuration, getFamiliarity, getPayoutPresentation, getTargetAvailability } from '../game/presentation';
 import { useSession } from '../services/useSession';
 import { useGameStore } from '../store/gameStore';
@@ -28,6 +28,8 @@ import { usePlayerStore } from '../store/playerStore';
 import { useUnlockTier } from '../store/useUnlockTier';
 import { InfoTip } from '../components/InfoTip';
 import { api } from '../services/api';
+import { isDemoMode } from '../services/demoMode';
+import { getDemoRevengeCards } from '../services/demoBackend';
 import { STAT_HELP } from '../game/statHelp';
 import type { BotSafe } from '../types';
 import { haptics } from '../utils/haptics';
@@ -73,6 +75,7 @@ export const HeistScreen = () => {
     heistModeActive,
     heistModeExpiresAt,
     safeBalance,
+    valuables,
     riskRating,
     securityLoadout,
     enterHeistMode,
@@ -94,7 +97,7 @@ export const HeistScreen = () => {
   );
   const exposureRemaining = heistModeExpiresAt ? Math.max(0, heistModeExpiresAt - now) : 0;
   const exposureLabel = `${Math.floor(exposureRemaining / 60_000)}:${Math.floor((exposureRemaining % 60_000) / 1_000).toString().padStart(2, '0')}`;
-  const potentialOwnLoss = calculateLoot(safeBalance);
+  const potentialOwnLoss = computeRaidLoot({ defenderValuables: valuables, safeTier: 1 }).stolen;
 
   useEffect(() => {
     const timer = window.setInterval(() => setNow(Date.now()), 1_000);
@@ -204,7 +207,15 @@ export const HeistScreen = () => {
   };
 
   const handleSelectTarget = (target: BotSafe) => {
-    if (target.attackFee > safeBalance || (target.attackCooldownUntil ?? 0) > now) return;
+    if (target.attackFee > safeBalance) return;
+    if ((target.attackCooldownUntil ?? 0) > now) {
+      useGameStore.getState().addNotification({
+        type: 'attack_fail',
+        title: 'Target recovering',
+        message: `${target.ownerName} is on cooldown. Try another vault.`,
+      });
+      return;
+    }
     // A safe with no server-verifiable lock is force-lost by the
     // composition rule, so it must never be offered as attackable.
     if (target.unattackableReason) return;
@@ -274,7 +285,34 @@ export const HeistScreen = () => {
 
       <div className="exposure-strip"><StateBadge state="exposed" /><span><Clock3 size={14} /> {exposureLabel}</span><span><WalletCards size={14} /> {formatTokens(safeBalance)}</span></div>
 
-      {targetsSource === 'local' && (
+      {isDemoMode() && getDemoRevengeCards().length > 0 && (
+        <StateFrame state="warning" className="practice-notice" label="Revenge available">
+          <ShieldAlert size={20} />
+          <div>
+            <strong>Revenge raid ready</strong>
+            <span>You were breached. Raid {getDemoRevengeCards()[0].handle} — loot comes from their current vault.</span>
+          </div>
+          <button className="btn-secondary" onClick={() => {
+            const card = getDemoRevengeCards()[0];
+            handleSelectTarget({
+              id: card.id,
+              ownerName: card.handle,
+              safeBalance: card.balance,
+              securityScore: card.securityScore,
+              securityLoadout: card.securityLoadout,
+              difficultyBand: card.difficultyBand,
+              lootRange: card.lootRange,
+              attackFee: card.attackFee,
+              lastAttackedAt: card.lastAttackedAt ? new Date(card.lastAttackedAt).getTime() : null,
+              attackCooldownUntil: null,
+              tagline: card.tagline ?? 'Revenge',
+              isBotTarget: true,
+            });
+          }}>Open revenge target</button>
+        </StateFrame>
+      )}
+
+      {targetsSource === 'local' && !isDemoMode() && (
         <StateFrame state="warning" className="practice-notice" label="Practice target source">
           <ScanLine size={20} /><div><strong>Practice bots</strong><span>Offline target simulation. No live player or community-game targets are shown.</span></div>
         </StateFrame>
@@ -439,7 +477,7 @@ export const HeistScreen = () => {
                   <span className="settlement-choice__or">OR</span>
                   <StateFrame state="cracked" label="Win outcome"><Crosshair /><span>If every lock cracks<InfoTip label={STAT_HELP.netWin.title} body={STAT_HELP.netWin.body} align="end" /></span><strong>+{formatTokens(payout.netPayout)} net loot</strong></StateFrame>
                 </div>
-                <dl className="settlement-breakdown"><div><dt>Gross loot<InfoTip label={STAT_HELP.grossLoot.title} body={STAT_HELP.grossLoot.body} align="start" /></dt><dd>{formatTokens(payout.grossLoot)}</dd></div><div><dt>Platform cut<InfoTip label={STAT_HELP.platformCut.title} body={STAT_HELP.platformCut.body} align="start" /></dt><dd>-{formatTokens(payout.platformCut)}</dd></div><div><dt>Final net payout<InfoTip label={STAT_HELP.netWin.title} body={STAT_HELP.netWin.body} align="start" /></dt><dd>{formatTokens(payout.netPayout)}</dd></div></dl>
+                <dl className="settlement-breakdown"><div><dt>Valuables taken<InfoTip label={STAT_HELP.grossLoot.title} body={STAT_HELP.grossLoot.body} align="start" /></dt><dd>{formatTokens(payout.grossLoot)}</dd></div>{payout.platformCut > 0 && <div><dt>Platform cut<InfoTip label={STAT_HELP.platformCut.title} body={STAT_HELP.platformCut.body} align="start" /></dt><dd>-{formatTokens(payout.platformCut)}</dd></div>}<div><dt>You keep<InfoTip label={STAT_HELP.netWin.title} body={STAT_HELP.netWin.body} align="start" /></dt><dd>{formatTokens(payout.netPayout)}</dd></div></dl>
                 <p className="attack-sheet__rule"><AlertTriangle size={16} /> The stake is already committed when the attack starts. Abandoning counts as a loss.</p>
                 <div className="attack-sheet__actions"><button className="btn-secondary" onClick={() => setSelectedTarget(null)}>Cancel</button><button className="btn-danger" onClick={handleConfirmAttack}><Crosshair size={18} /> Risk {formatTokens(selectedTarget.attackFee)}</button></div>
               </motion.section>

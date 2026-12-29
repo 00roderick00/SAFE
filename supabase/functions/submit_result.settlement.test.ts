@@ -96,7 +96,8 @@ function runSubmitWith(db: MockDb, lo: SecurityLoadout, sds: AttackModuleSeed[],
 
   const ledger: LedgerRow[] = [];
   if (status === 'won') {
-    // Valuables move outside this token mock. Tokens are unchanged on a win.
+    // Winning raid returns the token stake. Valuables move outside this mock.
+    ledger.push({ userId: attacker, delta: 20, reason: 'attack_stake_return', refId: attackId });
     void attackerReceives;
     void platformReceives;
     void defenderLoses;
@@ -139,10 +140,10 @@ describe('submit_result settlement (P0.2)', () => {
     // status flipped
     expect(db.attackStatus).toBe('won');
     expect(db.attackLoot).toBeGreaterThan(0);
-    // Stage 1 loot is valuables, not tokens. Token balances stay put
-    // on a win; the raider already paid the stake at start_attack.
+    // Stage 1 loot is valuables, not tokens. A win returns the stake.
     expect(db.count('attack_loot')).toBe(0);
-    expect(db.balance(attacker)).toBe(1000);
+    expect(db.count('attack_stake_return')).toBe(1);
+    expect(db.balance(attacker)).toBe(1020);
     expect(db.balance(defender)).toBe(2000);
     // royalty paid to the creator
     expect(db.sumFor(creator, 'creator_royalty')).toBeGreaterThan(0);

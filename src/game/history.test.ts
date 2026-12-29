@@ -46,7 +46,7 @@ describe('buildServerAttackResult', () => {
     };
     const row = buildServerAttackResult(payload, { attackId: 'atk-2', targetName: 'bot' }, 5);
     expect(row.success).toBe(true);
-    expect(row.lootGained).toBe(184);
+    expect(row.lootGained).toBe(150);
     expect(row.platformFee).toBe(16);
     expect(row.totalScore).toBe(1);
   });
@@ -112,7 +112,7 @@ describe('settled attack rows rebuild History', () => {
     const attack = buildAttackResultFromSettledRow(row, 'vault-b');
     expect(attack.id).toBe('attack-atk-server');
     expect(attack.success).toBe(true);
-    expect(attack.lootGained).toBe(83);
+    expect(attack.lootGained).toBe(67);
     expect(attack.targetName).toBe('vault-b');
     expect(attack.timestamp).toBe(99);
   });

@@ -12,7 +12,7 @@
 
 import { create } from 'zustand';
 import { BotSafe, MiniGameResult, AttackResult } from '../types';
-import { ECONOMY } from '../game/constants';
+import { computeRaidLoot } from '../game/economy';
 import { api, type AttackModuleSeed, type AttackStartPayload, type SubmitResultPayload } from '../services/api';
 
 interface ServerAttack {
@@ -129,12 +129,9 @@ export const useHeistStore = create<HeistStore>((set, get) => ({
       state.moduleResults.every(r => r.passed);
     const success = allModulesPassed;
 
-    const potentialLoot = Math.min(
-      state.currentTarget.safeBalance * ECONOMY.lootFraction,
-      ECONOMY.lootCap
-    );
-    const lootGained = success ? Math.round(potentialLoot * (1 - ECONOMY.platformCut)) : 0;
-    const platformFee = success ? Math.round(potentialLoot * ECONOMY.platformCut) : 0;
+    const raidLoot = computeRaidLoot({ defenderValuables: state.currentTarget.safeBalance, safeTier: 1 });
+    const lootGained = success ? raidLoot.raiderReceives : 0;
+    const platformFee = success ? raidLoot.destroyed : 0;
 
     const result: AttackResult = {
       id: `attack-${Date.now()}`,

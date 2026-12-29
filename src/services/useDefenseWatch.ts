@@ -61,6 +61,11 @@ export function useDefenseWatch(session: Session | null | undefined): DefenseWat
         setExposed(result.exposed);
         setInFlight(result.inFlight);
         usePlayerStore.setState({ safeBalance: result.balance });
+        if (userId) {
+          void api.getSafe(userId).then((safe) => {
+            if (safe) usePlayerStore.setState({ valuables: safe.valuables ?? safe.balance, safeBalance: safe.balance });
+          }).catch(() => undefined);
+        }
 
         for (const attack of result.resolved) {
           if (seenRef.current.has(attack.attackId)) continue;
@@ -81,7 +86,7 @@ export function useDefenseWatch(session: Session | null | undefined): DefenseWat
             title: held ? 'Attack repelled' : 'Vault breached',
             message: held
               ? `${attack.attackerHandle} failed. You kept their ${attack.feeEarned} token stake.`
-              : `${attack.attackerHandle} took ${attack.lootLost} tokens.`,
+              : `${attack.attackerHandle} took ${attack.lootLost} valuables.`,
           });
         }
       } catch (error) {

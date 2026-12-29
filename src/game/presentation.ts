@@ -2,7 +2,7 @@ import type { AttackResult, DefenseEvent } from '../types';
 import type { ModuleType, SecurityModule } from '../types';
 import type { DataPoint } from '../components/earningsData';
 import { MODULE_CONFIG } from './constants';
-import { calculateLoot, calculateLootDistribution } from './economy';
+import { computeRaidLoot } from './economy';
 
 export function activityDelta(event: AttackResult | DefenseEvent): number {
   if ('targetName' in event) return event.success ? event.lootGained : -event.stakePaid;
@@ -35,12 +35,11 @@ export interface PayoutPresentation {
 
 /** Uses the shared economy formulas and names each amount by settlement role. */
 export function getPayoutPresentation(safeBalance: number): PayoutPresentation {
-  const grossLoot = calculateLoot(safeBalance);
-  const split = calculateLootDistribution(grossLoot);
+  const loot = computeRaidLoot({ defenderValuables: safeBalance, safeTier: 1 });
   return {
-    grossLoot,
-    platformCut: split.platformReceives,
-    netPayout: split.attackerReceives,
+    grossLoot: loot.stolen,
+    platformCut: 0,
+    netPayout: loot.raiderReceives,
   };
 }
 

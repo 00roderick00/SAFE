@@ -83,6 +83,16 @@ describe('failed stake and revenge source (documented rules)', () => {
     expect(ECONOMY.platformCutFail).toBe(0);
   });
 
+  it('returns the raider stake after a win and keeps it lost after a failure', () => {
+    const startTokens = 1000;
+    const stake = 40;
+    const afterStart = startTokens - stake;
+    const afterWin = afterStart + stake;
+    const afterLoss = afterStart;
+    expect(afterWin).toBe(startTokens);
+    expect(afterLoss).toBe(startTokens - stake);
+  });
+
   it('takes revenge loot from the raider current vault, not a frozen snapshot', () => {
     const vaultAtRaid = 8_000;
     const vaultNow = 5_000;

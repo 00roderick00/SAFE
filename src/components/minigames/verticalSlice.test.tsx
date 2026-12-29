@@ -18,7 +18,7 @@ describe('Pattern Lock vertical slice', () => {
     const length = Math.min(gridSize * gridSize - 1, Math.round(4 + 5 * difficulty));
     const pattern = createSeededPattern('pattern-test', gridSize, length);
     render(<PatternLock difficulty={difficulty} seed="pattern-test" onComplete={onComplete} />);
-    act(() => { vi.advanceTimersByTime(1_800); });
+    act(() => { vi.advanceTimersByTime(3_400); });
     for (const node of pattern) fireEvent.click(screen.getByRole('button', { name: `Pattern node ${node + 1}` }));
     act(() => { vi.advanceTimersByTime(300); });
     expect(onComplete).toHaveBeenCalledWith(expect.objectContaining({ moduleType: 'pattern', passed: true }));

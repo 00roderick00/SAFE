@@ -7,7 +7,6 @@ export const VaultOutcome = ({
   target,
   stake,
   grossLoot,
-  platformFee,
   netLoot,
   abandoned = false,
   voided = false,
@@ -62,10 +61,10 @@ export const VaultOutcome = ({
         {success ? <DoorOpen className="outcome-vault__mark" /> : <LockKeyhole className="outcome-vault__mark" />}
       </div>
       <StateBadge state={success ? 'breached' : 'failed'} label={success ? 'Full breach' : voided ? 'Raid voided' : abandoned ? 'Attack abandoned' : 'Vault sealed'} />
-      <h2>{success ? `You won ${Math.round(netLoot).toLocaleString()} TK` : voided ? 'Nothing lost' : `You lost ${Math.round(stake).toLocaleString()} TK`}</h2>
+      <h2>{success ? `You won ${Math.round(netLoot).toLocaleString()} valuables` : voided ? 'Nothing lost' : `You lost ${Math.round(stake).toLocaleString()} TK`}</h2>
       <p className="outcome-subhead">{success ? `You cracked all three locks on ${target}.` : voided ? 'A lock could not load, so this raid does not count. Your stake was returned.' : abandoned ? 'You backed out after committing the stake.' : `A lock on ${target} held.`}</p>
       {success ? (
-        <div className="outcome-reward"><Coins size={24} /><span>NET LOOT RECEIVED</span><strong>+{Math.round(netLoot).toLocaleString()} TK</strong></div>
+        <div className="outcome-reward"><Coins size={24} /><span>VALUABLES RECEIVED</span><strong>+{Math.round(netLoot).toLocaleString()}</strong></div>
       ) : voided ? (
         <div className="outcome-reward"><Coins size={24} /><span>STAKE RETURNED</span><strong>+{Math.round(stake).toLocaleString()} TK</strong><small>Update your app to raid this target.</small></div>
       ) : (
@@ -73,9 +72,9 @@ export const VaultOutcome = ({
       )}
       {success && (
         <dl className="outcome-settlement">
-          <div><dt>Gross loot</dt><dd>{Math.round(grossLoot).toLocaleString()} TK</dd></div>
-          <div><dt>Platform cut</dt><dd>-{Math.round(platformFee).toLocaleString()} TK</dd></div>
-          <div><dt>Final net payout</dt><dd>+{Math.round(netLoot).toLocaleString()} TK</dd></div>
+          <div><dt>Valuables taken</dt><dd>{Math.round(grossLoot).toLocaleString()}</dd></div>
+          <div><dt>Destroyed</dt><dd>-{Math.round(Math.max(0, grossLoot - netLoot)).toLocaleString()}</dd></div>
+          <div><dt>You keep</dt><dd>+{Math.round(netLoot).toLocaleString()}</dd></div>
         </dl>
       )}
     </div>

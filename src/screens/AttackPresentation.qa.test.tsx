@@ -120,9 +120,9 @@ describe('continuous breach presentation QA', () => {
     expect(screen.getByRole('heading', { name: 'Bolt retracted' })).toBeInTheDocument();
 
     act(() => { vi.advanceTimersByTime(1_100); });
-    expect(screen.getByText('NET LOOT RECEIVED').parentElement).toHaveTextContent(`+${Math.round(payout.netPayout)} TK`);
-    expect(screen.getByText('Final net payout')).toBeInTheDocument();
-    expect(usePlayerStore.getState().safeBalance).toBe(balanceBefore - target.attackFee + payout.netPayout);
+    expect(screen.getByText('VALUABLES RECEIVED').parentElement).toHaveTextContent(`+${Math.round(payout.netPayout)}`);
+    expect(screen.getByText('You keep')).toBeInTheDocument();
+    expect(usePlayerStore.getState().safeBalance).toBe(balanceBefore);
   });
 
   it('shows the mechanical failure and the exact committed stake loss', () => {

@@ -72,9 +72,8 @@ describe('heist briefing, dossier, and confirmation QA', () => {
     expect(dossier).not.toHaveTextContent(/GROSS LOOT/i);
     fireEvent.click(dossier);
     const dialog = screen.getByRole('dialog', { name: /Attack Night Warden/i });
-    expect(dialog).toHaveTextContent(`Gross loot${Math.round(payout.grossLoot).toLocaleString()} TK`);
-    expect(dialog).toHaveTextContent(`Platform cut-${Math.round(payout.platformCut).toLocaleString()} TK`);
-    expect(dialog).toHaveTextContent(`Final net payout${Math.round(payout.netPayout).toLocaleString()} TK`);
+    expect(dialog).toHaveTextContent(`Valuables taken${Math.round(payout.grossLoot).toLocaleString()} TK`);
+    expect(dialog).toHaveTextContent(`You keep${Math.round(payout.netPayout).toLocaleString()} TK`);
     fireEvent.click(screen.getByRole('button', { name: /Risk .* TK/i }));
     expect(await screen.findByText('ATTACK ROUTE')).toBeInTheDocument();
     expect(usePlayerStore.getState().safeBalance).toBe(balanceBefore - target.attackFee);

@@ -1,4 +1,4 @@
-import { lazy, Suspense } from 'react';
+import { lazy, Suspense, useState } from 'react';
 import { BrowserRouter, Route, Routes } from 'react-router-dom';
 import { Layout } from './components/Layout';
 import { useHydrateFromServer } from './services/useHydrateFromServer';
@@ -9,6 +9,9 @@ import { OnboardingScreen } from './screens/OnboardingScreen';
 import { LockedSurfaceScreen } from './components/LockedSurface';
 import { useSurfaceUnlocked } from './store/useUnlockTier';
 import type { GatedSurface } from './game/progression';
+import { isDemoMode } from './services/demoMode';
+import { demoSessionActive } from './services/demoBackend';
+import { DemoWelcome } from './screens/DemoWelcome';
 
 const HomeScreen = lazy(() => import('./screens/HomeScreen').then((module) => ({ default: module.HomeScreen })));
 const SecurityScreen = lazy(() => import('./screens/SecurityScreen').then((module) => ({ default: module.SecurityScreen })));
@@ -48,9 +51,12 @@ function App() {
   // the production authentication boundary or requiring test credentials.
   const visualQa = import.meta.env.DEV
     && new URLSearchParams(window.location.search).get('visualQa') === '1';
+  const demo = isDemoMode();
+  const [demoReady, setDemoReady] = useState(() => demo && demoSessionActive());
   if (!visualQa && !onboardingCompleted) return <OnboardingScreen onComplete={completeOnboarding} />;
-  if (!visualQa && session === undefined) return <RouteFallback />;
-  if (!visualQa && session === null) return <AuthScreen />;
+  if (demo && !demoReady) return <DemoWelcome onStart={() => setDemoReady(true)} />;
+  if (!demo && !visualQa && session === undefined) return <RouteFallback />;
+  if (!demo && !visualQa && session === null) return <AuthScreen />;
 
   return (
     <BrowserRouter basename={import.meta.env.BASE_URL}>

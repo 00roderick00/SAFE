@@ -1081,6 +1081,31 @@ input:focus-visible,
   outline-offset: 3px;
 }
 
+.demo-badge-bar {
+  position: sticky;
+  top: 0;
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 16px;
+  background: rgba(8, 12, 8, 0.92);
+  border-bottom: 1px solid rgba(216, 255, 69, 0.25);
+}
+.demo-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #d8ff45;
+  color: #10140c;
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
 .app-shell {
   min-height: 100dvh;
   isolation: isolate;

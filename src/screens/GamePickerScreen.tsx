@@ -24,6 +24,7 @@ import { calculateModuleStrength } from '../game/economy';
 import { buildCustomModule } from '../game/loadout';
 import { filterDisplayableListings } from '../game/listingSafety';
 import { api, type CustomGame } from '../services/api';
+import { isDemoMode } from '../services/demoMode';
 import { supabase } from '../services/supabaseClient';
 import { useSession } from '../services/useSession';
 import { usePlayerStore } from '../store/playerStore';
@@ -156,7 +157,7 @@ export const GamePickerScreen = () => {
     setSaving(true);
     try {
       const { data } = await supabase.auth.getSession();
-      if (data.session) await api.updateLoadout(data.session.user.id, usePlayerStore.getState().securityLoadout);
+      if (data.session || isDemoMode()) await api.updateLoadout(data.session?.user.id ?? 'demo-player', usePlayerStore.getState().securityLoadout);
     } catch {
       // Local configuration remains valid for offline practice.
     } finally {
