@@ -1,6 +1,5 @@
 import { useId } from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
-import { AlertTriangle, ShieldCheck, Wrench } from 'lucide-react';
 import type { SecurityModule } from '../types';
 import { GameIcon } from './game';
 import { BAND_COLORS, VaultMaterialDefs, type DifficultyBand } from './vaultMaterial';
@@ -321,10 +320,6 @@ export const SafeGraphic = ({
           )}
 
         </svg>
-
-        {state === 'exposed' && <AlertTriangle className="tactical-vault__state-mark" aria-hidden="true" />}
-        {state === 'secure' && <ShieldCheck className="tactical-vault__state-mark" aria-hidden="true" />}
-        {state === 'recovering' && <Wrench className="tactical-vault__state-mark" aria-hidden="true" />}
 
         {locks.slice(0, 3).map((lock, index) => (
           <button

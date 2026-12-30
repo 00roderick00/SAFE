@@ -20,7 +20,7 @@ import { haptics } from '../utils/haptics';
 import { getFirstSession, patchFirstSession } from '../services/firstSession';
 import { deriveLockSolution } from '../game/lockSolutions';
 
-type Phase = 'briefing' | 'playing' | 'feedback' | 'settling' | 'outcome';
+type Phase = 'playing' | 'feedback' | 'settling' | 'outcome';
 
 interface SettlementView {
   success: boolean;
@@ -35,12 +35,9 @@ interface SettlementView {
   voided?: boolean;
 }
 
-const seenBriefings = new Set<ModuleType>();
-
 export const AttackScreen = () => {
   const navigate = useNavigate();
-  const [phase, setPhase] = useState<Phase>('briefing');
-  const [banner, setBanner] = useState(true);
+  const [phase, setPhase] = useState<Phase>('playing');
   const [now, setNow] = useState(() => Date.now());
   const [soundEnabled, setSoundEnabled] = useState(() => gameAudio.isEnabled());
   const [settlement, setSettlement] = useState<SettlementView | null>(null);
@@ -169,7 +166,7 @@ export const AttackScreen = () => {
         if (success) {
           recordSuccessfulHeist();
           updateRiskRating(15);
-          addNotification({ type: 'attack_success', title: 'Full breach', message: `${netLoot} valuables kept from ${targetName}. Stake returned.` });
+          addNotification({ type: 'attack_success', title: 'Lock cracked', message: `Kept ${netLoot} from ${targetName}.` });
           haptics.success();
           gameAudio.play('breach');
         } else {
@@ -202,7 +199,7 @@ export const AttackScreen = () => {
       }));
       recordSuccessfulHeist();
       updateRiskRating(15);
-      addNotification({ type: 'attack_success', title: 'Full breach', message: `${result.lootGained} valuables kept from ${result.targetName}. Stake returned.` });
+      addNotification({ type: 'attack_success', title: 'Lock cracked', message: `Kept ${result.lootGained} from ${result.targetName}.` });
       haptics.success();
       gameAudio.play('breach');
     } else {
@@ -248,7 +245,7 @@ export const AttackScreen = () => {
       }
       const hasMore = nextModule();
       if (hasMore) {
-        setPhase('briefing');
+        setPhase('playing');
         gameAudio.play('ready');
       } else {
         void settleAttack();
@@ -261,7 +258,7 @@ export const AttackScreen = () => {
   // Without this the HUD hit 0s while the minigame stayed playable forever.
   useEffect(() => {
     if (remainingTime > 0 || !attackStartedAt) return;
-    if (phase !== 'playing' && phase !== 'briefing') return;
+    if (phase !== 'playing') return;
     if (!currentModule) return;
     handleModuleComplete({
       moduleId: currentModule.id,
@@ -314,22 +311,6 @@ export const AttackScreen = () => {
   const brief = getMiniGameBrief(moduleType);
   const lastResult = moduleResults[moduleResults.length - 1];
 
-  const startLock = () => {
-    seenBriefings.add(moduleType);
-    gameAudio.play('tick');
-    setBanner(false);
-    setPhase('playing');
-  };
-
-  useEffect(() => {
-    if (phase !== 'briefing' || !currentModule) return;
-    setBanner(true);
-    const id = window.setTimeout(() => startLock(), 1000);
-    return () => window.clearTimeout(id);
-    // startLock is stable enough for this one-second handoff.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [phase, currentModuleIndex]);
-
   if ((!currentTarget && !serverAttack) || !currentModule) return null;
   const toggleSound = () => {
     const next = !soundEnabled;
@@ -351,33 +332,29 @@ export const AttackScreen = () => {
   return (
     <div className="breach-screen">
       <header className="breach-topbar">
-        <button className="icon-button" onClick={handleCancel} aria-label="Abandon attack and lose the committed stake"><ArrowLeft size={20} /></button>
-        <div><span className="eyebrow">Raid</span><strong>{targetName}</strong></div>
+        <button className="icon-button" onClick={handleCancel} aria-label={phase === 'outcome' ? 'Leave raid' : 'Abandon attack and lose the committed stake'}><ArrowLeft size={20} /></button>
+        <div><p className="ds-caption">Raid</p><strong>{targetName}</strong></div>
         <button className="icon-button" onClick={toggleSound} aria-label={soundEnabled ? 'Mute game sound' : 'Enable game sound'} aria-pressed={soundEnabled}>{soundEnabled ? <Volume2 size={20} /> : <VolumeX size={20} />}</button>
       </header>
 
-      <BreachHud
-        target={targetName}
-        stake={stakePaid}
-        netLoot={payout.netPayout}
-        current={progress.current}
-        total={progress.total}
-        timeLeft={remainingTime}
-        progress={overallProgress}
-        locks={railLocks}
-      />
+      {phase !== 'outcome' && (
+        <BreachHud
+          target={targetName}
+          stake={stakePaid}
+          netLoot={payout.netPayout}
+          current={progress.current}
+          total={progress.total}
+          timeLeft={remainingTime}
+          progress={overallProgress}
+          locks={railLocks}
+        />
+      )}
 
       <main className="breach-stage">
         <AnimatePresence mode="wait">
-          {phase === 'briefing' && banner && (
-            <motion.section key={`brief-${currentModuleIndex}`} className="lock-brief" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
-              <h1>Lock {progress.current}/{progress.total} · {brief.name}</h1>
-            </motion.section>
-          )}
-
           {phase === 'playing' && (
             <motion.section key={`game-${seed}`} className="minigame-bay" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} aria-label={`${brief.name} playfield`}>
-              <div className="minigame-bay__label"><span>{brief.name}</span><span>Goal: {brief.passRequirement}</span></div>
+              <div className="minigame-bay__label"><span>{brief.name}</span><span className="sr-only">Goal: {brief.passRequirement}</span></div>
               <div className="minigame-bay__playfield">
                 <MiniGameHost
                   key={seed}
@@ -385,6 +362,9 @@ export const AttackScreen = () => {
                   moduleId={currentModule.id}
                   difficulty={currentModule.difficulty}
                   seed={seed}
+                  challenge={currentModule.challenge}
+                  attackId={serverAttack?.attackId}
+                  moduleIndex={currentModuleIndex}
                   config={currentModule.customConfig?.config}
                   mode={currentModule.customConfig?.mode}
                   onComplete={handleModuleComplete}
@@ -399,8 +379,8 @@ export const AttackScreen = () => {
             <motion.section key="feedback" className={`lock-feedback lock-feedback--${lastResult.passed ? 'cracked' : 'failed'}`} initial={{ opacity: 0, scale: .88 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0 }}>
               <div className="feedback-bolt" aria-hidden="true"><i /><i /><span /></div>
               <GameIcon type={moduleType} size={38} />
-              <p className="eyebrow">LOCK {progress.current}</p>
-              <h2>{lastResult.passed ? 'Bolt retracted' : 'Bolt slammed shut'}</h2>
+              <p className="ds-caption">Lock {progress.current}</p>
+              <h2>{lastResult.passed ? 'Lock cracked' : 'Lock held'}</h2>
               <p>{lastResult.passed ? `${brief.name} cracked · ${Math.round(lastResult.score * 100)}%` : `Breach stopped · ${Math.round(lastResult.score * 100)}% · stake will be lost`}</p>
             </motion.section>
           )}
@@ -408,15 +388,14 @@ export const AttackScreen = () => {
           {phase === 'settling' && (
             <motion.section key="settling" className="settling-panel" initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
               <ScanSettlement />
-              <p className="eyebrow">CHECKING YOUR RUN</p><h2>Locking in the result</h2><p>Confirming your locks before any tokens move.</p>
+              <p className="ds-caption">Checking your run</p><h2>Locking in the result</h2><p>Confirming the locks before anything moves.</p>
             </motion.section>
           )}
 
           {phase === 'outcome' && settlement && (
             <motion.section key="outcome" className="outcome-panel" initial={{ opacity: 0, scale: .96 }} animate={{ opacity: 1, scale: 1 }}>
-              {settlement.success && <div className="loot-burst" aria-hidden="true"><img src="/art/loot-icon.webp" alt="" width={48} height={48} /></div>}
               <VaultOutcome success={settlement.success} target={targetName} stake={settlement.stake} grossLoot={settlement.grossLoot} platformFee={settlement.platformFee} netLoot={settlement.netLoot} abandoned={settlement.abandoned} voided={settlement.voided} />
-              <button className={settlement.success ? 'btn-neon outcome-continue' : 'btn-danger outcome-continue'} onClick={leaveOutcome}>{settlement.success && !getFirstSession().starterDone ? 'Put it in your vault' : settlement.success ? 'Find another target' : settlement.abandoned ? 'Leave heist' : 'Find another target'}</button>
+              <button className="btn-neon outcome-continue" onClick={leaveOutcome}>{settlement.success && !getFirstSession().starterDone ? 'Put it in your vault' : settlement.success ? 'Find another target' : settlement.abandoned ? 'Leave heist' : 'Find another target'}</button>
             </motion.section>
           )}
         </AnimatePresence>

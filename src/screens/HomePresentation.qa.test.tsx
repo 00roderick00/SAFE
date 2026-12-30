@@ -39,6 +39,7 @@ describe('home vault state and action QA', () => {
     // vault settings" while actually navigating to /security).
     expect(screen.getByRole('button', { name: 'Account and settings' })).toBeInTheDocument();
     expect(screen.getByText('No performance history yet')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Home' })).toBeInTheDocument();
     expect(screen.queryByText(/0\/0 passed/i)).not.toBeInTheDocument();
     // Security is locked until the first heist, so the vault CTA must
     // not dump a new player onto the locked Security screen.
@@ -57,6 +58,7 @@ describe('home vault state and action QA', () => {
     for (let index = 0; index < 3; index++) usePlayerStore.getState().setModuleDifficulty(index, 1);
     renderHome();
     expect(screen.getByRole('button', { name: /Raid next vault/i })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'More vault actions' }));
     fireEvent.click(screen.getByRole('button', { name: /Test my vault/i }));
     expect(screen.getByText('SECURITY ROUTE')).toBeInTheDocument();
   });

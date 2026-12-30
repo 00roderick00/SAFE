@@ -107,12 +107,13 @@ describe('Security screen actions', () => {
 
   it('labels every lock action and supports reordering and full-sequence testing', async () => {
     renderSecurity();
-    expect(screen.getByRole('region', { name: 'Defensive mix analysis' })).toBeInTheDocument();
     expect(screen.getByRole('region', { name: 'Equipped lock sequence' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Test Keypad' })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Replace Keypad' })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'More actions for Keypad' }));
+    expect(screen.getByRole('menuitem', { name: 'Replace Keypad' })).toBeInTheDocument();
 
-    fireEvent.click(screen.getByRole('button', { name: 'Move Pattern Lock earlier' }));
+    fireEvent.click(screen.getByRole('button', { name: 'More actions for Pattern Lock' }));
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Move Pattern Lock earlier' }));
     expect(usePlayerStore.getState().securityLoadout.modules[0].type).toBe('pattern');
     await waitFor(() => expect(updateLoadout).toHaveBeenCalledTimes(1));
 

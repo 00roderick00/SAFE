@@ -1,6 +1,4 @@
 import { useEffect, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { ArrowLeft } from 'lucide-react';
 import { ECONOMY } from '../game/constants';
 import { levelFromXp, lockSlotsForTier, upgradeCheck } from '../game/progressionRules';
 import { api } from '../services/api';
@@ -8,9 +6,9 @@ import { isDemoMode } from '../services/demoMode';
 import { demoApi } from '../services/demoBackend';
 import { useSession } from '../services/useSession';
 import { usePlayerStore } from '../store/playerStore';
+import { ScreenHeader } from '../components/ui/Screen';
 
 export const UpgradeScreen = () => {
-  const navigate = useNavigate();
   const session = useSession();
   const valuables = usePlayerStore((s) => s.valuables);
   const [tier, setTier] = useState(1);
@@ -43,27 +41,45 @@ export const UpgradeScreen = () => {
   };
 
   return (
-    <div className="log-screen">
-      <header className="tactical-header">
-        <button className="icon-button" onClick={() => navigate('/')} aria-label="Back to vault"><ArrowLeft size={21} /></button>
-        <div><p className="eyebrow">VAULT TIER</p><h1>Upgrade</h1></div>
-      </header>
-      <main className="px-4 py-6">
-        <div className="card-clean p-4 space-y-3">
-          <p>Tier {tier} · Level {level} · {lockSlotsForTier(tier)} lock slots · floor {Math.round(ECONOMY.progression.floorRateByTier[tier as 1 | 2 | 3 | 4] * 100)}%</p>
-          <p>{valuables.toLocaleString()} valuables. Upgrades cost valuables only. There is no wait timer.</p>
-          {next && (
-            <button className="btn-neon w-full" onClick={() => void upgrade()} disabled={!check?.ok} style={{ opacity: check?.ok ? 1 : 0.45 }}>
-              Upgrade to tier {next} for {ECONOMY.progression.upgradeCostValuables[next]} valuables
-            </button>
-          )}
-          {check && !check.ok && next && (
-            <p>Level {level} of {ECONOMY.progression.upgradeMinLevel[next]} needed. {valuables.toLocaleString()} of {ECONOMY.progression.upgradeCostValuables[next]} valuables ready.</p>
-          )}
-          {message && <p>{message}</p>}
-          <p>Season rewards are cosmetic seals only. Ranked points come from raid wins and held defences.</p>
+    <div className="log-screen ds-screen">
+      <ScreenHeader title="Upgrade" backTo="/" backLabel="Back to vault" />
+      <div className="ds-hero">
+        <img src="/art/vault-hero.webp" alt="" width={160} height={160} />
+        <h2>Tier {tier}</h2>
+        <p className="ds-caption">Level {level} · {lockSlotsForTier(tier)} locks · {valuables.toLocaleString()} valuables</p>
+      </div>
+      <div className="ds-stack upgrade-stack">
+        {next && (
+          <>
+            <div className="ds-card card-clean upgrade-need">
+              <strong>{check?.ok ? `Ready for tier ${next}` : `Next: tier ${next}`}</strong>
+              <span>{lockSlotsForTier(next)} lock slots · floor rises with the new tier.</span>
+              <ul className="upgrade-checklist">
+                <li className={level >= ECONOMY.progression.upgradeMinLevel[next] ? 'is-met' : ''}>
+                  <span>Level {ECONOMY.progression.upgradeMinLevel[next]}</span>
+                  <b>{level >= ECONOMY.progression.upgradeMinLevel[next] ? 'Ready' : `Now ${level}`}</b>
+                </li>
+                <li className={valuables >= ECONOMY.progression.upgradeCostValuables[next] ? 'is-met' : ''}>
+                  <span>{ECONOMY.progression.upgradeCostValuables[next]} valuables</span>
+                  <b>{valuables >= ECONOMY.progression.upgradeCostValuables[next] ? 'Ready' : `${valuables.toLocaleString()} held`}</b>
+                </li>
+              </ul>
+            </div>
+            <div className="ds-card card-clean upgrade-need">
+              <strong>What tier {next} adds</strong>
+              <span>One more lock slot, a higher protected floor, and a stronger vault. Win raids to raise your level, then spend valuables here.</span>
+            </div>
+          </>
+        )}
+        {message && <p className="ds-caption">{message}</p>}
+      </div>
+      {next && (
+        <div className="action-bar">
+          <button className="btn-neon" onClick={() => void upgrade()} disabled={!check?.ok}>
+            {check?.ok ? `Upgrade to tier ${next}` : 'Upgrade locked'}
+          </button>
         </div>
-      </main>
+      )}
     </div>
   );
 };

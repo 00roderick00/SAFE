@@ -20,14 +20,20 @@ export const FitLockScreen = () => {
 
   const fit = async () => {
     const config = MODULE_CONFIG[picked];
-    usePlayerStore.getState().updateSecurityModule(0, {
-      id: `fit-${picked}`,
-      type: picked,
-      difficulty: 0.25,
-      weight: config.baseWeight,
-      name: config.name,
-      description: config.description,
-    });
+    const store = usePlayerStore.getState();
+    const existing = store.securityLoadout.modules.findIndex((module) => module.type === picked);
+    if (existing > 0) {
+      store.reorderSecurityModules(existing, 0);
+    } else if (existing !== 0) {
+      store.updateSecurityModule(0, {
+        id: `fit-${picked}`,
+        type: picked,
+        difficulty: 0.25,
+        weight: config.baseWeight,
+        name: config.name,
+        description: config.description,
+      });
+    }
     patchFirstSession({ lockFitted: true });
     track('onboarding_step', { step: 'lock_fitted' });
     if (isDemoMode()) await api.updateLoadout('demo-player', usePlayerStore.getState().securityLoadout);
@@ -36,11 +42,12 @@ export const FitLockScreen = () => {
 
   return (
     <div className="starter-vault">
-      <h1>Your valuable is in the vault.</h1>
-      <p>Pick one lock to put on the door.</p>
+      <img src="/art/vault-hero.webp" alt="" width={160} height={160} />
+      <h1>Fit a lock</h1>
+      <p className="ds-caption">Pick a lock to guard your new haul.</p>
       <div className="fit-lock-choices">
         {CHOICES.map((choice) => (
-          <button key={choice.type} className={picked === choice.type ? 'btn-neon' : 'btn-secondary'} onClick={() => setPicked(choice.type)}>
+          <button key={choice.type} className={`btn-secondary ${picked === choice.type ? 'is-selected' : ''}`} onClick={() => setPicked(choice.type)}>
             {choice.label}
           </button>
         ))}

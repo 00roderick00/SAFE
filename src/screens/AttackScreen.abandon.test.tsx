@@ -92,7 +92,7 @@ describe('abandoning an attack shows the loss recap', () => {
 
     // The recap is shown (not a silent navigation to /heist).
     expect(screen.getByText('Attack abandoned')).toBeInTheDocument();
-    expect(screen.getByText('STAKE FORFEITED').parentElement).toHaveTextContent(`-${target.attackFee} TK`);
+    expect(screen.getByText('Stake forfeited').parentElement).toHaveTextContent(`-${target.attackFee} TK`);
     expect(screen.queryByText('HEIST ROUTE')).not.toBeInTheDocument();
 
     // And it is logged to History as a loss.
@@ -164,7 +164,7 @@ describe('abandoning a SERVER attack shows the loss recap', () => {
 
     await waitFor(() => expect(completeServerAttack).toHaveBeenCalledTimes(1));
     expect(await screen.findByText('Attack abandoned')).toBeInTheDocument();
-    expect(screen.getByText('STAKE FORFEITED').parentElement).toHaveTextContent('-31 TK');
+    expect(screen.getByText('Stake forfeited').parentElement).toHaveTextContent('-31 TK');
 
     // Crucially: it did NOT auto-navigate to the heist screen.
     expect(screen.queryByText('HEIST ROUTE')).not.toBeInTheDocument();
@@ -191,7 +191,7 @@ describe('abandoning a SERVER attack shows the loss recap', () => {
     fireEvent.click(back);
 
     // We're mid-settlement (server round-trip not yet resolved).
-    expect(await screen.findByText('CHECKING YOUR RUN')).toBeInTheDocument();
+    expect(await screen.findByText('Checking your run')).toBeInTheDocument();
     expect(completeServerAttack).toHaveBeenCalledTimes(1);
 
     // Impatient second back-press during settling must NOT leave.

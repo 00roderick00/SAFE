@@ -4,27 +4,46 @@
 
 import { createClient, SupabaseClient } from 'https://esm.sh/@supabase/supabase-js@2.45.4';
 
-export const CORS_HEADERS = {
-  'Access-Control-Allow-Origin': '*',
-  'Access-Control-Allow-Headers':
-    'authorization, x-client-info, apikey, content-type',
-  'Access-Control-Allow-Methods': 'POST, OPTIONS',
-};
+const ALLOWED_ORIGIN = /^(https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?|https:\/\/([a-z0-9-]+\.)*(apps\.grok\.bot|vercel\.app))$/i;
 
-export function jsonResponse(body: unknown, status = 200): Response {
+export function corsHeaders(req?: Request): Record<string, string> {
+  const origin = req?.headers.get('Origin') ?? '';
+  const allow = origin && ALLOWED_ORIGIN.test(origin) ? origin : 'https://safe-vault.apps.grok.bot';
+  return {
+    'Access-Control-Allow-Origin': allow,
+    'Access-Control-Allow-Headers':
+      'authorization, x-client-info, apikey, content-type',
+    'Access-Control-Allow-Methods': 'POST, OPTIONS',
+    Vary: 'Origin',
+  };
+}
+
+export const CORS_HEADERS = corsHeaders();
+
+export function jsonResponse(body: unknown, status: number | Request = 200, req?: Request): Response {
+  const request = status instanceof Request ? status : req;
+  const code = typeof status === 'number' ? status : 200;
   return new Response(JSON.stringify(body), {
-    status,
-    headers: { ...CORS_HEADERS, 'Content-Type': 'application/json' },
+    status: code,
+    headers: { ...corsHeaders(request), 'Content-Type': 'application/json' },
   });
 }
 
-export function errorResponse(code: string, status = 400, extra?: Record<string, unknown>): Response {
-  return jsonResponse({ error: code, ...extra }, status);
+export function errorResponse(
+  code: string,
+  status: number | Request = 400,
+  extra?: Record<string, unknown> | Request,
+  req?: Request,
+): Response {
+  const request = req ?? (status instanceof Request ? status : extra instanceof Request ? extra : undefined);
+  const httpStatus = typeof status === 'number' ? status : 400;
+  const details = extra && !(extra instanceof Request) ? extra : undefined;
+  return jsonResponse({ error: code, ...details }, httpStatus, request);
 }
 
 export function handleCors(req: Request): Response | null {
   if (req.method === 'OPTIONS') {
-    return new Response('ok', { headers: CORS_HEADERS });
+    return new Response('ok', { headers: corsHeaders(req) });
   }
   return null;
 }

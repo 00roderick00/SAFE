@@ -46,10 +46,10 @@ interface TargetCard {
 serve(async (req) => {
   const cors = handleCors(req);
   if (cors) return cors;
-  if (req.method !== 'POST') return errorResponse('method_not_allowed', 405);
+  if (req.method !== 'POST') return errorResponse('method_not_allowed', 405, req);
 
   const userId = await getUserId(req);
-  if (!userId) return errorResponse('unauthorized', 401);
+  if (!userId) return errorResponse('unauthorized', 401, req);
 
   let body: { count?: number } = {};
   try {
@@ -69,14 +69,20 @@ serve(async (req) => {
   // cannot raid someone who isn't raiding. Bots are unaffected and keep
   // backfilling below, so the list never goes empty.
   const nowIso = new Date().toISOString();
-  const { data: real, error: realErr } = await supabase
-    .from('public_safe_snapshots')
-    .select('id, owner_id, balance, valuables, safe_tier, security_loadout, handle, last_attacked_at, updated_at, exposed_until, shield_until')
+  const { data: realSafes, error: realErr } = await supabase
+    .from('safes')
+    .select('id, owner_id, balance, valuables, safe_tier, security_loadout, last_attacked_at, updated_at, exposed_until, shield_until')
     .neq('owner_id', userId)
     .gt('exposed_until', nowIso)
     .order('updated_at', { ascending: false })
     .limit(Math.min(90, count * 3));
-  if (realErr) return errorResponse('list_real_failed', 500, { detail: realErr.message });
+  if (realErr) return errorResponse('list_real_failed', 500, { detail: realErr.message }, req);
+  const ownerIds = [...new Set((realSafes ?? []).map((row) => row.owner_id).filter(Boolean))];
+  const { data: handles } = ownerIds.length
+    ? await supabase.from('profiles').select('id, handle').in('id', ownerIds)
+    : { data: [] };
+  const handleByOwner = new Map((handles ?? []).map((row) => [row.id as string, (row.handle as string | null) ?? 'Player']));
+  const real = (realSafes ?? []).map((row) => ({ ...row, handle: handleByOwner.get(row.owner_id as string) ?? 'Player' }));
 
   // INVARIANT: never list a safe that cannot be breached.
   //
@@ -145,5 +151,5 @@ serve(async (req) => {
     });
   }
 
-  return jsonResponse({ targets: [...realCards, ...botCards] });
+  return jsonResponse({ targets: [...realCards, ...botCards] }, req);
 });

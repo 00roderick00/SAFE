@@ -30,6 +30,7 @@ export interface AttackModuleSeed {
   baseEngine?: ModuleType;
   config?: unknown;
   mode?: 'engine_config' | 'dsl_program';
+  challenge?: import('../types').MiniGameChallenge;
 }
 
 export interface AttackStartPayload {
@@ -204,6 +205,24 @@ export const api = {
     });
   },
 
+  async checkLockAnswer(input: { attackId: string; moduleIndex: number; answer: unknown }): Promise<{ passed: boolean; triesLeft?: number; feedback?: string[] }> {
+    if (isDemoMode()) return { passed: false };
+    return callFunction('check_lock_answer', input);
+  },
+
+  async playLock(input: { attackId: string; moduleIndex: number; position?: number; direction?: 'cw' | 'ccw' }): Promise<{
+    gridSize?: number;
+    pattern?: number[];
+    hit?: boolean;
+    done?: boolean;
+    step?: number;
+    total?: number;
+    current?: { direction: 'cw' | 'ccw'; num: number } | null;
+  }> {
+    if (isDemoMode()) return {};
+    return callFunction('play_lock', input);
+  },
+
   async submitResult(input: {
     attackId: string;
     results: {
@@ -368,12 +387,12 @@ export const api = {
     if (isDemoMode()) return demoApi.listLeaderboardSnapshots().slice(0, limit);
     const { data, error } = await supabase
       .from('public_safe_snapshots')
-      .select('owner_id, handle, balance')
+      .select('id, handle, balance')
       .order('balance', { ascending: false })
       .limit(limit);
     if (error) throw error;
     return (data ?? []).map((row) => ({
-      ownerId: row.owner_id as string,
+      ownerId: row.id as string,
       handle: (row.handle as string | null) ?? null,
       balance: (row.balance as number) ?? 0,
     }));
@@ -468,8 +487,7 @@ export const api = {
   async listTargets(userId: string, limit = 15): Promise<SafeSnapshot[]> {
     const { data, error } = await supabase
       .from('public_safe_snapshots')
-      .select('id, owner_id, balance, security_loadout, handle, last_attacked_at')
-      .neq('owner_id', userId)
+      .select('id, balance, security_loadout, handle, last_attacked_at')
       .order('updated_at', { ascending: false })
       .limit(limit);
     if (error) throw error;

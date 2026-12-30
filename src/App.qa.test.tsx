@@ -33,7 +33,7 @@ describe('application authentication boundary QA', () => {
     usePlayerStore.setState({ onboardingCompleted: true });
     sessionState.value = undefined;
     render(<App />);
-    expect(screen.getByRole('status')).toHaveTextContent('Initializing secure channel');
+    expect(screen.getByRole('status')).toHaveTextContent('Loading');
   });
 
   it('limits credential-free visual QA access to the development-only query', async () => {

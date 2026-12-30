@@ -76,19 +76,19 @@ async function resolvedPayload(supabase: any, attack: any, userId: string) {
 serve(async (req) => {
   const cors = handleCors(req);
   if (cors) return cors;
-  if (req.method !== 'POST') return errorResponse('method_not_allowed', 405);
+  if (req.method !== 'POST') return errorResponse('method_not_allowed', 405, req);
 
   const userId = await getUserId(req);
-  if (!userId) return errorResponse('unauthorized', 401);
+  if (!userId) return errorResponse('unauthorized', 401, req);
 
   let body: SubmitBody;
   try {
     body = await req.json();
   } catch {
-    return errorResponse('bad_json');
+    return errorResponse('bad_json', req);
   }
   if (!body?.attackId || !Array.isArray(body.results)) {
-    return errorResponse('bad_body');
+    return errorResponse('bad_body', req);
   }
 
   const supabase = serviceClient();
@@ -98,8 +98,8 @@ serve(async (req) => {
     .select('*')
     .eq('id', body.attackId)
     .maybeSingle();
-  if (attackErr || !attack) return errorResponse('attack_not_found', 404);
-  if (attack.attacker_id !== userId) return errorResponse('not_your_attack', 403);
+  if (attackErr || !attack) return errorResponse('attack_not_found', 404, req);
+  if (attack.attacker_id !== userId) return errorResponse('not_your_attack', 403, req);
 
   // Idempotency: already resolved? Return the current state.
   if (attack.status !== 'pending') {
@@ -121,7 +121,7 @@ serve(async (req) => {
   const verified = verifyAttack(attack.id, loadout, moduleSeeds, body.results);
   if (!verified.ok) {
     const httpStatus = verified.error === 'implausible_result' ? 422 : 400;
-    return errorResponse(verified.error, httpStatus, { at: verified.at, reason: verified.reason });
+    return errorResponse(verified.error, httpStatus, { at: verified.at, reason: verified.reason }, req);
   }
 
   // Strip the internal `method`/`reason` fields — attack_results only
@@ -199,7 +199,7 @@ serve(async (req) => {
         const { data: fresh } = await supabase.from('attacks').select('*').eq('id', attack.id).maybeSingle();
         if (fresh) return await resolvedPayload(supabase, fresh, userId);
       }
-      return errorResponse('settlement_failed', 500, { detail: voidErr.message });
+      return errorResponse('settlement_failed', 500, { detail: voidErr.message }, req);
     }
     return jsonResponse({
       attackId: attack.id,
@@ -349,7 +349,7 @@ serve(async (req) => {
       const { data: fresh } = await supabase.from('attacks').select('*').eq('id', attack.id).maybeSingle();
       if (fresh) return await resolvedPayload(supabase, fresh, userId);
     }
-    return errorResponse('settlement_failed', 500, { detail: settleErr.message });
+    return errorResponse('settlement_failed', 500, { detail: settleErr.message }, req);
   }
 
   return jsonResponse({

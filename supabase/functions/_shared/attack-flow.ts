@@ -21,6 +21,17 @@ export interface AttackModuleSeed {
   baseEngine?: ModuleType;
   /** For custom-game slots: which renderer to use. Absent = built-in. */
   mode?: 'engine_config' | 'dsl_program';
+  /** Display-only puzzle for the attacker. Never includes the seed. */
+  challenge?: {
+    kind: string;
+    length?: number;
+    worn?: string[];
+    pattern?: number[];
+    gridSize?: number;
+    steps?: { num: number; direction: 'cw' | 'ccw' }[];
+    fen?: string;
+    mateIn?: 1 | 2 | 3;
+  };
 }
 
 export interface AttackStartPayload {

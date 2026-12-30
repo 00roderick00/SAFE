@@ -54,6 +54,6 @@ describe('bot tagline is presented as flavor, not status', () => {
     expect(flavor.closest('.state-badge')).toBeNull();
 
     // The actual status (difficulty) is a separate element.
-    expect(screen.getByText('Tricky system')).toBeInTheDocument();
+    expect(screen.getByText('Tricky')).toBeInTheDocument();
   });
 });

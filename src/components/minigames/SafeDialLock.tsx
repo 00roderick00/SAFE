@@ -6,22 +6,33 @@ import { gameAudio } from '../../utils/gameFeedback';
 import { haptics } from '../../utils/haptics';
 import { MiniGameChrome } from './MiniGameChrome';
 import { createDialCode, type DialDirection } from './verticalSliceConfig';
+import { api } from '../../services/api';
 
-export const SafeDialLock = ({ difficulty, seed, onComplete }: MiniGameProps) => {
+export const SafeDialLock = ({ difficulty, seed, challenge, attackId, moduleIndex, onComplete }: MiniGameProps) => {
   const dialNumbers = 40;
-  const numberOfSteps = Math.floor(3 + difficulty);
-  const code = useMemo(() => createDialCode(seed || 'dial-preview', numberOfSteps, dialNumbers), [seed, numberOfSteps]);
+  const numberOfSteps = challenge?.length ?? Math.floor(3 + difficulty);
+  const localCode = useMemo(() => seed ? createDialCode(seed || 'dial-preview', numberOfSteps, dialNumbers) : [], [seed, numberOfSteps]);
+  const [liveStep, setLiveStep] = useState<{ direction: DialDirection; num: number } | null>(null);
+  const solvedRef = useRef<number[]>([]);
+  const code = seed ? localCode : liveStep ? [liveStep] : [];
   const [currentStep, setCurrentStep] = useState(0);
   const currentStepRef = useRef(0);
   const [dialPosition, setDialPosition] = useState(0);
   const [timeLeft, setTimeLeft] = useState(40);
-  const [status, setStatus] = useState('Drag the dial to spin it in the shown direction and stop on the target number.');
+  const [status, setStatus] = useState('Spin to the marked number.');
   const [statusTone, setStatusTone] = useState<'neutral' | 'warning' | 'success' | 'failure'>('neutral');
   const startTimeRef = useRef(0);
   const completedRef = useRef(false);
-  const currentTarget = code[currentStep];
+  const currentTarget = seed ? code[currentStep] : liveStep ?? undefined;
 
   useEffect(() => { startTimeRef.current = Date.now(); }, []);
+
+  useEffect(() => {
+    if (seed || !attackId || moduleIndex == null) return;
+    void api.playLock({ attackId, moduleIndex }).then((result) => {
+      if (result.current) setLiveStep(result.current);
+    });
+  }, [attackId, moduleIndex, seed]);
 
   const finish = useCallback((passed: boolean) => {
     if (completedRef.current) return;
@@ -37,9 +48,9 @@ export const SafeDialLock = ({ difficulty, seed, onComplete }: MiniGameProps) =>
       score,
       passed,
       timeSpent: Date.now() - startTimeRef.current,
-      answer: passed ? code.map((step) => step.num) : [],
+      answer: passed ? (seed ? code.map((step) => step.num) : [...solvedRef.current]) : [],
     }), 260);
-  }, [code, numberOfSteps, onComplete]);
+  }, [code, numberOfSteps, onComplete, seed]);
 
   useEffect(() => {
     const timer = window.setInterval(() => {
@@ -55,12 +66,36 @@ export const SafeDialLock = ({ difficulty, seed, onComplete }: MiniGameProps) =>
   }, [finish]);
 
   const rotate = useCallback((direction: DialDirection) => {
-    if (completedRef.current || !code[currentStepRef.current]) return;
-    const target = code[currentStepRef.current];
+    const target = seed ? code[currentStepRef.current] : liveStep;
+    if (completedRef.current || !target) return;
     setDialPosition((position) => {
       const next = direction === 'cw' ? (position + 1) % dialNumbers : (position - 1 + dialNumbers) % dialNumbers;
       haptics.selection();
       gameAudio.play('tick');
+      if (!seed && attackId && moduleIndex != null) {
+        if (direction === target.direction && next === target.num) {
+          void api.playLock({ attackId, moduleIndex, position: next, direction }).then((result) => {
+            if (!result.hit) return;
+            solvedRef.current = [...solvedRef.current, target.num];
+            const nextStep = result.step ?? currentStepRef.current + 1;
+            currentStepRef.current = nextStep;
+            setCurrentStep(nextStep);
+            if (result.done) window.setTimeout(() => finish(true), 0);
+            else if (result.current) {
+              setLiveStep(result.current);
+              setStatus(`Number ${target.num} accepted. Reverse ${result.current.direction === 'cw' ? 'clockwise' : 'counterclockwise'} to ${result.current.num}.`);
+              setStatusTone('success');
+            }
+          });
+        } else if (direction !== target.direction) {
+          setStatus(`Wrong direction. Turn ${target.direction === 'cw' ? 'clockwise' : 'counterclockwise'} toward ${target.num}.`);
+          setStatusTone('warning');
+        } else {
+          setStatus(`Turning ${direction === 'cw' ? 'clockwise' : 'counterclockwise'} · target ${target.num}.`);
+          setStatusTone('neutral');
+        }
+        return next;
+      }
       if (direction !== target.direction) {
         setStatus(`Wrong direction. Turn ${target.direction === 'cw' ? 'clockwise' : 'counterclockwise'} toward ${target.num}.`);
         setStatusTone('warning');
@@ -82,7 +117,7 @@ export const SafeDialLock = ({ difficulty, seed, onComplete }: MiniGameProps) =>
       }
       return next;
     });
-  }, [code, finish]);
+  }, [attackId, code, finish, liveStep, moduleIndex, seed]);
 
   // Direct manipulation: drag around the dial face to spin it. The pointer
   // angle is measured from the dial centre with atan2 (screen coordinates,
@@ -139,8 +174,8 @@ export const SafeDialLock = ({ difficulty, seed, onComplete }: MiniGameProps) =>
       status={status}
       statusTone={statusTone}
       controls={<>
-        <button className={`game-control dial-control ${currentTarget?.direction === 'ccw' ? 'recommended' : ''}`} onClick={() => rotate('ccw')} aria-label="Turn dial counterclockwise"><RotateCcw /><span>Counterclockwise</span><kbd>←</kbd></button>
-        <button className={`game-control dial-control ${currentTarget?.direction === 'cw' ? 'recommended' : ''}`} onClick={() => rotate('cw')} aria-label="Turn dial clockwise"><RotateCw /><span>Clockwise</span><kbd>→</kbd></button>
+        <button className={`btn-secondary dial-control ${currentTarget?.direction === 'ccw' ? 'recommended' : ''}`} onClick={() => rotate('ccw')} aria-label="Turn dial counterclockwise"><RotateCcw size={18} /><span>Left</span></button>
+        <button className={`btn-neon dial-control ${currentTarget?.direction === 'cw' ? 'recommended' : ''}`} onClick={() => rotate('cw')} aria-label="Turn dial clockwise"><RotateCw size={18} /><span>Right</span></button>
       </>}
     >
       <div className="safe-dial-game">
@@ -159,10 +194,10 @@ export const SafeDialLock = ({ difficulty, seed, onComplete }: MiniGameProps) =>
             const angle = number / dialNumbers * 360;
             return <i key={number} className={number % 5 === 0 ? 'major' : ''} style={{ transform: `rotate(${angle}deg)` }}>{number % 5 === 0 && <b style={{ transform: `rotate(${-angle + dialPosition / dialNumbers * 360}deg)` }}>{number}</b>}</i>;
           })}
-          <span><small>POSITION</small><strong>{dialPosition}</strong></span>
+          <span><small>Position</small><strong>{dialPosition}</strong></span>
         </div>
       </div>
-      <ol className="dial-code-rail" aria-label="Combination sequence">{code.map((step, index) => <li key={`${step.num}-${index}`} className={index < currentStep ? 'accepted' : index === currentStep ? 'active' : ''}><span>{index < currentStep ? 'ACCEPTED' : index === currentStep ? 'ACTIVE' : 'PENDING'}</span><b>{step.direction === 'cw' ? 'CW' : 'CCW'} {step.num}</b></li>)}</ol>
+      <ol className="dial-code-rail" aria-label="Combination sequence">{(seed ? code : Array.from({ length: numberOfSteps }, (_, index) => index === currentStep ? liveStep : null)).map((step, index) => <li key={`${step?.num ?? 'step'}-${index}`} className={index < currentStep ? 'accepted' : index === currentStep ? 'active' : ''}><span>{index < currentStep ? 'Done' : index === currentStep ? 'Now' : 'Next'}</span><b>{step ? `${step.direction === 'cw' ? 'Right' : 'Left'} ${step.num}` : '—'}</b></li>)}</ol>
     </MiniGameChrome>
   );
 };

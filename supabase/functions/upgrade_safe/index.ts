@@ -9,9 +9,9 @@ import { lockSlotsForTier } from '../_shared/economy.ts';
 serve(async (req) => {
   const cors = handleCors(req);
   if (cors) return cors;
-  if (req.method !== 'POST') return errorResponse('method_not_allowed', 405);
+  if (req.method !== 'POST') return errorResponse('method_not_allowed', 405, req);
   const userId = await getUserId(req);
-  if (!userId) return errorResponse('unauthorized', 401);
+  if (!userId) return errorResponse('unauthorized', 401, req);
 
   const supabase = serviceClient();
   const { data: safe } = await supabase
@@ -19,25 +19,30 @@ serve(async (req) => {
     .select('id, valuables, safe_tier, xp')
     .eq('owner_id', userId)
     .maybeSingle();
-  if (!safe) return errorResponse('safe_missing', 404);
+  if (!safe) return errorResponse('safe_missing', 404, req);
 
   const check = upgradeCheck({
     tier: safe.safe_tier ?? 1,
     level: levelFromXp(safe.xp ?? 0),
     valuables: safe.valuables ?? 0,
   });
-  if (!check.ok) return errorResponse(check.reason, 409);
+  if (!check.ok) return errorResponse(check.reason, 409, req);
 
-  const { error } = await supabase
+  const currentValuables = safe.valuables ?? 0;
+  const { data: updated, error } = await supabase
     .from('safes')
-    .update({ valuables: (safe.valuables ?? 0) - check.cost, safe_tier: check.nextTier })
+    .update({ valuables: currentValuables - check.cost, safe_tier: check.nextTier })
     .eq('id', safe.id)
-    .eq('safe_tier', safe.safe_tier ?? 1);
-  if (error) return errorResponse('upgrade_failed', 500);
+    .eq('safe_tier', safe.safe_tier ?? 1)
+    .eq('valuables', currentValuables)
+    .select('id')
+    .maybeSingle();
+  if (error) return errorResponse('upgrade_failed', 500, req);
+  if (!updated) return errorResponse('upgrade_conflict', 409, req);
 
   return jsonResponse({
     tier: check.nextTier,
     valuables: (safe.valuables ?? 0) - check.cost,
     lockSlots: lockSlotsForTier(check.nextTier),
-  });
+  }, req);
 });

@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import { MiniGameResult } from '../../types';
 import { deriveLockSolution } from '../../game/lockSolutions';
+import { api } from '../../services/api';
 
 interface CombinationLockProps {
   difficulty: number;
@@ -8,11 +9,9 @@ interface CombinationLockProps {
   onComplete: (result: MiniGameResult) => void;
 }
 
-export const CombinationLock = ({ difficulty, seed, onComplete }: CombinationLockProps) => {
-  // The secret combo is derived from the issued seed so the server can
-  // verify the entered code against the same seed-derived secret.
-  const code = useMemo(() => deriveLockSolution('combination', seed ?? '', difficulty), [seed, difficulty]);
-  const codeLength = code.length;
+export const CombinationLock = ({ difficulty, seed, challenge, attackId, moduleIndex, onComplete }: CombinationLockProps & { challenge?: { length?: number }; attackId?: string; moduleIndex?: number }) => {
+  const code = useMemo(() => seed ? deriveLockSolution('combination', seed, difficulty) : [], [seed, difficulty]);
+  const codeLength = challenge?.length ?? code.length;
   const [currentDial, setCurrentDial] = useState(0);
   const [dialValue, setDialValue] = useState(0);
   const [enteredCode, setEnteredCode] = useState<number[]>([]);
@@ -78,6 +77,25 @@ export const CombinationLock = ({ difficulty, seed, onComplete }: CombinationLoc
     setEnteredCode(newEntered);
 
     if (newEntered.length === codeLength) {
+      if (!seed && attackId != null && moduleIndex != null) {
+        void api.checkLockAnswer({ attackId, moduleIndex, answer: newEntered }).then((result) => {
+          if (result.passed) {
+            handleGameEnd(true, newEntered);
+            return;
+          }
+          setLastAttempt({
+            guess: newEntered,
+            feedback: (result.feedback ?? []) as ('higher' | 'lower' | 'correct')[],
+          });
+          setAttempts((a) => {
+            const newAttempts = a + 1;
+            if (newAttempts >= maxAttempts) handleGameEnd(false, newEntered);
+            return newAttempts;
+          });
+          setEnteredCode([]);
+        });
+        return;
+      }
       // Check code
       const isCorrect = newEntered.every((n, i) => n === code[i]);
 

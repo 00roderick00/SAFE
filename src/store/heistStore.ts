@@ -56,6 +56,9 @@ interface HeistStore {
     name: string;
     description: string;
     seed?: string;
+    challenge?: import('../types').MiniGameChallenge;
+    attackId?: string;
+    moduleIndex?: number;
     customConfig?: { baseEngine: string; config: unknown; mode?: 'engine_config' | 'dsl_program' };
   } | null;
   getProgress: () => { current: number; total: number };
@@ -203,6 +206,9 @@ export const useHeistStore = create<HeistStore>((set, get) => ({
         name: m.moduleType,
         description: '',
         seed: m.seed,
+        challenge: m.challenge,
+        attackId: state.serverAttack.attackId,
+        moduleIndex: m.index,
         customConfig: isCustom
           ? { baseEngine: m.baseEngine!, config: m.config, mode: m.mode }
           : undefined,

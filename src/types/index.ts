@@ -209,10 +209,24 @@ export type MiniGameConfig = PatternLockConfig | KeypadConfig | TimingLockConfig
  *   defaults for anything missing. AI output is DATA — the engine
  *   never executes any of it as code.
  */
+export interface MiniGameChallenge {
+  kind: string;
+  length?: number;
+  worn?: string[];
+  pattern?: number[];
+  gridSize?: number;
+  steps?: { num: number; direction: 'cw' | 'ccw' }[];
+  fen?: string;
+  mateIn?: 1 | 2 | 3;
+}
+
 export interface MiniGameProps {
   difficulty: number;
   seed: string;
   config?: unknown;
+  challenge?: MiniGameChallenge;
+  attackId?: string;
+  moduleIndex?: number;
   onComplete: (result: MiniGameResult) => void;
 }
 

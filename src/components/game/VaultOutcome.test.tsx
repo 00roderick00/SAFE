@@ -25,6 +25,6 @@ describe('VaultOutcome vault-event choreography', () => {
   it('explains a forfeited stake when the run was abandoned', () => {
     render(<VaultOutcome success={false} abandoned {...props} />);
     expect(screen.getByText('Attack abandoned')).toBeInTheDocument();
-    expect(screen.getByText('STAKE FORFEITED')).toBeInTheDocument();
+    expect(screen.getByText('Stake forfeited')).toBeInTheDocument();
   });
 });

@@ -199,8 +199,16 @@ function lostLast24h(state: DemoState, ownerId: string): number {
     .reduce((sum, row) => sum + row.amount, 0);
 }
 
-function cardFor(vault: DemoVault, attackerTokens: number, firstRaidWon = true): TargetCard {
-  const loadout = !firstRaidWon && vault.id === 'bot-soft' ? loadoutOf(['pattern'], ECONOMY.firstSession.starterDifficulty) : vault.loadout;
+function playerRaidCount(state: DemoState): number {
+  return state.attacks.filter((attack) => attack.attackerId === DEMO_PLAYER_ID).length;
+}
+
+function starterTinBox(state: DemoState, vaultId: string): boolean {
+  return vaultId === 'bot-soft' && playerRaidCount(state) < ECONOMY.firstSession.botRaidsBeforeExposure;
+}
+
+function cardFor(vault: DemoVault, attackerTokens: number, firstRaidWon = true, starterSoft = !firstRaidWon): TargetCard {
+  const loadout = starterSoft && vault.id === 'bot-soft' ? loadoutOf(['pattern'], ECONOMY.firstSession.starterDifficulty) : vault.loadout;
   const score = calculateSecurityScore(loadout);
   const cooldown = raidCooldownRemainingMs(vault.lastAttackedAt);
   const card: TargetCard = {
@@ -418,7 +426,7 @@ export const demoApi = {
     const cooldown = raidCooldownRemainingMs(target.lastAttackedAt);
     if (cooldown > 0) throw new Error('start_attack: target_on_cooldown');
 
-    const raidLoadout = !state.firstRaidWon && target.id === 'bot-soft'
+    const raidLoadout = starterTinBox(state, target.id)
       ? loadoutOf(['pattern'], ECONOMY.firstSession.starterDifficulty)
       : target.loadout;
     const score = calculateSecurityScore(raidLoadout);
@@ -559,7 +567,7 @@ export const demoApi = {
     return state.vaults
       .filter((v) => v.ownerId !== DEMO_PLAYER_ID && tiersCanMeet(player.safeTier, v.safeTier))
       .slice(0, count)
-      .map((v) => cardFor(v, player.tokens, state.firstRaidWon))
+      .map((v) => cardFor(v, player.tokens, state.firstRaidWon, starterTinBox(state, v.id)))
       .concat(listFriends().map((friend) => ({
         id: `friend-${friend.code}`,
         handle: friend.handle,

@@ -34,7 +34,8 @@ export const BreachHud = ({
         <span key={lock.id} className={`breach-dot breach-dot--${lock.status}`} aria-label={`Lock ${index + 1}, ${lock.name}, ${lock.status}`} />
       ))}
     </div>
-    <p className="breach-hud__line">{target} · {Math.max(0, timeLeft)}s · risk {Math.round(stake)} · win {Math.round(netLoot)}</p>
+    <p className="breach-hud__line">{Math.max(0, timeLeft)}s · risk {Math.round(stake)} · win {Math.round(netLoot)}</p>
+    <span className="sr-only">{target}</span>
     <span className="sr-only">{Math.min(current, total)} / {total}</span>
   </aside>
 );

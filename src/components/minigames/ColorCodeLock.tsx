@@ -1,6 +1,8 @@
 import { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import { MiniGameResult } from '../../types';
 import { deriveLockSolution } from '../../game/lockSolutions';
+import { api } from '../../services/api';
+import { MiniGameChrome } from './MiniGameChrome';
 
 interface ColorCodeLockProps {
   difficulty: number;
@@ -17,11 +19,11 @@ const COLORS = [
   { name: 'Purple', hex: '#a855f7', shape: '★' },
 ];
 
-export const ColorCodeLock = ({ difficulty, seed, onComplete }: ColorCodeLockProps) => {
-  // The secret code is derived from the issued seed so the server can
-  // verify the winning guess against the same seed-derived code.
-  const code = useMemo(() => deriveLockSolution('colorcode', seed ?? '', difficulty), [seed, difficulty]);
-  const codeLength = code.length;
+export const ColorCodeLock = ({ difficulty, seed, challenge, attackId, moduleIndex, onComplete }: ColorCodeLockProps & { challenge?: { length?: number }; attackId?: string; moduleIndex?: number }) => {
+  // Demo and practice still derive the secret locally. A live raid only
+  // receives the code length and asks the server to score each guess.
+  const code = useMemo(() => seed ? deriveLockSolution('colorcode', seed, difficulty) : [], [seed, difficulty]);
+  const codeLength = challenge?.length ?? code.length;
   const [guess, setGuess] = useState<number[]>([]);
   const [, setFeedback] = useState<Array<'correct' | 'wrong-position' | 'wrong'>>([]);
   const [attempts, setAttempts] = useState<Array<{ guess: number[]; feedback: Array<'correct' | 'wrong-position' | 'wrong'> }>>([]);
@@ -77,6 +79,22 @@ export const ColorCodeLock = ({ difficulty, seed, onComplete }: ColorCodeLockPro
 
   const submitGuess = () => {
     if (gameOver || guess.length !== codeLength) return;
+    if (!seed && attackId != null && moduleIndex != null) {
+      void api.checkLockAnswer({ attackId, moduleIndex, answer: guess }).then((result) => {
+        const newFeedback = (result.feedback ?? []) as Array<'correct' | 'wrong-position' | 'wrong'>;
+        setFeedback(newFeedback);
+        if (result.passed) {
+          handleGameEnd(true, [...guess]);
+          return;
+        }
+        const newAttempts = [...attempts, { guess: [...guess], feedback: newFeedback }];
+        setAttempts(newAttempts);
+        if (newAttempts.length >= maxAttempts) handleGameEnd(false, [...guess]);
+        setGuess([]);
+        setFeedback([]);
+      });
+      return;
+    }
 
     // Calculate feedback
     const newFeedback: Array<'correct' | 'wrong-position' | 'wrong'> = [];
@@ -132,111 +150,68 @@ export const ColorCodeLock = ({ difficulty, seed, onComplete }: ColorCodeLockPro
     setFeedback([]);
   };
 
+  const status = gameOver
+    ? (won ? 'Code accepted. Color bolt released.' : 'Code held. Color bolt stayed locked.')
+    : 'Green: right slot. Yellow: right color, wrong slot.';
+
   return (
-    <div className="flex flex-col items-center">
-      <div className="flex justify-between w-full mb-2 text-sm">
-        <span>Attempt: {attempts.length + 1}/{maxAttempts}</span>
-        <span className={timeLeft <= 15 ? 'text-danger' : ''}>{timeLeft}s</span>
-      </div>
-
-      <p className="text-xs text-text-dim mb-3">
-        Guess the color code! Green = correct, Yellow = wrong position
-      </p>
-
-      {/* Previous attempts */}
-      <div className="space-y-1 mb-3 max-h-32 overflow-y-auto w-full">
-        {attempts.map((attempt, idx) => (
-          <div key={idx} className="flex items-center justify-center gap-2">
-            <div className="flex gap-1">
-              {attempt.guess.map((colorIdx, i) => (
-                <div
-                  key={i}
-                  className="w-6 h-6 rounded-full"
-                  style={{ backgroundColor: COLORS[colorIdx].hex }}
-                />
-              ))}
-            </div>
-            <div className="flex gap-1 ml-2">
-              {attempt.feedback.map((fb, i) => (
-                <div
-                  key={i}
-                  className={`w-3 h-3 rounded-full ${
-                    fb === 'correct' ? 'bg-green-500' :
-                    fb === 'wrong-position' ? 'bg-yellow-500' : 'bg-gray-500'
-                  }`}
-                />
-              ))}
-            </div>
-          </div>
-        ))}
-      </div>
-
-      {/* Current guess */}
-      <div className="flex gap-2 mb-4">
-        {Array.from({ length: codeLength }).map((_, i) => (
-          <div
-            key={i}
-            className={`w-12 h-12 rounded-full border-2 ${
-              guess[i] !== undefined
-                ? 'border-primary'
-                : 'border-border bg-surface-light'
-            }`}
-            style={{
-              backgroundColor: guess[i] !== undefined ? COLORS[guess[i]].hex : undefined,
-            }}
-          >{guess[i] !== undefined ? COLORS[guess[i]].shape : ''}</div>
-        ))}
-      </div>
-
-      {/* Color palette */}
-      <div className="flex gap-2 mb-4">
-        {COLORS.map((color, idx) => (
-          <button
-            key={idx}
-            onClick={() => addColor(idx)}
-            disabled={gameOver}
-            className="w-10 h-10 rounded-full border-2 border-border hover:scale-110 active:scale-95 transition-transform"
-            style={{ backgroundColor: color.hex }}
-            aria-label={`${color.name} ${color.shape}`}
-          >{color.shape}</button>
-        ))}
-      </div>
-
-      {/* Controls */}
-      <div className="flex gap-3">
-        <button
-          onClick={removeLastColor}
-          disabled={guess.length === 0 || gameOver}
-          className="px-4 py-2 bg-surface border border-border rounded-lg hover:bg-surface-light disabled:opacity-50"
-        >
-          Undo
-        </button>
-        <button
-          onClick={submitGuess}
-          disabled={guess.length !== codeLength || gameOver}
-          className="px-6 py-2 bg-primary text-background rounded-lg font-bold hover:opacity-90 disabled:opacity-50"
-        >
-          Submit
-        </button>
-      </div>
-
-      {gameOver && (
-        <div className="mt-4 text-center">
-          <p className={won ? 'text-primary' : 'text-danger'}>
-            {won ? 'Unlocked!' : 'Locked Out!'}
-          </p>
-          <div className="flex justify-center gap-1 mt-2">
-            <span className="text-sm text-text-dim">Code:</span>
-            {code.map((colorIdx, i) => (
-              <div
-                key={i}
-                className="w-5 h-5 rounded-full"
-                style={{ backgroundColor: COLORS[colorIdx].hex }}
-              />
-            ))}
-          </div>
+    <MiniGameChrome
+      name="Color Code"
+      objective="Match the hidden colors"
+      timeLeft={timeLeft}
+      progress={{ current: attempts.length, total: maxAttempts, label: 'Guesses' }}
+      status={status}
+      statusTone={gameOver ? (won ? 'success' : 'failure') : 'neutral'}
+      controls={<>
+        <button className="btn-secondary" onClick={removeLastColor} disabled={guess.length === 0 || gameOver}>Undo</button>
+        <button className="btn-neon" onClick={submitGuess} disabled={guess.length !== codeLength || gameOver}>Submit</button>
+      </>}
+    >
+      <div className="color-code-game">
+        <div className="color-code-game__history" aria-label="Previous guesses">
+          {Array.from({ length: maxAttempts }).map((_, idx) => {
+            const attempt = attempts[idx];
+            return (
+              <div key={idx} className={`color-code-game__attempt ${attempt ? '' : 'is-empty'}`}>
+                <div className="color-code-game__pegs">
+                  {Array.from({ length: codeLength }).map((_, i) => (
+                    <i key={i} style={attempt ? { backgroundColor: COLORS[attempt.guess[i]].hex } : undefined} />
+                  ))}
+                </div>
+                <div className="color-code-game__marks">
+                  {Array.from({ length: codeLength }).map((_, i) => {
+                    const fb = attempt?.feedback[i];
+                    return <b key={i} className={fb === 'correct' ? 'is-hit' : fb === 'wrong-position' ? 'is-near' : ''} />;
+                  })}
+                </div>
+              </div>
+            );
+          })}
         </div>
-      )}
-    </div>
+
+        <div className="color-code-game__guess">
+          {Array.from({ length: codeLength }).map((_, i) => (
+            <span
+              key={i}
+              className={guess[i] !== undefined ? 'is-filled' : ''}
+              style={{ backgroundColor: guess[i] !== undefined ? COLORS[guess[i]].hex : undefined }}
+            >{guess[i] !== undefined ? COLORS[guess[i]].shape : ''}</span>
+          ))}
+        </div>
+
+        <div className="color-code-game__palette">
+          {COLORS.map((color, idx) => (
+            <button
+              key={idx}
+              type="button"
+              onClick={() => addColor(idx)}
+              disabled={gameOver}
+              style={{ backgroundColor: color.hex }}
+              aria-label={`${color.name} ${color.shape}`}
+            >{color.shape}</button>
+          ))}
+        </div>
+      </div>
+    </MiniGameChrome>
   );
 };
