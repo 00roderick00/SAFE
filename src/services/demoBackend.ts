@@ -121,7 +121,7 @@ function seedState(): DemoState {
     xp: 0,
     rankPoints: 0,
     cosmetic: null,
-    loadout: loadoutOf(['keypad', 'pattern', 'combination'], 0.28),
+    loadout: loadoutOf(['keypad', 'pattern', 'safedial'], 0.28),
     lastAttackedAt: null,
     exposedUntil: null,
     shieldUntil: null,
@@ -130,11 +130,11 @@ function seedState(): DemoState {
 
   const bots: DemoVault[] = [
     { id: 'bot-soft', ownerId: 'bot-soft', handle: 'TinBox', tokens: 800, valuables: 900, safeTier: 1, xp: 0, rankPoints: 10, cosmetic: null, loadout: loadoutOf(['keypad', 'pattern', 'colorcode'], 0.18), lastAttackedAt: null, exposedUntil: new Date(Date.now() + 86_400_000).toISOString(), shieldUntil: null, tagline: 'Soft starter vault' },
-    { id: 'bot-mid', ownerId: 'bot-mid', handle: 'BrassDoor', tokens: 1400, valuables: 2200, safeTier: 2, xp: 80, rankPoints: 40, cosmetic: null, loadout: loadoutOf(['combination', 'safedial', 'keypad'], 0.42), lastAttackedAt: null, exposedUntil: new Date(Date.now() + 86_400_000).toISOString(), shieldUntil: null, tagline: 'Mid-tier dials' },
+    { id: 'bot-mid', ownerId: 'bot-mid', handle: 'BrassDoor', tokens: 1400, valuables: 2200, safeTier: 2, xp: 80, rankPoints: 40, cosmetic: null, loadout: loadoutOf(['colorcode', 'safedial', 'keypad'], 0.42), lastAttackedAt: null, exposedUntil: new Date(Date.now() + 86_400_000).toISOString(), shieldUntil: null, tagline: 'Mid-tier dials' },
     { id: 'bot-hard', ownerId: 'bot-hard', handle: 'NightVault', tokens: 2100, valuables: 4800, safeTier: 3, xp: 160, rankPoints: 90, cosmetic: null, loadout: loadoutOf(['safedial', 'chesspuzzle', 'pattern'], 0.62), lastAttackedAt: null, exposedUntil: new Date(Date.now() + 86_400_000).toISOString(), shieldUntil: null, tagline: 'Hard checkmate door' },
-    { id: 'bot-elite', ownerId: 'bot-elite', handle: 'IronCrown', tokens: 3000, valuables: 9000, safeTier: 4, xp: 280, rankPoints: 160, cosmetic: null, loadout: loadoutOf(['chesspuzzle', 'safedial', 'combination'], 0.78), lastAttackedAt: null, exposedUntil: new Date(Date.now() + 86_400_000).toISOString(), shieldUntil: null, tagline: 'Elite tier-4 vault' },
+    { id: 'bot-elite', ownerId: 'bot-elite', handle: 'IronCrown', tokens: 3000, valuables: 9000, safeTier: 4, xp: 280, rankPoints: 160, cosmetic: null, loadout: loadoutOf(['chesspuzzle', 'safedial', 'pattern'], 0.78), lastAttackedAt: null, exposedUntil: new Date(Date.now() + 86_400_000).toISOString(), shieldUntil: null, tagline: 'Elite tier-4 vault' },
     { id: 'bot-rich', ownerId: 'bot-rich', handle: 'GoldRoom', tokens: 1800, valuables: 12000, safeTier: 2, xp: 70, rankPoints: 35, cosmetic: null, loadout: loadoutOf(['colorcode', 'pattern', 'keypad'], 0.35), lastAttackedAt: null, exposedUntil: new Date(Date.now() + 86_400_000).toISOString(), shieldUntil: null, tagline: 'Rich, lightly locked' },
-    { id: 'bot-raider', ownerId: 'bot-raider', handle: 'RedSpecter', tokens: 1600, valuables: 2600, safeTier: 2, xp: 90, rankPoints: 55, cosmetic: null, loadout: loadoutOf(['keypad', 'combination', 'pattern'], 0.4), lastAttackedAt: null, exposedUntil: new Date(Date.now() + 86_400_000).toISOString(), shieldUntil: null, tagline: 'Will raid you if you expose' },
+    { id: 'bot-raider', ownerId: 'bot-raider', handle: 'RedSpecter', tokens: 1600, valuables: 2600, safeTier: 2, xp: 90, rankPoints: 55, cosmetic: null, loadout: loadoutOf(['keypad', 'safedial', 'pattern'], 0.4), lastAttackedAt: null, exposedUntil: new Date(Date.now() + 86_400_000).toISOString(), shieldUntil: null, tagline: 'Will raid you if you expose' },
   ];
 
   return {
@@ -246,7 +246,15 @@ function startIncomingRaid(state: DemoState) {
   if (!player.exposedUntil || Date.parse(player.exposedUntil) <= Date.now()) return;
   if (!state.firstRaidWon) return;
   const started = Date.parse(state.ticketsUpdatedAt);
-  if (!state.firstDefenceHeld && Date.now() - started < ECONOMY.firstSession.newPlayerShieldHours * 3600_000) return;
+  let lockFitted = false;
+  let sessionStarted = started;
+  try {
+    const session = JSON.parse(localStorage.getItem('safe-first-session-v1') || '{}') as { lockFitted?: boolean; startedAt?: number };
+    lockFitted = Boolean(session.lockFitted);
+    if (session.startedAt) sessionStarted = session.startedAt;
+  } catch { /* no session yet */ }
+  const shieldMs = ECONOMY.firstSession.newPlayerShieldHours * 3600_000;
+  if (!lockFitted || Date.now() - sessionStarted < shieldMs) return;
   if (player.shieldUntil && Date.parse(player.shieldUntil) > Date.now()) return;
   if (state.attacks.some((a) => a.defenderOwnerId === DEMO_PLAYER_ID && a.status === 'pending')) return;
   const raider = state.vaults.find((v) => v.ownerId === 'bot-raider')!;

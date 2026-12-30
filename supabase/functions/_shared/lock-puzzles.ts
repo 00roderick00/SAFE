@@ -57,6 +57,7 @@ const clamp01 = (n: number): number => (Number.isFinite(n) ? Math.max(0, Math.mi
 
 export function patternLockSpec(difficulty: number): { gridSize: number; requiredLength: number } {
   const d = clamp01(difficulty);
+  if (d < 0.35) return { gridSize: 3, requiredLength: d < 0.2 ? 4 : 5 };
   const gridSize = Math.round(3 + 2 * d);
   const requiredLength = Math.min(gridSize * gridSize - 1, Math.round(4 + 5 * d));
   return { gridSize, requiredLength };
