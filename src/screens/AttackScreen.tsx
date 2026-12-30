@@ -362,6 +362,9 @@ export const AttackScreen = () => {
                   moduleId={currentModule.id}
                   difficulty={currentModule.difficulty}
                   seed={seed}
+                  challenge={currentModule.challenge}
+                  attackId={serverAttack?.attackId}
+                  moduleIndex={currentModuleIndex}
                   config={currentModule.customConfig?.config}
                   mode={currentModule.customConfig?.mode}
                   onComplete={handleModuleComplete}

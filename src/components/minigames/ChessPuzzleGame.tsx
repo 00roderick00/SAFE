@@ -49,8 +49,12 @@ function fenToBoard(fen: string): (string | null)[] {
 const squareName = (index: number): string =>
   'abcdefgh'[index % 8] + String(8 - Math.floor(index / 8));
 
-export const ChessPuzzleGame = ({ difficulty, seed, onComplete }: MiniGameProps) => {
-  const puzzle = useMemo(() => deriveChessPuzzle(seed || 'chess-preview', difficulty), [seed, difficulty]);
+export const ChessPuzzleGame = ({ difficulty, seed, challenge, onComplete }: MiniGameProps) => {
+  const puzzle = useMemo(() => (
+    challenge?.fen && challenge.mateIn
+      ? { fen: challenge.fen, mateIn: challenge.mateIn }
+      : deriveChessPuzzle(seed || 'chess-preview', difficulty)
+  ), [challenge, seed, difficulty]);
   const [fen, setFen] = useState(puzzle.fen);
   const [selected, setSelected] = useState<string | null>(null);
   const [lastMove, setLastMove] = useState<string | null>(null);

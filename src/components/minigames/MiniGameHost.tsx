@@ -12,6 +12,9 @@ interface Props {
   moduleId: string;
   difficulty: number;
   seed: string;
+  challenge?: import('../../types').MiniGameChallenge;
+  attackId?: string;
+  moduleIndex?: number;
   /** AI-generated engine config for custom-game modules; passed
    *  through to the engine which reads any fields it supports and
    *  ignores the rest. */
@@ -39,6 +42,9 @@ export const MiniGameHost = ({
   moduleId,
   difficulty,
   seed,
+  challenge,
+  attackId,
+  moduleIndex,
   config,
   mode,
   onComplete,
@@ -100,7 +106,7 @@ export const MiniGameHost = ({
   return (
     <MiniGameErrorBoundary moduleType={moduleType} moduleId={moduleId} onFail={onFail}>
       <Suspense fallback={<div className="minigame-loading" role="status"><span />Loading lock…</div>}>
-        {createElement(Component, { difficulty, seed, config, onComplete })}
+        {createElement(Component, { difficulty, seed, config, challenge, attackId, moduleIndex, onComplete })}
       </Suspense>
     </MiniGameErrorBoundary>
   );

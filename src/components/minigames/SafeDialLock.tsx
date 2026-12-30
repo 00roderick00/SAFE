@@ -7,10 +7,10 @@ import { haptics } from '../../utils/haptics';
 import { MiniGameChrome } from './MiniGameChrome';
 import { createDialCode, type DialDirection } from './verticalSliceConfig';
 
-export const SafeDialLock = ({ difficulty, seed, onComplete }: MiniGameProps) => {
+export const SafeDialLock = ({ difficulty, seed, challenge, onComplete }: MiniGameProps) => {
   const dialNumbers = 40;
   const numberOfSteps = Math.floor(3 + difficulty);
-  const code = useMemo(() => createDialCode(seed || 'dial-preview', numberOfSteps, dialNumbers), [seed, numberOfSteps]);
+  const code = useMemo(() => challenge?.steps ?? createDialCode(seed || 'dial-preview', numberOfSteps, dialNumbers), [challenge, seed, numberOfSteps]);
   const [currentStep, setCurrentStep] = useState(0);
   const currentStepRef = useRef(0);
   const [dialPosition, setDialPosition] = useState(0);

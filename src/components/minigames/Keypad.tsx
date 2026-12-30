@@ -3,13 +3,15 @@ import { motion } from 'framer-motion';
 import { Delete } from 'lucide-react';
 import { MiniGameProps } from '../../types';
 import { deriveLockSolution } from '../../game/lockSolutions';
+import { api } from '../../services/api';
 import { gameAudio } from '../../utils/gameFeedback';
 import { haptics } from '../../utils/haptics';
 import { MiniGameChrome } from './MiniGameChrome';
 
-export const Keypad = ({ difficulty, seed, onComplete }: MiniGameProps) => {
-  const sequence = useMemo(() => deriveLockSolution('keypad', seed ?? '', difficulty).join(''), [seed, difficulty]);
-  const worn = useMemo(() => new Set(sequence.split('')), [sequence]);
+export const Keypad = ({ difficulty, seed, challenge, attackId, moduleIndex, onComplete }: MiniGameProps) => {
+  const sequence = useMemo(() => seed ? deriveLockSolution('keypad', seed, difficulty).join('') : '', [seed, difficulty]);
+  const codeLength = challenge?.length ?? sequence.length;
+  const worn = useMemo(() => new Set(challenge?.worn ?? sequence.split('')), [challenge, sequence]);
   const timeLimit = difficulty < 0.35 ? 32 : Math.round(34 - 10 * difficulty);
   const [userInput, setUserInput] = useState('');
   const inputRef = useRef('');
@@ -49,7 +51,7 @@ export const Keypad = ({ difficulty, seed, onComplete }: MiniGameProps) => {
 
   const press = (key: string) => {
     if (triesRef.current <= 0 || completedRef.current) return;
-    if (inputRef.current.length >= sequence.length) return;
+    if (inputRef.current.length >= codeLength) return;
     gameAudio.play('click');
     haptics.selection();
     const next = inputRef.current + key;
@@ -65,7 +67,28 @@ export const Keypad = ({ difficulty, seed, onComplete }: MiniGameProps) => {
 
   const submit = () => {
     const next = inputRef.current;
-    if (next.length < sequence.length || triesRef.current <= 0 || completedRef.current) return;
+    if (next.length < codeLength || triesRef.current <= 0 || completedRef.current) return;
+    const accept = (passed: boolean) => {
+      if (!passed) return false;
+      setNote('Code accepted. Keypad bolt released.');
+      setStatusTone('success');
+      finish(next, true);
+      return true;
+    };
+    if (!seed && attackId != null && moduleIndex != null) {
+      void api.checkLockAnswer({ attackId, moduleIndex, answer: next }).then((result) => {
+        if (accept(result.passed)) return;
+        const left = triesRef.current - 1;
+        triesRef.current = left;
+        setTries(left);
+        inputRef.current = '';
+        setUserInput('');
+        setNote(left > 0 ? 'Wrong order. One try left.' : 'The code held.');
+        setStatusTone(left > 0 ? 'warning' : 'failure');
+        if (left <= 0) finish(next, false);
+      });
+      return;
+    }
     if (next === sequence) {
       setNote('Code accepted. Keypad bolt released.');
       setStatusTone('success');
@@ -89,17 +112,17 @@ export const Keypad = ({ difficulty, seed, onComplete }: MiniGameProps) => {
       name="Keypad"
       objective="Work out the worn-key order"
       timeLeft={timeLeft}
-      progress={{ current: userInput.length, total: sequence.length, label: 'Digits' }}
+      progress={{ current: userInput.length, total: codeLength, label: 'Digits' }}
       status={`${note} ${tries} ${tries === 1 ? 'try' : 'tries'} left.`}
       statusTone={statusTone}
       controls={<>
         <button className="btn-secondary" onClick={undo} disabled={userInput.length === 0}>Undo</button>
-        <button className="btn-neon" onClick={submit} disabled={userInput.length !== sequence.length}>Check code</button>
+        <button className="btn-neon" onClick={submit} disabled={userInput.length !== codeLength}>Check code</button>
       </>}
     >
       <div className="keypad-game">
         <div className="keypad-game__slots">
-          {Array.from({ length: sequence.length }).map((_, i) => (
+          {Array.from({ length: codeLength }).map((_, i) => (
             <div key={i} className="keypad-slot">
               {userInput[i] || '·'}
             </div>

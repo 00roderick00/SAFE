@@ -10,13 +10,14 @@ import { createSeededPattern, patternLockSpec } from './verticalSliceConfig';
 
 const VIEW_SIZE = 300;
 
-export const PatternLock = ({ difficulty, seed, onComplete }: MiniGameProps) => {
+export const PatternLock = ({ difficulty, seed, challenge, onComplete }: MiniGameProps) => {
   const reducedMotion = useReducedMotion();
   const config = useMemo(() => {
     const { gridSize, requiredLength } = patternLockSpec(difficulty);
     const timeLimit = difficulty < 0.35 ? 18 : Math.round(20 - 12 * difficulty);
-    return { gridSize, requiredLength, timeLimit, pattern: createSeededPattern(seed || 'pattern-preview', gridSize, requiredLength) };
-  }, [difficulty, seed]);
+    const pattern = challenge?.pattern ?? createSeededPattern(seed || 'pattern-preview', gridSize, requiredLength);
+    return { gridSize: challenge?.gridSize ?? gridSize, requiredLength, timeLimit, pattern };
+  }, [difficulty, seed, challenge]);
   const [userPattern, setUserPattern] = useState<number[]>([]);
   const patternRef = useRef<number[]>([]);
   const [showPattern, setShowPattern] = useState(true);

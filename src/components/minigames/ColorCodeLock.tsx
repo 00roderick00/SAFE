@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import { MiniGameResult } from '../../types';
 import { deriveLockSolution } from '../../game/lockSolutions';
+import { api } from '../../services/api';
 import { MiniGameChrome } from './MiniGameChrome';
 
 interface ColorCodeLockProps {
@@ -18,11 +19,11 @@ const COLORS = [
   { name: 'Purple', hex: '#a855f7', shape: '★' },
 ];
 
-export const ColorCodeLock = ({ difficulty, seed, onComplete }: ColorCodeLockProps) => {
-  // The secret code is derived from the issued seed so the server can
-  // verify the winning guess against the same seed-derived code.
-  const code = useMemo(() => deriveLockSolution('colorcode', seed ?? '', difficulty), [seed, difficulty]);
-  const codeLength = code.length;
+export const ColorCodeLock = ({ difficulty, seed, challenge, attackId, moduleIndex, onComplete }: ColorCodeLockProps & { challenge?: { length?: number }; attackId?: string; moduleIndex?: number }) => {
+  // Demo and practice still derive the secret locally. A live raid only
+  // receives the code length and asks the server to score each guess.
+  const code = useMemo(() => seed ? deriveLockSolution('colorcode', seed, difficulty) : [], [seed, difficulty]);
+  const codeLength = challenge?.length ?? code.length;
   const [guess, setGuess] = useState<number[]>([]);
   const [, setFeedback] = useState<Array<'correct' | 'wrong-position' | 'wrong'>>([]);
   const [attempts, setAttempts] = useState<Array<{ guess: number[]; feedback: Array<'correct' | 'wrong-position' | 'wrong'> }>>([]);
@@ -78,6 +79,22 @@ export const ColorCodeLock = ({ difficulty, seed, onComplete }: ColorCodeLockPro
 
   const submitGuess = () => {
     if (gameOver || guess.length !== codeLength) return;
+    if (!seed && attackId != null && moduleIndex != null) {
+      void api.checkLockAnswer({ attackId, moduleIndex, answer: guess }).then((result) => {
+        const newFeedback = (result.feedback ?? []) as Array<'correct' | 'wrong-position' | 'wrong'>;
+        setFeedback(newFeedback);
+        if (result.passed) {
+          handleGameEnd(true, [...guess]);
+          return;
+        }
+        const newAttempts = [...attempts, { guess: [...guess], feedback: newFeedback }];
+        setAttempts(newAttempts);
+        if (newAttempts.length >= maxAttempts) handleGameEnd(false, [...guess]);
+        setGuess([]);
+        setFeedback([]);
+      });
+      return;
+    }
 
     // Calculate feedback
     const newFeedback: Array<'correct' | 'wrong-position' | 'wrong'> = [];

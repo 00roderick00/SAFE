@@ -60,10 +60,10 @@ interface ResolvedAttack {
 serve(async (req) => {
   const cors = handleCors(req);
   if (cors) return cors;
-  if (req.method !== 'POST') return errorResponse('method_not_allowed', 405);
+  if (req.method !== 'POST') return errorResponse('method_not_allowed', 405, req);
 
   const userId = await getUserId(req);
-  if (!userId) return errorResponse('unauthorized', 401);
+  if (!userId) return errorResponse('unauthorized', 401, req);
 
   let body: { since?: string } = {};
   try {
@@ -79,7 +79,7 @@ serve(async (req) => {
     .select('id, balance, exposed_until')
     .eq('owner_id', userId)
     .maybeSingle();
-  if (safeErr || !safe) return errorResponse('safe_not_found', 404);
+  if (safeErr || !safe) return errorResponse('safe_not_found', 404, req);
 
   const sinceMs = body.since ? new Date(body.since).getTime() : NaN;
   const since = new Date(
@@ -95,7 +95,7 @@ serve(async (req) => {
     .or(`status.eq.pending,resolved_at.gt.${since}`)
     .order('created_at', { ascending: false })
     .limit(MAX_ROWS);
-  if (rowsErr) return errorResponse('defense_query_failed', 500, { detail: rowsErr.message });
+  if (rowsErr) return errorResponse('defense_query_failed', 500, { detail: rowsErr.message }, req);
 
   // Attacker handles (public, already shown on target cards).
   const attackerIds = [...new Set((rows ?? []).map((r) => r.attacker_id as string))];

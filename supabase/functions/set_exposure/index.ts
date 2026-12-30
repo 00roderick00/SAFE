@@ -30,18 +30,18 @@ import { ECONOMY } from '../_shared/constants.ts';
 serve(async (req) => {
   const cors = handleCors(req);
   if (cors) return cors;
-  if (req.method !== 'POST') return errorResponse('method_not_allowed', 405);
+  if (req.method !== 'POST') return errorResponse('method_not_allowed', 405, req);
 
   const userId = await getUserId(req);
-  if (!userId) return errorResponse('unauthorized', 401);
+  if (!userId) return errorResponse('unauthorized', 401, req);
 
   let body: { exposed?: boolean } = {};
   try {
     body = await req.json();
   } catch {
-    return errorResponse('bad_json');
+    return errorResponse('bad_json', req);
   }
-  if (typeof body.exposed !== 'boolean') return errorResponse('bad_body', 400, { expected: 'exposed:boolean' });
+  if (typeof body.exposed !== 'boolean') return errorResponse('bad_body', 400, { expected: 'exposed:boolean' }, req);
 
   const supabase = serviceClient();
 
@@ -50,7 +50,7 @@ serve(async (req) => {
     .select('id')
     .eq('owner_id', userId)
     .maybeSingle();
-  if (safeErr || !safe) return errorResponse('safe_not_found', 404);
+  if (safeErr || !safe) return errorResponse('safe_not_found', 404, req);
 
   // Server-derived window. Never from the request body.
   const exposedUntil = body.exposed
@@ -61,7 +61,7 @@ serve(async (req) => {
     .from('safes')
     .update({ exposed_until: exposedUntil })
     .eq('id', safe.id);
-  if (updateErr) return errorResponse('exposure_update_failed', 500, { detail: updateErr.message });
+  if (updateErr) return errorResponse('exposure_update_failed', 500, { detail: updateErr.message }, req);
 
   // Raids already underway are untouched by exiting — count them so the
   // client can be honest about what is still going to play out.

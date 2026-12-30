@@ -92,36 +92,46 @@ async function underRateLimit(supabase: any, userId: string): Promise<boolean> {
 serve(async (req) => {
   const cors = handleCors(req);
   if (cors) return cors;
-  if (req.method !== 'POST') return errorResponse('method_not_allowed', 405);
+  if (req.method !== 'POST') return errorResponse('method_not_allowed', 405, req);
 
   const userId = await getUserId(req);
-  if (!userId) return errorResponse('unauthorized', 401);
+  if (!userId) return errorResponse('unauthorized', 401, req);
 
   let body: { query?: string } = {};
   try {
     body = await req.json();
   } catch {
-    return errorResponse('bad_json');
+    return errorResponse('bad_json', req);
   }
 
   const raw = typeof body.query === 'string' ? body.query.trim() : '';
-  if (raw.length < 2) return errorResponse('query_too_short', 400, { minLength: 2 });
+  if (raw.length < 2) return errorResponse('query_too_short', 400, { minLength: 2 }, req);
   const query = raw.slice(0, 40);
 
   const supabase = serviceClient();
 
   if (!(await underRateLimit(supabase, userId))) {
-    return errorResponse('rate_limited', 429, { retryAfterMs: RATE_WINDOW_MS });
+    return errorResponse('rate_limited', 429, { retryAfterMs: RATE_WINDOW_MS }, req);
   }
 
   // Exact first, then prefix — matched on handle only, never on email.
-  const { data: rows, error } = await supabase
-    .from('public_safe_snapshots')
-    .select('id, owner_id, balance, valuables, security_loadout, handle, last_attacked_at, exposed_until, shield_until')
-    .neq('owner_id', userId)
+  const { data: matchedProfiles, error: profileErr } = await supabase
+    .from('profiles')
+    .select('id, handle')
     .ilike('handle', `${escapeLike(query)}%`)
+    .neq('id', userId)
     .limit(MAX_RESULTS);
-  if (error) return errorResponse('search_failed', 500, { detail: error.message });
+  if (profileErr) return errorResponse('search_failed', 500, { detail: profileErr.message }, req);
+  const matchedIds = (matchedProfiles ?? []).map((row) => row.id as string);
+  const handleByOwner = new Map((matchedProfiles ?? []).map((row) => [row.id as string, (row.handle as string | null) ?? 'Player']));
+  const { data: safeRows, error } = matchedIds.length
+    ? await supabase
+      .from('safes')
+      .select('id, owner_id, balance, valuables, security_loadout, last_attacked_at, exposed_until, shield_until')
+      .in('owner_id', matchedIds)
+    : { data: [], error: null };
+  if (error) return errorResponse('search_failed', 500, { detail: error.message }, req);
+  const rows = (safeRows ?? []).map((row) => ({ ...row, handle: handleByOwner.get(row.owner_id as string) ?? 'Player' }));
 
   const { data: attackerSafe } = await supabase
     .from('safes')
@@ -183,5 +193,5 @@ serve(async (req) => {
     return aExact - bExact || a.handle.localeCompare(b.handle);
   });
 
-  return jsonResponse({ targets });
+  return jsonResponse({ targets }, req);
 });

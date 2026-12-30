@@ -38,6 +38,7 @@ import { calibrateDsl } from '../_shared/dsl-runtime.ts';
 import { moderate } from '../_shared/moderation.ts';
 import { sanitizeUserText } from '../_shared/sanitize.ts';
 import { suggestTweak } from '../_shared/suggestions.ts';
+import { RATE_LIMIT_WINDOW_MS, underRateLimit } from '../_shared/rate-limit.ts';
 
 interface GenerateBody {
   prompt?: string;
@@ -57,16 +58,16 @@ const MAX_NAME_LEN = 60;
 serve(async (req) => {
   const cors = handleCors(req);
   if (cors) return cors;
-  if (req.method !== 'POST') return errorResponse('method_not_allowed', 405);
+  if (req.method !== 'POST') return errorResponse('method_not_allowed', 405, req);
 
   const userId = await getUserId(req);
-  if (!userId) return errorResponse('unauthorized', 401);
+  if (!userId) return errorResponse('unauthorized', 401, req);
 
   let body: GenerateBody;
   try {
     body = await req.json();
   } catch {
-    return errorResponse('bad_json');
+    return errorResponse('bad_json', req);
   }
 
   const prompt = typeof body.prompt === 'string' ? body.prompt.trim() : '';
@@ -83,13 +84,16 @@ serve(async (req) => {
     : 0.5;
 
   if (!prompt || prompt.length > MAX_PROMPT_LEN) {
-    return errorResponse('prompt_out_of_range', 400, { maxLength: MAX_PROMPT_LEN });
+    return errorResponse('prompt_out_of_range', 400, { maxLength: MAX_PROMPT_LEN }, req);
   }
-  if (!name) return errorResponse('missing_name', 400);
+  if (!name) return errorResponse('missing_name', 400, req);
 
   // ------- Moderation + quality gate (both modes) -----------------
-  const mod = await moderate(name, prompt);
   const supabase = serviceClient();
+  if (!(await underRateLimit(supabase, userId, 'generate_game', 8))) {
+    return errorResponse('rate_limited', 429, { retryAfterMs: RATE_LIMIT_WINDOW_MS }, req);
+  }
+  const mod = await moderate(name, prompt);
   if (!mod.safe) {
     // Surface a creator-friendly reason for quality rejections.
     const rejectReason = mod.source === 'quality' ? mod.reason ?? 'low_quality' : 'moderation';
@@ -100,7 +104,7 @@ serve(async (req) => {
         customGame: null,
         calibration: { passes: false, reason: rejectReason, moderation: mod },
         moderation: mod,
-      });
+      }, req);
     }
     const { data: rejectedRow } = await supabase
       .from('custom_games')
@@ -128,7 +132,7 @@ serve(async (req) => {
       customGame: rejectedRow,
       calibration: { passes: false, reason: rejectReason, moderation: mod },
       moderation: mod,
-    });
+    }, req);
   }
 
   // ------- Engine-config mode (3A) --------------------------------
@@ -183,12 +187,12 @@ serve(async (req) => {
     try {
       parsed = extractJsonObject(raw);
     } catch {
-      return errorResponse('anthropic_response_not_json', 502, { raw: raw.slice(0, 400) });
+      return errorResponse('anthropic_response_not_json', 502, { raw: raw.slice(0, 400) }, req);
     }
 
     const validated = validateConfig(baseEngine, parsed);
     if (!validated.ok) {
-      return errorResponse('config_invalid', 422, { errors: validated.errors });
+      return errorResponse('config_invalid', 422, { errors: validated.errors }, req);
     }
 
     const calibration = calibrate(baseEngine, validated.config, {
@@ -209,7 +213,7 @@ serve(async (req) => {
         calibration: calibrationOut,
         moderation: mod,
         aiRaw: raw.slice(0, 500),
-      });
+      }, req);
     }
 
     const { data: row, error: insertErr } = await supabase
@@ -230,14 +234,14 @@ serve(async (req) => {
       .select()
       .single();
     if (insertErr || !row) {
-      return errorResponse('custom_game_insert_failed', 500, { detail: insertErr?.message });
+      return errorResponse('custom_game_insert_failed', 500, { detail: insertErr?.message }, req);
     }
     return jsonResponse({
       customGame: row,
       calibration: calibrationOut,
       moderation: mod,
       aiRaw: raw.slice(0, 500),
-    });
+    }, req);
   }
 
   // ------- DSL mode (3B) ------------------------------------------
@@ -282,12 +286,12 @@ serve(async (req) => {
   try {
     dslParsed = extractJsonObject(dslRaw);
   } catch {
-    return errorResponse('anthropic_response_not_json', 502, { raw: dslRaw.slice(0, 400) });
+    return errorResponse('anthropic_response_not_json', 502, { raw: dslRaw.slice(0, 400) }, req);
   }
 
   const dslValidated = validateDsl(dslParsed);
   if (!dslValidated.ok) {
-    return errorResponse('dsl_invalid', 422, { errors: dslValidated.errors });
+    return errorResponse('dsl_invalid', 422, { errors: dslValidated.errors }, req);
   }
 
   const dslCalibration = calibrateDsl(dslValidated.program, {
@@ -308,7 +312,7 @@ serve(async (req) => {
       calibration: dslCalibrationOut,
       moderation: mod,
       aiRaw: dslRaw.slice(0, 800),
-    });
+    }, req);
   }
 
   const { data: dslRow, error: dslErr } = await supabase
@@ -330,7 +334,7 @@ serve(async (req) => {
     .select()
     .single();
   if (dslErr || !dslRow) {
-    return errorResponse('custom_game_insert_failed', 500, { detail: dslErr?.message });
+    return errorResponse('custom_game_insert_failed', 500, { detail: dslErr?.message }, req);
   }
 
   return jsonResponse({
@@ -338,5 +342,5 @@ serve(async (req) => {
     calibration: dslCalibrationOut,
     moderation: mod,
     aiRaw: dslRaw.slice(0, 800),
-  });
+  }, req);
 });

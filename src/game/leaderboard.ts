@@ -30,7 +30,7 @@ export function rankLeaderboardByBalance(
       score: row.balance,
       rank: 0,
       safeBalance: row.balance,
-      isPlayer: player?.id === row.ownerId,
+      isPlayer: player?.id === row.ownerId || player?.username === row.handle,
     });
   }
 
