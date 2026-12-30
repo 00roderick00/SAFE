@@ -18,6 +18,7 @@ import type { MiniGameResult, ModuleType } from '../types';
 import { gameAudio } from '../utils/gameFeedback';
 import { haptics } from '../utils/haptics';
 import { getFirstSession, patchFirstSession } from '../services/firstSession';
+import { deriveLockSolution } from '../game/lockSolutions';
 
 type Phase = 'briefing' | 'playing' | 'feedback' | 'settling' | 'outcome';
 
@@ -103,7 +104,7 @@ export const AttackScreen = () => {
     return getPayoutPresentation(currentTarget?.safeBalance ?? 0);
   }, [serverAttack, currentTarget]);
 
-  const totalDuration = modules.reduce((total, module) => total + getModuleDuration(module.type), 0) + (isDemoMode() ? 25 : 0);
+  const totalDuration = modules.reduce((total, module) => total + getModuleDuration(module.type), 0) + (isDemoMode() ? 45 : 0);
   const elapsed = attackStartedAt ? Math.floor((now - attackStartedAt) / 1_000) : 0;
   const remainingTime = Math.max(0, totalDuration - elapsed);
   const passedCount = moduleResults.filter((result) => result.passed).length;
@@ -298,6 +299,17 @@ export const AttackScreen = () => {
     return '';
   }, [currentTarget, currentModule, currentModuleIndex]);
 
+  useEffect(() => {
+    if (!isDemoMode() || !currentModule) return;
+    const type = currentModule.type;
+    const answer = type === 'keypad'
+      ? deriveLockSolution('keypad', seed, currentModule.difficulty).join('')
+      : type === 'pattern' || type === 'colorcode' || type === 'combination' || type === 'safedial'
+        ? deriveLockSolution(type, seed, currentModule.difficulty)
+        : null;
+    (window as Window & { __safeLock?: unknown }).__safeLock = { moduleType: type, seed, difficulty: currentModule.difficulty, answer };
+  }, [currentModule, seed]);
+
   const moduleType = (currentModule?.type ?? 'pattern') as ModuleType;
   const brief = getMiniGameBrief(moduleType);
   const lastResult = moduleResults[moduleResults.length - 1];
@@ -316,7 +328,7 @@ export const AttackScreen = () => {
     return () => window.clearTimeout(id);
     // startLock is stable enough for this one-second handoff.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [phase, currentModuleIndex, currentModule]);
+  }, [phase, currentModuleIndex]);
 
   if ((!currentTarget && !serverAttack) || !currentModule) return null;
   const toggleSound = () => {

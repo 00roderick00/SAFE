@@ -117,6 +117,8 @@ export const GamePickerScreen = () => {
       : 'Little recovery time and a demanding pass condition.';
 
   const builtInGames = useMemo(() => ACTIVE_MODULE_TYPES.filter((type) => {
+    if (type === 'combination') return false;
+    if (type === 'chesspuzzle' && usePlayerStore.getState().completedHeists < 3) return false;
     const config = MODULE_CONFIG[type as keyof typeof MODULE_CONFIG];
     const matchesSearch = `${config.name} ${config.description}`.toLowerCase().includes(search.trim().toLowerCase());
     if (!matchesSearch) return false;

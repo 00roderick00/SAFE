@@ -55,7 +55,7 @@ const createDefaultLoadout = () => {
   const modules = [
     createDefaultModule('keypad', 0),
     createDefaultModule('pattern', 1),
-    createDefaultModule('combination', 2),
+    createDefaultModule('safedial', 2),
   ];
 
   return {

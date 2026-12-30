@@ -146,7 +146,7 @@ export const SafeDialLock = ({ difficulty, seed, onComplete }: MiniGameProps) =>
       <div className="safe-dial-game">
         <div className="safe-dial-game__indicator" aria-hidden="true" />
         <div
-          className="safe-dial-game__wheel"
+          className={`safe-dial-game__wheel ${currentTarget && dialPosition === currentTarget.num ? 'is-on-target' : ''}`}
           style={{ transform: `rotate(${-dialPosition / dialNumbers * 360}deg)`, touchAction: 'none', cursor: 'grab' }}
           role="img"
           aria-label={`Safe dial at ${dialPosition}; target ${currentTarget?.num ?? 'complete'}`}

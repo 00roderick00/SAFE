@@ -9,12 +9,12 @@ interface ColorCodeLockProps {
 }
 
 const COLORS = [
-  { name: 'Red', hex: '#ff4444' },
-  { name: 'Orange', hex: '#ff8800' },
-  { name: 'Yellow', hex: '#ffcc00' },
-  { name: 'Green', hex: '#00d67a' },
-  { name: 'Blue', hex: '#00ccff' },
-  { name: 'Purple', hex: '#a855f7' },
+  { name: 'Red', hex: '#ff4444', shape: '●' },
+  { name: 'Orange', hex: '#ff8800', shape: '▲' },
+  { name: 'Yellow', hex: '#ffcc00', shape: '■' },
+  { name: 'Green', hex: '#00d67a', shape: '◆' },
+  { name: 'Blue', hex: '#00ccff', shape: '✚' },
+  { name: 'Purple', hex: '#a855f7', shape: '★' },
 ];
 
 export const ColorCodeLock = ({ difficulty, seed, onComplete }: ColorCodeLockProps) => {
@@ -27,7 +27,7 @@ export const ColorCodeLock = ({ difficulty, seed, onComplete }: ColorCodeLockPro
   const [attempts, setAttempts] = useState<Array<{ guess: number[]; feedback: Array<'correct' | 'wrong-position' | 'wrong'> }>>([]);
   const [won, setWon] = useState(false);
   const [gameOver, setGameOver] = useState(false);
-  const [timeLeft, setTimeLeft] = useState(60);
+  const [timeLeft, setTimeLeft] = useState(35);
   const startTime = useRef<number>(0);
   useEffect(() => { startTime.current = Date.now(); }, []);
 
@@ -184,7 +184,7 @@ export const ColorCodeLock = ({ difficulty, seed, onComplete }: ColorCodeLockPro
             style={{
               backgroundColor: guess[i] !== undefined ? COLORS[guess[i]].hex : undefined,
             }}
-          />
+          >{guess[i] !== undefined ? COLORS[guess[i]].shape : ''}</div>
         ))}
       </div>
 
@@ -197,7 +197,8 @@ export const ColorCodeLock = ({ difficulty, seed, onComplete }: ColorCodeLockPro
             disabled={gameOver}
             className="w-10 h-10 rounded-full border-2 border-border hover:scale-110 active:scale-95 transition-transform"
             style={{ backgroundColor: color.hex }}
-          />
+            aria-label={`${color.name} ${color.shape}`}
+          >{color.shape}</button>
         ))}
       </div>
 

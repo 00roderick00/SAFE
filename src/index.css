@@ -1121,6 +1121,7 @@ input:focus-visible,
 .target-controls.target-filters.is-open { display: grid !important; }
 .home-vault .action-bar { position: sticky; bottom: calc(var(--safe-nav-height) + env(safe-area-inset-bottom)); }
 .home-vault .tactical-vault__readout { display: none; }
+.home-vault .vault-metrics { margin-bottom: 88px; }
 .starter-vault .tactical-vault__readout { display: none; }
 .stake-sizes { display: flex; gap: 8px; }
 .stake-sizes button { min-height: 48px; flex: 1; }
@@ -1152,6 +1153,8 @@ html, body, #root { min-height: 100dvh; background: #0E131F; }
   75% { transform: translateX(4px); }
 }
 .dossier-card__portrait { width: 62px; height: 62px; object-fit: cover; border-radius: 8px; border: 1px solid #2E3A52; }
+.safe-dial-game__wheel { width: min(78vw, 320px); height: min(78vw, 320px); }
+.safe-dial-game__wheel.is-on-target { box-shadow: 0 0 0 4px #F5CF7B, 0 0 28px rgba(245, 207, 123, .55); }
 
 .starter-vault {
   min-height: 100dvh;

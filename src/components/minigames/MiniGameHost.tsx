@@ -4,6 +4,8 @@ import { MiniGameResult, ModuleType } from '../../types';
 import { getMiniGameComponent } from './registry';
 import { MiniGameErrorBoundary } from './MiniGameErrorBoundary';
 import { DslRunner } from './DslRunner';
+import { deriveLockSolution } from '../../game/lockSolutions';
+import { isDemoMode } from '../../services/demoMode';
 
 interface Props {
   moduleType: ModuleType;
@@ -80,6 +82,15 @@ export const MiniGameHost = ({
         </button>
       </div>
     );
+  }
+
+  if (isDemoMode()) {
+    const answer = moduleType === 'keypad'
+      ? deriveLockSolution('keypad', seed, difficulty).join('')
+      : moduleType === 'pattern' || moduleType === 'colorcode' || moduleType === 'combination' || moduleType === 'safedial'
+        ? deriveLockSolution(moduleType, seed, difficulty)
+        : null;
+    (window as Window & { __safeLock?: unknown }).__safeLock = { moduleType, seed, difficulty, answer };
   }
 
   // Using createElement rather than JSX so the lookup is expressed as a

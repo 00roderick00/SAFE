@@ -6,16 +6,15 @@ import { scorePatternAttempt } from '../../game/modules';
 import { gameAudio } from '../../utils/gameFeedback';
 import { haptics } from '../../utils/haptics';
 import { MiniGameChrome } from './MiniGameChrome';
-import { createSeededPattern } from './verticalSliceConfig';
+import { createSeededPattern, patternLockSpec } from './verticalSliceConfig';
 
 const VIEW_SIZE = 300;
 
 export const PatternLock = ({ difficulty, seed, onComplete }: MiniGameProps) => {
   const reducedMotion = useReducedMotion();
   const config = useMemo(() => {
-    const gridSize = Math.round(3 + 2 * difficulty);
-    const requiredLength = Math.min(gridSize * gridSize - 1, Math.round(4 + 5 * difficulty));
-    const timeLimit = Math.round(20 - 12 * difficulty);
+    const { gridSize, requiredLength } = patternLockSpec(difficulty);
+    const timeLimit = difficulty < 0.35 ? 18 : Math.round(20 - 12 * difficulty);
     return { gridSize, requiredLength, timeLimit, pattern: createSeededPattern(seed || 'pattern-preview', gridSize, requiredLength) };
   }, [difficulty, seed]);
   const [userPattern, setUserPattern] = useState<number[]>([]);
@@ -77,6 +76,7 @@ export const PatternLock = ({ difficulty, seed, onComplete }: MiniGameProps) => 
     setUserPattern(next);
     setStatus(`${next.length} of ${config.requiredLength} nodes connected.`);
     haptics.selection();
+    gameAudio.play('click');
     gameAudio.play('tick');
     if (next.length >= config.requiredLength) window.setTimeout(finish, 0);
   };

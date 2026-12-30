@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { PatternLock } from './PatternLock';
 import { SafeDialLock } from './SafeDialLock';
 import { TetrisGame } from './TetrisGame';
-import { createDialCode, createSeededPattern } from './verticalSliceConfig';
+import { createDialCode, createSeededPattern, patternLockSpec } from './verticalSliceConfig';
 
 afterEach(() => {
   vi.useRealTimers();
@@ -14,8 +14,7 @@ describe('Pattern Lock vertical slice', () => {
     vi.useFakeTimers();
     const onComplete = vi.fn();
     const difficulty = .3;
-    const gridSize = Math.round(3 + 2 * difficulty);
-    const length = Math.min(gridSize * gridSize - 1, Math.round(4 + 5 * difficulty));
+    const { gridSize, requiredLength: length } = patternLockSpec(difficulty);
     const pattern = createSeededPattern('pattern-test', gridSize, length);
     render(<PatternLock difficulty={difficulty} seed="pattern-test" onComplete={onComplete} />);
     act(() => { vi.advanceTimersByTime(3_400); });
