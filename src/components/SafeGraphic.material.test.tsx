@@ -17,11 +17,11 @@ const LOCKS: SecurityModule[] = [
 ];
 const STATES: VaultState[] = ['secure', 'exposed', 'attacking', 'breached', 'recovering'];
 const STATE_COLORS: Record<VaultState, string> = {
-  secure: '#D8FF45',
-  exposed: '#FFAE42',
-  recovering: '#FFAE42',
-  attacking: '#FF5B32',
-  breached: '#FF5B32',
+  secure: '#E2B354',
+  exposed: '#F5CF7B',
+  recovering: '#F5CF7B',
+  attacking: '#FF4757',
+  breached: '#FF4757',
 };
 
 const svgOf = (c: HTMLElement) => c.querySelector('.tactical-vault__svg') as SVGElement;

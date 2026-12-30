@@ -51,6 +51,12 @@ const formatTokens = (value: number) => `${Math.round(value).toLocaleString()} T
 const formatDuration = (seconds: number) => seconds < 60 ? `~${seconds}s` : `~${Math.ceil(seconds / 60)} min`;
 
 const attackHistoryLength = () => useGameStore.getState().attackHistory.length;
+const portraitFor = (name: string) => {
+  if (name === 'TinBox') return '/art/rival-tinbox.webp';
+  if (name === 'BrassDoor') return '/art/rival-brassdoor.webp';
+  if (name === 'RedSpecter') return '/art/rival-redspecter.webp';
+  return '/art/vault-hero.webp';
+};
 
 export const HeistScreen = () => {
   const navigate = useNavigate();
@@ -388,7 +394,7 @@ export const HeistScreen = () => {
               aria-label={`${target.ownerName}, ${difficultyCopy[target.difficultyBand]}, stake ${target.attackFee}, net payout ${Math.round(payout.netPayout)} tokens${!affordable ? ', unaffordable' : ''}`}
             >
               <div className="dossier-card__head">
-                <TargetSafeGraphic size={62} difficulty={target.difficultyBand} />
+                <img className="dossier-card__portrait" src={portraitFor(target.ownerName)} alt="" />
                 <div className="dossier-card__identity">
                   <span className="eyebrow">{target.id.startsWith('friend-') ? 'FRIEND' : target.ownerName === 'TinBox' || (firstHeist && index === 0 && target.difficultyBand === 'soft') ? 'FIRST RAID' : practice ? 'PRACTICE BOT' : 'LIVE VAULT'}</span>
                   <strong>{target.ownerName}</strong>

@@ -3,34 +3,34 @@
 /* SAFE neo-noir tactical theme */
 @theme {
   /* Core Colors - Functional Status Indicators */
-  --color-background: #070908;
-  --color-surface: #111411;
-  --color-surface-light: #191d19;
-  --color-surface-elevated: #222722;
-  --color-border: #303630;
-  --color-border-light: #454d45;
+  --color-background: #0E131F;
+  --color-surface: #1B2333;
+  --color-surface-light: #1B2333;
+  --color-surface-elevated: #243049;
+  --color-border: #2E3A52;
+  --color-border-light: #3d4c6a;
 
   /* Acid-lime secure and ready accent */
-  --color-neon: #D8FF45;
-  --color-neon-dim: #A9D122;
+  --color-neon: #E2B354;
+  --color-neon-dim: #F5CF7B;
 
   /* Sentiment Colors */
-  --color-profit: #D8FF45;
-  --color-profit-dim: #A9D122;
-  --color-loss: #FF5B32;
+  --color-profit: #E2B354;
+  --color-profit-dim: #F5CF7B;
+  --color-loss: #FF4757;
   --color-loss-dim: #D94B27;
 
   /* Legacy aliases for compatibility */
-  --color-primary: #D8FF45;
-  --color-primary-dim: #A9D122;
+  --color-primary: #E2B354;
+  --color-primary-dim: #F5CF7B;
   --color-warning: #FFAE42;
-  --color-danger: #FF5B32;
+  --color-danger: #FF4757;
   --color-danger-dim: #D94B27;
 
   /* Text Colors */
-  --color-text: #FFFFFF;
-  --color-text-secondary: #BAC1BA;
-  --color-text-dim: #929B92;
+  --color-text: #F4F1EA;
+  --color-text-secondary: #94A3B8;
+  --color-text-dim: #94A3B8;
 
   /* Fonts - Clean Geometric Sans-Serif */
   --font-primary: Inter, ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
@@ -42,7 +42,7 @@
   --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.5);
   --shadow-md: 0 4px 12px rgba(0, 0, 0, 0.4);
   --shadow-lg: 0 8px 24px rgba(0, 0, 0, 0.4);
-  --shadow-glow: 0 0 20px rgba(215, 255, 93, 0.15);
+  --shadow-glow: 0 0 20px rgba(226, 179, 84, 0.15);
 
   /* Type scale (Section 11) — one named ramp for the whole app. 9px is the
      legibility floor for player-facing labels; display headings use the
@@ -103,7 +103,7 @@ body {
 
 /* Touch-friendly tap highlight */
 button, a, [role="button"] {
-  -webkit-tap-highlight-color: rgba(215, 255, 93, 0.1);
+  -webkit-tap-highlight-color: rgba(226, 179, 84, 0.1);
 }
 
 /* Disable text selection on game elements */
@@ -830,7 +830,7 @@ button, a, [role="button"] {
 
 .game-option.selected {
   border-color: var(--color-neon);
-  background: rgba(215, 255, 93, 0.08);
+  background: rgba(226, 179, 84, 0.08);
 }
 
 .game-option-icon {
@@ -1035,11 +1035,11 @@ button, a, [role="button"] {
    ============================================ */
 
 :root {
-  --safe-secure: #d8ff45;
+  --safe-secure: #E2B354;
   --safe-warning: #ffae42;
-  --safe-danger: #ff5b32;
+  --safe-danger: #FF4757;
   --safe-impact: #ffffff;
-  --safe-metal-0: #070908;
+  --safe-metal-0: #0E131F;
   --safe-metal-1: #101310;
   --safe-metal-2: #181c18;
   --safe-metal-3: #242a24;
@@ -1056,7 +1056,7 @@ html {
 body {
   min-width: 320px;
   background:
-    radial-gradient(circle at 50% -10%, rgba(216, 255, 69, 0.05), transparent 30rem),
+    radial-gradient(circle at 50% -10%, rgba(226, 179, 84, 0.05), transparent 30rem),
     var(--safe-metal-0);
 }
 
@@ -1091,14 +1091,14 @@ input:focus-visible,
   gap: 12px;
   padding: 8px 16px;
   background: rgba(8, 12, 8, 0.92);
-  border-bottom: 1px solid rgba(216, 255, 69, 0.25);
+  border-bottom: 1px solid rgba(226, 179, 84, 0.25);
 }
 .demo-badge {
   display: inline-flex;
   align-items: center;
   padding: 2px 8px;
   border-radius: 999px;
-  background: #d8ff45;
+  background: #E2B354;
   color: #10140c;
   font-size: 11px;
   font-weight: 800;
@@ -1124,6 +1124,34 @@ input:focus-visible,
 .starter-vault .tactical-vault__readout { display: none; }
 .stake-sizes { display: flex; gap: 8px; }
 .stake-sizes button { min-height: 48px; flex: 1; }
+
+html, body, #root { min-height: 100dvh; background: #0E131F; }
+@media (min-width: 520px) {
+  body { display: flex; justify-content: center; background: #090d16; }
+  #root {
+    width: min(100%, 430px);
+    min-height: 100dvh;
+    box-shadow: 0 0 0 1px #2E3A52, 0 24px 80px rgba(0,0,0,.45);
+  }
+}
+.btn-neon, .btn-secondary, .btn-danger, .icon-button { min-height: 48px; min-width: 48px; }
+.breach-screen, .minigame-bay, .starter-vault { touch-action: manipulation; overscroll-behavior: none; }
+.breach-hud--dots { padding: 8px 12px 4px; }
+.breach-dots { display: flex; gap: 8px; justify-content: center; }
+.breach-dot { width: 10px; height: 10px; border-radius: 50%; background: #2E3A52; }
+.breach-dot--active, .breach-dot--cracked { background: #E2B354; }
+.breach-dot--failed { background: #FF4757; }
+.breach-hud__line { margin: 6px 0 0; text-align: center; color: #94A3B8; font-size: 12px; }
+.minigame-bay { min-height: 70dvh; }
+.minigame-bay__playfield { min-height: 70dvh; }
+.eyebrow { text-transform: none; letter-spacing: 0.02em; }
+.loot-burst { pointer-events: none; position: fixed; inset: 0; }
+.screen-shake { animation: screen-shake .28s ease; }
+@keyframes screen-shake {
+  25% { transform: translateX(-4px); }
+  75% { transform: translateX(4px); }
+}
+.dossier-card__portrait { width: 62px; height: 62px; object-fit: cover; border-radius: 8px; border: 1px solid #2E3A52; }
 
 .starter-vault {
   min-height: 100dvh;
@@ -1167,7 +1195,7 @@ input:focus-visible,
   min-height: calc(var(--safe-nav-height) + env(safe-area-inset-bottom));
   padding-inline: env(safe-area-inset-left) env(safe-area-inset-right);
   padding-bottom: env(safe-area-inset-bottom);
-  border-top: 1px solid rgba(216, 255, 69, 0.18);
+  border-top: 1px solid rgba(226, 179, 84, 0.18);
   background: rgba(12, 15, 12, 0.96);
   box-shadow: 0 -16px 40px rgba(0, 0, 0, 0.52);
   backdrop-filter: blur(18px);
@@ -1222,7 +1250,7 @@ input:focus-visible,
   height: 3px;
   border-radius: 0 0 3px 3px;
   background: var(--safe-secure);
-  box-shadow: 0 0 12px rgba(216, 255, 69, 0.45);
+  box-shadow: 0 0 12px rgba(226, 179, 84, 0.45);
 }
 
 .action-bar {
@@ -1288,7 +1316,7 @@ input:focus-visible,
   color: var(--safe-secure);
   border: 1px solid currentColor;
   border-radius: 8px;
-  background: radial-gradient(circle at 50% 42%, rgba(216, 255, 69, 0.08), transparent 68%);
+  background: radial-gradient(circle at 50% 42%, rgba(226, 179, 84, 0.08), transparent 68%);
   overflow: hidden;
 }
 .game-thumb__svg { width: 82%; height: 82%; }
@@ -1454,7 +1482,7 @@ input:focus-visible,
 
   .app-nav__inner,
   .action-bar {
-    border-inline: 1px solid rgba(216, 255, 69, 0.08);
+    border-inline: 1px solid rgba(226, 179, 84, 0.08);
   }
 }
 
@@ -1474,8 +1502,8 @@ input:focus-visible,
   min-height: 100%;
   padding: 0 16px 40px;
   background:
-    linear-gradient(rgba(216, 255, 69, 0.022) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(216, 255, 69, 0.022) 1px, transparent 1px);
+    linear-gradient(rgba(226, 179, 84, 0.022) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(226, 179, 84, 0.022) 1px, transparent 1px);
   background-size: 28px 28px;
 }
 
@@ -1644,7 +1672,7 @@ input:focus-visible,
   display: grid;
   place-items: center;
   border-radius: 50%;
-  color: #070908;
+  color: #0E131F;
   background: var(--vault-state);
   font-size: 10px;
   font-weight: 900;
@@ -2442,9 +2470,9 @@ input:focus-visible,
   align-items: center;
   gap: 10px;
   padding: 9px 13px;
-  border: 1px solid color-mix(in srgb, var(--safe-breach, #FF5B32), transparent 45%);
+  border: 1px solid color-mix(in srgb, var(--safe-breach, #FF4757), transparent 45%);
   border-radius: 10px;
-  color: var(--safe-breach, #FF5B32);
+  color: var(--safe-breach, #FF4757);
   background: rgba(18, 7, 5, .96);
   box-shadow: 0 10px 30px rgba(0, 0, 0, .55);
   backdrop-filter: blur(6px);
@@ -2457,8 +2485,8 @@ input:focus-visible,
 .under-attack-alert small { color: var(--color-text-dim); font-size: 11px; }
 
 @keyframes under-attack-pulse {
-  0%, 100% { border-color: color-mix(in srgb, var(--safe-breach, #FF5B32), transparent 55%); }
-  50%      { border-color: color-mix(in srgb, var(--safe-breach, #FF5B32), transparent 10%); }
+  0%, 100% { border-color: color-mix(in srgb, var(--safe-breach, #FF4757), transparent 55%); }
+  50%      { border-color: color-mix(in srgb, var(--safe-breach, #FF4757), transparent 10%); }
 }
 /* Only applied when the user has NOT asked for reduced motion. */
 .under-attack-alert--pulse { animation: under-attack-pulse 1.8s ease-in-out infinite; }

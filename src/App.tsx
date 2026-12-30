@@ -15,6 +15,7 @@ import type { GatedSurface } from './game/progression';
 import { isDemoMode } from './services/demoMode';
 import { trackReturnVisit } from './services/analytics';
 import { acceptInvite } from './services/friends';
+import { gameAudio } from './utils/gameFeedback';
 
 const HomeScreen = lazy(() => import('./screens/HomeScreen').then((module) => ({ default: module.HomeScreen })));
 const SecurityScreen = lazy(() => import('./screens/SecurityScreen').then((module) => ({ default: module.SecurityScreen })));
@@ -58,6 +59,11 @@ function App() {
     && new URLSearchParams(window.location.search).get('visualQa') === '1';
   const demo = isDemoMode();
   useEffect(() => { trackReturnVisit(); }, []);
+  useEffect(() => {
+    const unlock = () => { if (gameAudio.isEnabled()) gameAudio.play('ready'); };
+    window.addEventListener('pointerdown', unlock, { once: true });
+    return () => window.removeEventListener('pointerdown', unlock);
+  }, []);
   useEffect(() => {
     const code = new URLSearchParams(window.location.search).get('invite');
     if (code) acceptInvite(code);

@@ -41,7 +41,7 @@ describe('application authentication boundary QA', () => {
     render(<App />);
     // Longer timeout: under full-suite load the HomeScreen heading can
     // take several seconds to settle through lazy loading and mount effects.
-    expect(await screen.findByRole('heading', { name: 'Command vault' }, { timeout: 10000 })).toBeInTheDocument();
+    expect(await screen.findByRole('heading', { name: 'Home' }, { timeout: 10000 })).toBeInTheDocument();
     expect(screen.queryByLabelText('Email')).not.toBeInTheDocument();
   }, 15000);
 });

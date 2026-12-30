@@ -169,8 +169,8 @@ export const HomeScreen = () => {
     <div className={`home-vault ${heistModeActive ? 'danger-mode' : ''}`}>
       <header className="tactical-header">
         <div>
-          <p className="eyebrow">SAFE // VAULT 01</p>
-          <h1>Command vault</h1>
+          <p className="eyebrow">Your vault</p>
+          <h1>Home</h1>
         </div>
         <button className="icon-button" onClick={() => navigate('/profile')} aria-label="Account and settings">
           <Settings size={21} aria-hidden="true" />

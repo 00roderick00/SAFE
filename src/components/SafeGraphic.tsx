@@ -80,7 +80,7 @@ export const SafeGraphic = ({
   const state: VaultState = explicitState ?? (isBeingAttacked ? 'attacking' : isVulnerable ? 'exposed' : 'secure');
   const secure = state === 'secure';
   const breached = state === 'breached';
-  const stateColor = secure ? '#D8FF45' : state === 'recovering' || state === 'exposed' ? '#FFAE42' : '#FF5B32';
+  const stateColor = secure ? '#E2B354' : state === 'recovering' || state === 'exposed' ? '#F5CF7B' : '#FF4757';
   const dialMotion = reduceMotion || secure || breached ? 0 : state === 'attacking' ? 360 : 90;
 
   // Gradient ids are namespaced per instance: several vaults can be on

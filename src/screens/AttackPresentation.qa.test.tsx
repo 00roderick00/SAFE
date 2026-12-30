@@ -110,8 +110,8 @@ describe('continuous breach presentation QA', () => {
 
     const hud = screen.getByRole('complementary', { name: 'Breach status' });
     expect(hud).toHaveTextContent('Chrome Phantom');
-    expect(hud).toHaveTextContent(`-${target.attackFee} TK`);
-    expect(hud).toHaveTextContent(`+${Math.round(payout.netPayout)} TK`);
+    expect(hud).toHaveTextContent(`risk ${target.attackFee}`);
+    expect(hud).toHaveTextContent(`win ${Math.round(payout.netPayout)}`);
     expect(screen.getByRole('progressbar', { name: 'Overall breach progress' })).toHaveAttribute('aria-valuenow', '0');
 
     act(() => { vi.advanceTimersByTime(1_000); });

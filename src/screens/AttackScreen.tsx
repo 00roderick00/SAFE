@@ -237,6 +237,8 @@ export const AttackScreen = () => {
     } else {
       haptics.error();
       gameAudio.play('fail');
+      document.body.classList.add('screen-shake');
+      window.setTimeout(() => document.body.classList.remove('screen-shake'), 280);
     }
     window.setTimeout(() => {
       if (!result.passed) {
@@ -338,7 +340,7 @@ export const AttackScreen = () => {
     <div className="breach-screen">
       <header className="breach-topbar">
         <button className="icon-button" onClick={handleCancel} aria-label="Abandon attack and lose the committed stake"><ArrowLeft size={20} /></button>
-        <div><span className="eyebrow">LIVE BREACH</span><strong>{targetName}</strong></div>
+        <div><span className="eyebrow">Raid</span><strong>{targetName}</strong></div>
         <button className="icon-button" onClick={toggleSound} aria-label={soundEnabled ? 'Mute game sound' : 'Enable game sound'} aria-pressed={soundEnabled}>{soundEnabled ? <Volume2 size={20} /> : <VolumeX size={20} />}</button>
       </header>
 
@@ -400,6 +402,7 @@ export const AttackScreen = () => {
 
           {phase === 'outcome' && settlement && (
             <motion.section key="outcome" className="outcome-panel" initial={{ opacity: 0, scale: .96 }} animate={{ opacity: 1, scale: 1 }}>
+              {settlement.success && <div className="loot-burst" aria-hidden="true"><img src="/art/loot-icon.webp" alt="" width={48} height={48} /></div>}
               <VaultOutcome success={settlement.success} target={targetName} stake={settlement.stake} grossLoot={settlement.grossLoot} platformFee={settlement.platformFee} netLoot={settlement.netLoot} abandoned={settlement.abandoned} voided={settlement.voided} />
               <button className={settlement.success ? 'btn-neon outcome-continue' : 'btn-danger outcome-continue'} onClick={leaveOutcome}>{settlement.success && !getFirstSession().starterDone ? 'Put it in your vault' : settlement.success ? 'Find another target' : settlement.abandoned ? 'Leave heist' : 'Find another target'}</button>
             </motion.section>
