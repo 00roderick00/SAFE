@@ -28,7 +28,8 @@ export const VaultOutcome = ({
   const reducedMotion = useReducedMotion();
   return (
     <div className={`vault-outcome vault-outcome--${success ? 'breached' : 'sealed'}`}>
-      <div className={`outcome-vault${success ? ' outcome-vault--open' : ''}`} aria-hidden="true">
+      <img className="outcome-vault-art" src="/art/vault-hero.webp" alt="" width={120} height={120} />
+      <div className={`outcome-vault${success ? ' outcome-vault--open' : ''}`} aria-hidden="true" hidden>
         <div className="outcome-vault__frame" />
         {/* Interior token chamber, revealed as the door swings open. */}
         {success && (
@@ -60,15 +61,15 @@ export const VaultOutcome = ({
         )}
         {success ? <DoorOpen className="outcome-vault__mark" /> : <LockKeyhole className="outcome-vault__mark" />}
       </div>
-      <StateBadge state={success ? 'breached' : 'failed'} label={success ? 'Full breach' : voided ? 'Raid voided' : abandoned ? 'Attack abandoned' : 'Vault sealed'} />
-      <h2>{success ? `You won ${Math.round(netLoot).toLocaleString()} valuables` : voided ? 'Nothing lost' : `You lost ${Math.round(stake).toLocaleString()} TK`}</h2>
+      <StateBadge state={success ? 'cracked' : 'failed'} label={success ? 'Lock cracked' : voided ? 'Raid voided' : abandoned ? 'Attack abandoned' : 'Vault sealed'} />
+      <h2>{success ? `You won ${Math.round(netLoot).toLocaleString()} valuables` : voided ? 'Nothing lost' : stake <= 0 ? 'The vault held' : `You lost ${Math.round(stake).toLocaleString()} TK`}</h2>
       <p className="outcome-subhead">{success ? `You cracked every lock on ${target}.` : voided ? 'A lock could not load, so this raid does not count. Your stake was returned.' : abandoned ? 'You backed out after committing the stake.' : `A lock on ${target} held.`}</p>
       {success ? (
-        <div className="outcome-reward"><Coins size={24} /><span>VALUABLES RECEIVED</span><strong>+{Math.round(netLoot).toLocaleString()}</strong></div>
+        <div className="outcome-reward"><Coins size={24} /><span>Valuables received</span><strong>+{Math.round(netLoot).toLocaleString()}</strong></div>
       ) : voided ? (
-        <div className="outcome-reward"><Coins size={24} /><span>STAKE RETURNED</span><strong>+{Math.round(stake).toLocaleString()} TK</strong><small>Update your app to raid this target.</small></div>
+        <div className="outcome-reward"><Coins size={24} /><span>Stake returned</span><strong>+{Math.round(stake).toLocaleString()} TK</strong><small>Update your app to raid this target.</small></div>
       ) : (
-        <div className="outcome-loss"><AlertTriangle size={24} /><span>{abandoned ? 'STAKE FORFEITED' : 'STAKE DEDUCTED'}</span><strong>-{Math.round(stake).toLocaleString()} TK</strong><small>{abandoned ? 'You backed out — the committed stake is forfeited.' : 'One lock held. Every lock is required for a payout.'}</small></div>
+        <div className="outcome-loss"><AlertTriangle size={24} /><span>{abandoned ? 'Stake forfeited' : stake <= 0 ? 'No stake' : 'Stake deducted'}</span><strong>{stake <= 0 ? '0 TK' : `-${Math.round(stake).toLocaleString()} TK`}</strong><small>{abandoned ? 'The committed stake is forfeited.' : stake <= 0 ? 'This practice raid had no stake.' : 'One lock held. Every lock is required for a payout.'}</small></div>
       )}
       {success && (
         <dl className="outcome-settlement">

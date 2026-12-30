@@ -139,8 +139,8 @@ export const SafeDialLock = ({ difficulty, seed, onComplete }: MiniGameProps) =>
       status={status}
       statusTone={statusTone}
       controls={<>
-        <button className={`game-control dial-control ${currentTarget?.direction === 'ccw' ? 'recommended' : ''}`} onClick={() => rotate('ccw')} aria-label="Turn dial counterclockwise"><RotateCcw /><span>Counterclockwise</span><kbd>←</kbd></button>
-        <button className={`game-control dial-control ${currentTarget?.direction === 'cw' ? 'recommended' : ''}`} onClick={() => rotate('cw')} aria-label="Turn dial clockwise"><RotateCw /><span>Clockwise</span><kbd>→</kbd></button>
+        <button className={`game-control dial-control ${currentTarget?.direction === 'ccw' ? 'recommended' : ''}`} onClick={() => rotate('ccw')} aria-label="Turn dial counterclockwise"><RotateCcw /><span>Left</span></button>
+        <button className={`game-control dial-control ${currentTarget?.direction === 'cw' ? 'recommended' : ''}`} onClick={() => rotate('cw')} aria-label="Turn dial clockwise"><RotateCw /><span>Right</span></button>
       </>}
     >
       <div className="safe-dial-game">
@@ -159,10 +159,10 @@ export const SafeDialLock = ({ difficulty, seed, onComplete }: MiniGameProps) =>
             const angle = number / dialNumbers * 360;
             return <i key={number} className={number % 5 === 0 ? 'major' : ''} style={{ transform: `rotate(${angle}deg)` }}>{number % 5 === 0 && <b style={{ transform: `rotate(${-angle + dialPosition / dialNumbers * 360}deg)` }}>{number}</b>}</i>;
           })}
-          <span><small>POSITION</small><strong>{dialPosition}</strong></span>
+          <span><small>Position</small><strong>{dialPosition}</strong></span>
         </div>
       </div>
-      <ol className="dial-code-rail" aria-label="Combination sequence">{code.map((step, index) => <li key={`${step.num}-${index}`} className={index < currentStep ? 'accepted' : index === currentStep ? 'active' : ''}><span>{index < currentStep ? 'ACCEPTED' : index === currentStep ? 'ACTIVE' : 'PENDING'}</span><b>{step.direction === 'cw' ? 'CW' : 'CCW'} {step.num}</b></li>)}</ol>
+      <ol className="dial-code-rail" aria-label="Combination sequence">{code.map((step, index) => <li key={`${step.num}-${index}`} className={index < currentStep ? 'accepted' : index === currentStep ? 'active' : ''}><span>{index < currentStep ? 'Done' : index === currentStep ? 'Now' : 'Next'}</span><b>{step.direction === 'cw' ? 'Right' : 'Left'} {step.num}</b></li>)}</ol>
     </MiniGameChrome>
   );
 };

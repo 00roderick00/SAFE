@@ -36,11 +36,12 @@ export const FitLockScreen = () => {
 
   return (
     <div className="starter-vault">
-      <h1>Your valuable is in the vault.</h1>
-      <p>Pick one lock to put on the door.</p>
+      <img src="/art/vault-hero.webp" alt="" width={160} height={160} />
+      <h1>Fit a lock</h1>
+      <p className="ds-caption">Your valuable is in the vault.</p>
       <div className="fit-lock-choices">
         {CHOICES.map((choice) => (
-          <button key={choice.type} className={picked === choice.type ? 'btn-neon' : 'btn-secondary'} onClick={() => setPicked(choice.type)}>
+          <button key={choice.type} className={`btn-secondary ${picked === choice.type ? 'is-selected' : ''}`} onClick={() => setPicked(choice.type)}>
             {choice.label}
           </button>
         ))}

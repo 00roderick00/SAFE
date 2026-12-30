@@ -182,6 +182,41 @@ export const GamePickerScreen = () => {
 
   const previewType = (selectedCustom?.base_engine ?? selectedType) as ModuleType;
   const previewConfig = selectedCustom ? (selectedCustom.mode === 'dsl_program' ? selectedCustom.dsl_program : selectedCustom.config) : undefined;
+  const demoLocks: ModuleType[] = ['safedial', 'pattern', 'keypad', 'colorcode'];
+
+  if (isDemoMode()) {
+    return (
+      <div className="defense-picker ds-screen">
+        <header className="ds-header tactical-header">
+          <button className="icon-button" onClick={() => navigate('/security')} aria-label="Back to defense configuration"><ArrowLeft size={20} /></button>
+          <h1>Lock {index + 1}</h1>
+          <span style={{ width: 48 }} />
+        </header>
+        <div className="ds-hero">
+          <GameEmblem type={selectedType} />
+          <h2>{MODULE_CONFIG[selectedType as keyof typeof MODULE_CONFIG]?.name ?? 'Lock'}</h2>
+          <p className="ds-caption">Pick a raid lock for this slot.</p>
+        </div>
+        <div className="picker-lock-list">
+          {demoLocks.map((type) => (
+            <button
+              key={type}
+              type="button"
+              className={`btn-secondary ${selectedType === type ? 'is-selected' : ''}`}
+              onClick={() => selectBuiltIn(type)}
+            >
+              {MODULE_CONFIG[type as keyof typeof MODULE_CONFIG].name}
+            </button>
+          ))}
+        </div>
+        <div className="ds-stack">
+          <button className="btn-neon" onClick={() => void handleSave()} disabled={saving}>
+            {saving ? 'Saving…' : 'Save lock'}
+          </button>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="defense-picker">

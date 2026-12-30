@@ -2,7 +2,7 @@ import { useNavigate } from 'react-router-dom';
 import { usePlayerStore } from '../store/playerStore';
 import { useHeistStore } from '../store/heistStore';
 import { isDemoMode } from '../services/demoMode';
-import { demoApi, startDemoSession, demoSessionActive } from '../services/demoBackend';
+import { startDemoSession, demoSessionActive } from '../services/demoBackend';
 import { track } from '../services/analytics';
 import { haptics } from '../utils/haptics';
 
@@ -26,13 +26,12 @@ export const StarterVaultScreen = () => {
       track('onboarding_step', { step: 'starter_failed' });
       console.warn(error);
     }
-    void demoApi;
   };
 
   return (
     <div className="starter-vault">
-      <p className="starter-vault__tokens">{balance.toLocaleString()} tokens</p>
-      <img src="/art/vault-hero.webp" alt="Starter vault" width={240} height={240} />
+      <p className="starter-vault__tokens">{balance.toLocaleString()} TK</p>
+      <img src="/art/vault-hero.webp" alt="Starter vault" width={200} height={200} />
       <h1>A vault is waiting.</h1>
       <button className="btn-neon starter-vault__cta" onClick={() => void crack()}>Crack this vault</button>
     </div>

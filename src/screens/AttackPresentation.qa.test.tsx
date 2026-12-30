@@ -116,10 +116,10 @@ describe('continuous breach presentation QA', () => {
 
     act(() => { vi.advanceTimersByTime(1_000); });
     fireEvent.click(screen.getByRole('button', { name: 'Pass lock' }));
-    expect(screen.getByRole('heading', { name: 'Bolt retracted' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Lock cracked' })).toBeInTheDocument();
 
     act(() => { vi.advanceTimersByTime(1_100); });
-    expect(screen.getByText('VALUABLES RECEIVED').parentElement).toHaveTextContent(`+${Math.round(payout.netPayout)}`);
+    expect(screen.getByText('Valuables received').parentElement).toHaveTextContent(`+${Math.round(payout.netPayout)}`);
     expect(screen.getByText('You keep')).toBeInTheDocument();
     expect(usePlayerStore.getState().safeBalance).toBe(balanceBefore);
   });
@@ -130,11 +130,11 @@ describe('continuous breach presentation QA', () => {
 
     act(() => { vi.advanceTimersByTime(1_000); });
     fireEvent.click(screen.getByRole('button', { name: 'Fail lock' }));
-    expect(screen.getByRole('heading', { name: 'Bolt slammed shut' })).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Lock held' })).toBeInTheDocument();
     expect(screen.getByText(/stake will be lost/i)).toBeInTheDocument();
 
     act(() => { vi.advanceTimersByTime(1_100); });
-    expect(screen.getByText('STAKE DEDUCTED').parentElement).toHaveTextContent(`-${target.attackFee} TK`);
+    expect(screen.getByText('Stake deducted').parentElement).toHaveTextContent(`-${target.attackFee} TK`);
     expect(usePlayerStore.getState().safeBalance).toBe(balanceBefore - target.attackFee);
   });
 });

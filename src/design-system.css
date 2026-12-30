@@ -1,0 +1,1692 @@
+/* SAFE design system — navy and brass vault.
+   Type: 12 / 16 / 20 / 28. Weights: 500 / 700. Spacing: 8px grid. */
+
+:root {
+  --ds-bg: #0E131F;
+  --ds-panel: #1B2333;
+  --ds-border: #2E3A52;
+  --ds-brass: #E2B354;
+  --ds-brass-hi: #F5CF7B;
+  --ds-success: #2ED573;
+  --ds-alert: #FF4757;
+  --ds-text: #F4F1EA;
+  --ds-muted: #94A3B8;
+  --ds-ink: #0E131F;
+  --ds-space-1: 8px;
+  --ds-space-2: 16px;
+  --ds-space-3: 24px;
+  --ds-space-4: 32px;
+  --ds-space-5: 40px;
+  --ds-space-6: 48px;
+  --ds-radius: 16px;
+  --ds-radius-sm: 8px;
+  --ds-phone: 390px;
+  --ds-shadow: 0 16px 40px rgba(0, 0, 0, 0.45);
+  --ds-inset: inset 0 1px 0 rgba(245, 207, 123, 0.08);
+  --font-primary: Inter, ui-sans-serif, system-ui, sans-serif;
+  --font-display: Inter, ui-sans-serif, system-ui, sans-serif;
+  --font-body: Inter, ui-sans-serif, system-ui, sans-serif;
+  --safe-nav-height: 64px;
+  --safe-action-height: 80px;
+  --safe-content-width: 390px;
+}
+
+html, body, #root {
+  background: var(--ds-bg);
+  color: var(--ds-text);
+  font-family: var(--font-primary);
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 1.4;
+}
+
+body {
+  background:
+    radial-gradient(ellipse at 50% -20%, rgba(226, 179, 84, 0.12), transparent 42%),
+    radial-gradient(ellipse at 80% 110%, rgba(46, 58, 82, 0.55), transparent 40%),
+    var(--ds-bg);
+}
+
+h1, .ds-display {
+  margin: 0;
+  font-size: 28px;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  line-height: 1.15;
+  text-transform: none;
+  font-family: var(--font-primary);
+}
+
+h2, .ds-title {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1.2;
+  text-transform: none;
+  font-family: var(--font-primary);
+}
+
+h3, p, button, input, select, label, li, dt, dd, strong, span, small, em {
+  font-family: inherit;
+}
+
+.ds-caption,
+.eyebrow,
+small,
+.section-label {
+  font-size: 12px !important;
+  font-weight: 500 !important;
+  letter-spacing: 0.04em;
+  text-transform: none !important;
+  color: var(--ds-muted);
+}
+
+.tactical-header h1,
+.section-title-row h2,
+.font-display {
+  font-family: var(--font-primary) !important;
+  text-transform: none !important;
+  font-weight: 700 !important;
+}
+
+.tactical-header h1 { font-size: 20px !important; }
+.section-title-row h2 { font-size: 20px !important; }
+
+/* Phone frame on tablet/desktop */
+@media (min-width: 520px) {
+  html, body {
+    min-height: 100dvh;
+    background:
+      radial-gradient(ellipse at 50% 0%, rgba(226, 179, 84, 0.16), transparent 36%),
+      linear-gradient(180deg, #10182a 0%, #0a0f1a 55%, #070b14 100%);
+  }
+
+  body {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 8px;
+  }
+
+  #root {
+    width: var(--ds-phone);
+    height: calc(100dvh - 16px);
+    min-height: 0;
+    overflow: hidden;
+    border-radius: 32px;
+    border: 1px solid rgba(226, 179, 84, 0.28);
+    box-shadow:
+      0 0 0 8px rgba(14, 19, 31, 0.9),
+      0 24px 80px rgba(0, 0, 0, 0.55),
+      inset 0 1px 0 rgba(245, 207, 123, 0.12);
+    transform: translateZ(0);
+    background: var(--ds-bg);
+  }
+}
+
+.app-shell,
+.starter-vault,
+.breach-screen,
+.log-screen,
+.home-vault,
+.heist-dossiers,
+.heist-briefing,
+.defense-screen {
+  min-height: 100%;
+  height: 100%;
+  background:
+    linear-gradient(180deg, rgba(27, 35, 51, 0.35), transparent 28%),
+    var(--ds-bg);
+}
+
+.app-shell {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 100%;
+  overflow: hidden;
+}
+
+@media (min-width: 520px) {
+  .app-shell,
+  .starter-vault,
+  .breach-screen {
+    min-height: 100% !important;
+    height: 100% !important;
+  }
+}
+
+.app-main {
+  flex: 1;
+  min-height: 0 !important;
+  overflow: auto;
+  padding-bottom: 8px;
+  position: relative;
+  z-index: 1;
+}
+
+.app-canvas {
+  width: 100%;
+  max-width: none;
+  min-height: 100%;
+  margin: 0;
+  border: 0;
+  background: transparent;
+  overflow-x: hidden;
+}
+
+.app-canvas {
+  overflow: visible;
+  height: auto;
+  min-height: 100%;
+}
+
+.app-nav {
+  position: relative;
+  flex: none;
+  z-index: 40;
+  background: #0E131F;
+  min-height: calc(var(--safe-nav-height) + env(safe-area-inset-bottom));
+  padding: 0 8px env(safe-area-inset-bottom);
+  border-top: 1px solid var(--ds-border);
+  background: rgba(14, 19, 31, 0.94);
+  box-shadow: 0 -12px 32px rgba(0, 0, 0, 0.35);
+  backdrop-filter: blur(16px);
+}
+
+.app-nav__inner {
+  width: 100%;
+  height: var(--safe-nav-height);
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0;
+}
+
+.app-nav__inner.is-five {
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+
+.app-nav__item {
+  color: var(--ds-muted);
+}
+
+.app-nav__item span:not(.app-nav__indicator) {
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.app-nav__indicator {
+  background: var(--ds-brass);
+  box-shadow: none;
+}
+
+.demo-badge-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 16px;
+  background: rgba(27, 35, 51, 0.92);
+  border-bottom: 1px solid var(--ds-border);
+}
+
+.demo-badge {
+  padding: 4px 8px;
+  border-radius: 999px;
+  background: transparent;
+  color: var(--ds-brass);
+  border: 1px solid rgba(226, 179, 84, 0.4);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: none;
+}
+
+/* Cards, buttons, icons */
+.ds-card,
+.card-clean,
+.card-surface,
+.card-bordered,
+.next-action-panel,
+.state-frame,
+.dossier-card,
+.log-entry,
+.equipped-lock {
+  background: linear-gradient(180deg, #212b40 0%, var(--ds-panel) 100%) !important;
+  border: 1px solid var(--ds-border) !important;
+  border-radius: var(--ds-radius) !important;
+  box-shadow: var(--ds-inset), 0 8px 24px rgba(0, 0, 0, 0.22);
+  clip-path: none !important;
+}
+
+.btn-neon,
+.btn-primary,
+.starter-vault__cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 0 24px;
+  border: 0;
+  border-radius: 16px;
+  background: linear-gradient(180deg, var(--ds-brass-hi), var(--ds-brass));
+  color: var(--ds-ink);
+  font-size: 16px;
+  font-weight: 700;
+  box-shadow: 0 8px 20px rgba(226, 179, 84, 0.22);
+}
+
+.btn-secondary,
+.btn-danger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 0 16px;
+  border-radius: 16px;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.btn-secondary {
+  background: var(--ds-panel);
+  color: var(--ds-text);
+  border: 1px solid var(--ds-border);
+}
+
+.btn-danger {
+  background: var(--ds-alert);
+  color: #fff;
+  border: 0;
+}
+
+.icon-button {
+  width: 48px;
+  height: 48px;
+  min-width: 48px;
+  min-height: 48px;
+  display: inline-grid;
+  place-items: center;
+  border: 1px solid var(--ds-border);
+  border-radius: 16px;
+  background: var(--ds-panel);
+  color: var(--ds-text);
+  clip-path: none;
+}
+
+.text-button {
+  min-height: 44px;
+  color: var(--ds-muted);
+  font-size: 16px;
+  font-weight: 500;
+  background: transparent;
+}
+
+.ds-header,
+.tactical-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 64px;
+  padding: 16px;
+  padding-top: max(16px, env(safe-area-inset-top));
+}
+
+.ds-header h1,
+.tactical-header h1 {
+  font-size: 20px !important;
+}
+
+.ds-screen {
+  display: flex;
+  flex-direction: column;
+  min-height: 100%;
+  padding-bottom: 16px;
+}
+
+.ds-hero {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  padding: 8px 16px 16px;
+  text-align: center;
+}
+
+.ds-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 0 16px 16px;
+}
+
+.ds-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.ds-metrics {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  width: 100%;
+}
+
+.ds-metric {
+  padding: 16px;
+  text-align: left;
+}
+
+.ds-metric span {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--ds-muted);
+  font-size: 12px;
+}
+
+.ds-metric strong {
+  display: block;
+  margin-top: 8px;
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--ds-text);
+}
+
+.action-bar {
+  position: sticky;
+  bottom: 0;
+  width: 100%;
+  margin: 0;
+  padding: 16px;
+  background: linear-gradient(to top, var(--ds-bg) 70%, transparent);
+}
+
+.home-vault {
+  padding: 0 0 16px;
+  background: transparent;
+}
+
+.tactical-vault__readout,
+.home-vault .tactical-vault__readout {
+  display: none !important;
+}
+
+.home-vault main,
+.ds-stack {
+  padding-left: 16px;
+  padding-right: 16px;
+}
+
+.vault-metrics {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin: 0;
+  border: 0;
+  background: transparent;
+}
+
+.vault-metrics > div {
+  padding: 16px;
+  background: linear-gradient(180deg, #212b40 0%, var(--ds-panel) 100%);
+  border: 1px solid var(--ds-border);
+  border-radius: var(--ds-radius);
+}
+
+.vault-metrics span {
+  color: var(--ds-muted);
+  font-size: 12px;
+}
+
+.vault-metrics strong {
+  display: block;
+  margin-top: 8px;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.starter-vault {
+  min-height: 100%;
+  justify-content: center;
+  gap: 24px;
+  padding: 32px 24px;
+  background:
+    radial-gradient(circle at 50% 28%, rgba(226, 179, 84, 0.12), transparent 36%),
+    var(--ds-bg);
+}
+
+.starter-vault img {
+  width: 200px;
+  height: 200px;
+  object-fit: contain;
+  filter: drop-shadow(0 16px 32px rgba(0, 0, 0, 0.45));
+}
+
+.starter-vault h1 {
+  font-size: 28px;
+}
+
+.starter-vault__tokens {
+  font-size: 16px;
+  font-weight: 500;
+  color: var(--ds-muted);
+}
+
+.fit-lock-choices {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 8px;
+  width: 100%;
+}
+
+.fit-lock-choices button {
+  width: 100%;
+}
+
+.breach-screen {
+  display: flex;
+  flex-direction: column;
+  min-height: 100%;
+  height: 100%;
+  background: var(--ds-bg);
+}
+
+.breach-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 16px;
+}
+
+.breach-hud--dots {
+  padding: 8px 16px 16px;
+}
+
+.breach-hud__line {
+  margin: 8px 0 0;
+  color: var(--ds-muted);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.minigame-bay,
+.minigame-bay__playfield {
+  min-height: 0;
+}
+
+.minigame-bay__label {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 16px;
+  color: var(--ds-muted);
+  font-size: 12px;
+}
+
+.minigame-bay__label span:last-child {
+  text-align: right;
+  max-width: 62%;
+}
+
+.outcome-panel,
+.lock-feedback,
+.settling-panel,
+.lock-brief {
+  padding: 16px;
+}
+
+.vault-outcome h2 {
+  font-size: 28px;
+  text-transform: none;
+}
+
+.dossier-list {
+  display: flex;
+  gap: 16px;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  padding: 0 16px 16px;
+}
+
+.dossier-list > * {
+  flex: 0 0 calc(100% - 32px);
+  scroll-snap-align: center;
+}
+
+.dossier-card {
+  padding: 16px;
+  text-align: left;
+  overflow: hidden;
+}
+
+.dossier-card__portrait {
+  width: 64px;
+  height: 64px;
+  object-fit: cover;
+  border-radius: 16px;
+  border: 1px solid var(--ds-border);
+}
+
+.dossier-card strong {
+  font-size: 20px;
+  font-weight: 700;
+}
+
+.heist-dossiers,
+.heist-briefing,
+.log-screen,
+.defense-screen {
+  padding-bottom: 16px;
+}
+
+.target-search,
+.exposure-strip,
+.dossier-legend,
+.practice-notice {
+  margin: 0 16px 16px;
+}
+
+.target-search input,
+input[type='search'],
+input[type='text'],
+select {
+  min-height: 48px;
+  border-radius: 16px;
+  border: 1px solid var(--ds-border);
+  background: var(--ds-panel);
+  color: var(--ds-text);
+  font-size: 16px;
+  font-weight: 500;
+  padding: 0 16px;
+}
+
+.attack-sheet,
+.locked-sheet,
+.unlock-announce {
+  background: var(--ds-panel) !important;
+  border: 1px solid var(--ds-border) !important;
+  border-radius: 24px 24px 0 0 !important;
+  color: var(--ds-text);
+}
+
+.confirmation-backdrop,
+.locked-sheet-backdrop,
+.unlock-announce-backdrop {
+  background: rgba(7, 10, 18, 0.72);
+}
+
+.state-badge {
+  border-radius: 999px !important;
+  clip-path: none !important;
+  text-transform: none !important;
+  font-size: 12px !important;
+  font-weight: 500 !important;
+  letter-spacing: 0 !important;
+}
+
+.state-warning,
+.state-exposed,
+.state-attacking,
+.state-breached,
+.state-cracked,
+.state-failed {
+  clip-path: none !important;
+  border-style: solid !important;
+}
+
+.honest-empty,
+.log-empty {
+  padding: 24px 16px;
+  border: 1px solid var(--ds-border);
+  border-radius: var(--ds-radius);
+  background: var(--ds-panel);
+  color: var(--ds-muted);
+  box-shadow: var(--ds-inset);
+}
+
+@media (min-width: 900px) {
+  :root { --safe-content-width: 390px; }
+}
+
+.minigame-bay,
+.pattern-lock,
+.safe-dial-game,
+.keypad-game,
+.color-code-game {
+  border: 0;
+}
+
+.pattern-lock, .safe-dial-game, .keypad-game {
+  background: transparent;
+}
+
+.route-loading {
+  min-height: 100%;
+  display: grid;
+  place-items: center;
+  color: var(--ds-muted);
+}
+
+/* Keep leftover tactical chrome from fighting the system */
+.grid-bg,
+.home-vault {
+  background-image: none;
+}
+
+.neon-text-primary {
+  text-shadow: none;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+img {
+  max-width: 100%;
+}
+
+button, a, p, h1, h2, h3, strong, li, label {
+  overflow-wrap: break-word;
+}
+
+/* The app is always a phone column. Viewport-based desktop grids in
+   index.css must not fire inside the 390px frame. */
+.home-vault,
+.heist-dossiers,
+.defense-screen,
+.log-screen {
+  padding-inline: 0 !important;
+}
+
+.home-vault > main,
+.ds-hero {
+  display: flex !important;
+  flex-direction: column !important;
+  align-items: stretch !important;
+  width: 100%;
+  grid-template-columns: none !important;
+}
+
+.ds-hero img,
+.ds-hero h2,
+.ds-hero .ds-caption,
+.ds-hero .icon-button,
+.ds-hero .text-button {
+  align-self: center;
+}
+
+.home-vault {
+  display: flex;
+  flex-direction: column;
+  min-height: 100%;
+}
+
+.home-vault > main {
+  flex: 1;
+  padding: 8px 16px 16px;
+}
+
+.ds-hero > .chip-row,
+.home-vault .chip-row,
+.home-vault main > div {
+  align-self: center;
+}
+
+.vault-metrics span {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.vault-metrics {
+  width: 100%;
+  grid-template-columns: 1fr 1fr !important;
+}
+
+.vault-metrics span,
+.vault-metrics strong {
+  white-space: normal;
+  overflow: visible;
+  text-overflow: unset;
+  letter-spacing: 0;
+  text-transform: none;
+  font-size: 12px;
+}
+
+.vault-metrics strong {
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.home-vault .action-bar,
+.action-bar {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: auto;
+  background: var(--ds-bg);
+  z-index: 5;
+}
+
+.vault-metrics > div {
+  padding: 12px !important;
+}
+
+@media (max-height: 820px) {
+  .home-vault main > div svg,
+  .tactical-vault {
+    max-width: 148px;
+  }
+
+  .defense-screen .ds-header {
+    min-height: 48px;
+    padding: 8px 16px;
+  }
+
+  .defense-screen .ds-metric {
+    padding: 8px 12px;
+  }
+
+  .equipped-lock {
+    padding: 8px 12px !important;
+    gap: 8px !important;
+  }
+
+  .equipped-lock__actions button {
+    min-height: 44px !important;
+  }
+}
+
+.home-vault .action-bar button,
+.action-bar button {
+  width: 100%;
+  border-radius: 16px;
+}
+
+.dossier-list {
+  display: flex !important;
+  flex-direction: row !important;
+  grid-template-columns: none !important;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+}
+
+.dossier-list > * {
+  flex: 0 0 calc(100% - 8px) !important;
+  min-height: 0 !important;
+}
+
+.dossier-card__head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.dossier-locks {
+  display: flex;
+  gap: 8px;
+}
+
+.dossier-locks span {
+  flex: 1;
+  min-width: 0;
+}
+
+.dossier-locks small {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.difficulty-mark {
+  max-width: none;
+  text-transform: none;
+  font-size: 12px;
+  font-weight: 500;
+}
+
+@media (min-width: 700px) {
+  .home-vault { padding-inline: 0 !important; }
+  .home-vault > main { display: flex !important; grid-template-columns: none !important; }
+  .heist-dossiers { padding-inline: 0 !important; }
+  .dossier-list { display: flex !important; grid-template-columns: none !important; }
+}
+
+.more-sheet {
+  position: fixed;
+  inset: 0;
+  z-index: 80;
+  display: flex;
+  align-items: flex-end;
+  background: rgba(7, 10, 18, 0.72);
+}
+
+.more-sheet__panel {
+  width: 100%;
+  padding: 24px 16px calc(24px + env(safe-area-inset-bottom));
+  background: var(--ds-panel);
+  border-top: 1px solid var(--ds-border);
+  border-radius: 24px 24px 0 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.more-sheet__panel button,
+.more-sheet__panel a {
+  width: 100%;
+  justify-content: flex-start;
+}
+
+.chip-row {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+.ds-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 32px;
+  padding: 0 12px;
+  border-radius: 999px;
+  border: 1px solid var(--ds-border);
+  background: var(--ds-panel);
+  color: var(--ds-muted);
+  font-size: 12px;
+  font-weight: 500;
+}
+
+.list-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 16px;
+}
+
+.list-row strong {
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.list-row span {
+  color: var(--ds-muted);
+  font-size: 12px;
+}
+
+.list-row > div {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  min-width: 0;
+  flex: 1;
+}
+
+.list-row strong,
+.list-row span {
+  display: block;
+  max-width: 100%;
+}
+
+/* Remaining polish: clip the phone frame, kill leftover desktop grids,
+   and restyle unfinished chrome so every screen uses the same system. */
+html, body, #root {
+  overflow-x: hidden;
+}
+
+#root {
+  position: relative;
+  overflow: hidden;
+}
+
+.app-canvas,
+.heist-dossiers,
+.defense-screen,
+.log-screen,
+.breach-screen,
+.starter-vault,
+.defense-picker {
+  overflow-x: hidden;
+}
+
+.starter-vault,
+.breach-screen,
+.defense-picker {
+  min-height: 100% !important;
+  height: 100%;
+}
+
+.honest-empty,
+.log-empty {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.honest-empty strong,
+.log-empty strong {
+  color: var(--ds-text);
+  font-size: 16px;
+  font-weight: 700;
+}
+
+h3 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.eyebrow,
+.dossier-card__identity strong,
+.equipped-lock__copy h3,
+.breach-topbar strong,
+.attack-sheet h2,
+.outcome-reward span,
+.outcome-loss span {
+  text-transform: none !important;
+  letter-spacing: 0 !important;
+  font-weight: 700 !important;
+}
+
+.dossier-card__identity strong,
+.attack-sheet h2 {
+  font-size: 20px !important;
+}
+
+.dossier-card__identity small,
+.dossier-card__flavor,
+.dossier-locks small,
+.dossier-card__foot,
+.dossier-economy small,
+.dossier-economy b,
+.equipped-lock__copy > span,
+.equipped-lock__actions button,
+.defense-summary__score span,
+.defense-summary__intel span,
+.defense-summary__intel b,
+.minigame-bay__label,
+.breach-hud__line,
+.attack-sheet__rule {
+  font-size: 12px !important;
+  font-weight: 500 !important;
+  letter-spacing: 0 !important;
+  text-transform: none !important;
+}
+
+.dossier-economy b,
+.defense-summary__score strong {
+  font-size: 16px !important;
+  font-weight: 700 !important;
+}
+
+.defense-summary {
+  display: flex !important;
+  flex-direction: column;
+  gap: 16px;
+  padding: 16px;
+}
+
+.defense-summary__score {
+  min-height: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 8px 12px;
+  color: var(--ds-text);
+}
+
+.defense-summary__score strong {
+  font-size: 28px !important;
+  line-height: 1.1;
+}
+
+.defense-summary__intel {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.defense-summary__intel span {
+  padding: 12px !important;
+  border: 1px solid var(--ds-border) !important;
+  border-radius: 12px;
+  background: rgba(14, 19, 31, 0.35);
+}
+
+.defense-mix {
+  padding: 16px !important;
+}
+
+.equipped-lock {
+  min-height: 0 !important;
+  padding: 16px !important;
+  display: grid !important;
+  grid-template-columns: 48px 1fr !important;
+  grid-template-rows: auto auto !important;
+  gap: 12px !important;
+}
+
+.equipped-lock > .game-emblem { grid-column: 1; grid-row: 1; }
+
+.equipped-lock__index {
+  display: none !important;
+}
+
+.equipped-lock > .game-emblem {
+  width: 48px;
+  height: 48px;
+}
+
+.equipped-lock__copy { grid-column: 2; grid-row: 1; }
+
+.equipped-lock__actions {
+  grid-column: 1 / -1 !important;
+  grid-row: 2 !important;
+  display: grid !important;
+  grid-template-columns: 1fr 1fr 48px 48px !important;
+  gap: 8px !important;
+}
+
+.equipped-lock__actions button {
+  min-height: 48px !important;
+  border-radius: 12px !important;
+  background: var(--ds-bg) !important;
+  color: var(--ds-text) !important;
+  border: 1px solid var(--ds-border) !important;
+}
+
+.section-title-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.fit-lock-choices button.is-selected {
+  border-color: var(--ds-brass);
+  color: var(--ds-brass-hi);
+  box-shadow: inset 0 0 0 1px var(--ds-brass);
+}
+
+.invite-link {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 100%;
+}
+
+.confirmation-backdrop,
+.locked-sheet-backdrop,
+.unlock-announce-backdrop,
+.defense-test-backdrop,
+.game-preview-backdrop,
+.more-sheet,
+.loot-burst {
+  position: absolute !important;
+}
+
+@media (min-width: 520px) {
+  #root {
+    position: relative;
+  }
+}
+
+.attack-sheet,
+.locked-sheet,
+.defense-test-modal,
+.game-preview-modal {
+  width: 100%;
+  max-width: 390px;
+}
+
+.defense-test-modal h2,
+.game-preview-modal h2,
+.test-sequence-rail,
+.test-note {
+  text-transform: none !important;
+  letter-spacing: 0 !important;
+}
+
+.defense-test-backdrop,
+.game-preview-backdrop {
+  padding: 16px;
+}
+
+.outcome-vault-art {
+  width: 120px;
+  height: 120px;
+  object-fit: contain;
+  margin: 0 auto 8px;
+}
+
+.outcome-vault[hidden] {
+  display: none !important;
+}
+
+.dial-code-rail {
+  grid-template-columns: repeat(auto-fit, minmax(88px, 1fr)) !important;
+}
+
+.dial-code-rail span,
+.dial-code-rail b {
+  font-size: 12px !important;
+  text-transform: none !important;
+  overflow: visible !important;
+  text-overflow: unset !important;
+  white-space: normal !important;
+}
+
+.defense-screen {
+  padding-bottom: 32px;
+}
+
+.defense-screen .ds-stack {
+  gap: 12px;
+}
+
+.defense-screen .ds-metrics {
+  grid-template-columns: 1fr 1fr 1fr;
+}
+
+.defense-screen .ds-metric {
+  padding: 12px;
+}
+
+.defense-screen .equipped-lock {
+  padding: 12px !important;
+}
+
+.defense-screen .defense-mix {
+  padding: 12px !important;
+}
+
+.defense-screen .ds-header {
+  min-height: 56px;
+  padding: 8px 16px;
+}
+
+.defense-mix h2 {
+  margin-bottom: 8px;
+}
+
+.mix-tags {
+  margin: 8px 0 0 !important;
+}
+
+.confirmation-backdrop {
+  align-items: flex-end;
+}
+
+.attack-sheet {
+  max-height: calc(100% - 16px) !important;
+  overflow-y: auto;
+  padding: 24px 16px 16px !important;
+  border-top: 1px solid var(--ds-border) !important;
+  background: var(--ds-panel) !important;
+  margin-bottom: 0;
+}
+
+.confirmation-backdrop {
+  padding-bottom: 0;
+}
+
+.attack-sheet h2 {
+  font-size: 20px !important;
+  margin: 0 40px 16px 0 !important;
+}
+
+.settlement-choice .state-frame {
+  min-height: 0 !important;
+  padding: 12px !important;
+}
+
+.settlement-choice .state-frame span,
+.settlement-choice__or {
+  text-transform: none !important;
+  font-size: 12px !important;
+  font-weight: 500 !important;
+}
+
+.attack-sheet__actions {
+  position: sticky;
+  bottom: 0;
+  padding-top: 8px;
+  background: var(--ds-panel);
+}
+
+.loot-burst {
+  position: relative !important;
+  inset: auto !important;
+  display: grid;
+  place-items: center;
+  margin-bottom: 8px;
+}
+
+.breach-hud,
+.breach-hud--dots {
+  background: transparent !important;
+  border: 0 !important;
+  box-shadow: none !important;
+}
+
+.breach-topbar {
+  border-bottom: 1px solid var(--ds-border) !important;
+}
+
+.minigame-bay__label {
+  display: none !important;
+}
+
+.minigame-chrome {
+  width: 100%;
+  max-width: 358px;
+}
+
+.minigame-chrome__hud,
+.minigame-chrome__progress,
+.minigame-chrome__stage,
+.minigame-chrome__status {
+  border-color: var(--ds-border) !important;
+  background: var(--ds-panel) !important;
+}
+
+.minigame-chrome__hud {
+  border-radius: 16px 16px 0 0;
+}
+
+.minigame-chrome__status {
+  border-radius: 0 0 16px 16px;
+  font-size: 12px !important;
+  font-weight: 500 !important;
+  text-transform: none !important;
+  color: var(--ds-muted) !important;
+}
+
+.minigame-chrome__hud strong,
+.minigame-chrome__progress > span,
+.game-control,
+.dial-code-rail span {
+  font-size: 12px !important;
+  font-weight: 500 !important;
+  text-transform: none !important;
+  letter-spacing: 0 !important;
+}
+
+.minigame-chrome__stage {
+  min-height: 240px !important;
+  background: #121826 !important;
+}
+
+.game-control {
+  border-radius: 12px !important;
+  background: var(--ds-bg) !important;
+  color: var(--ds-text) !important;
+  border: 1px solid var(--ds-border) !important;
+}
+
+.game-control kbd {
+  display: none;
+}
+
+.starter-vault__cta,
+.fit-lock-choices,
+.starter-vault .btn-neon {
+  width: min(100%, 320px);
+}
+
+.dossier-locks {
+  display: grid !important;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.dossier-locks span {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  min-width: 0;
+  padding: 8px;
+  border-radius: 12px;
+  background: rgba(14, 19, 31, 0.45);
+}
+
+.dossier-locks small {
+  white-space: normal !important;
+  overflow: visible !important;
+  text-overflow: unset !important;
+}
+
+.dossier-card__foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  overflow: visible !important;
+  white-space: normal !important;
+  font-size: 12px !important;
+}
+
+.dossier-card__foot .state-badge {
+  flex: 1 0 100%;
+  justify-content: flex-start;
+  max-width: 100%;
+}
+
+.test-sequence-rail span {
+  text-transform: none !important;
+  letter-spacing: 0 !important;
+  font-size: 12px !important;
+  font-weight: 500 !important;
+}
+
+.game-control kbd,
+.minigame-chrome kbd {
+  display: none !important;
+}
+
+.state-cracked {
+  --state-color: var(--ds-success) !important;
+  color: var(--ds-success) !important;
+  border-color: color-mix(in srgb, var(--ds-success), transparent 45%) !important;
+}
+
+.defense-picker {
+  display: flex;
+  flex-direction: column;
+  background: var(--ds-bg);
+}
+
+.picker-header,
+.picker-config,
+.game-catalog {
+  padding: 16px;
+}
+
+.picker-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.picker-lock-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 0 16px 16px;
+}
+
+.picker-lock-list button {
+  width: 100%;
+  justify-content: flex-start;
+}
+
+.minigame-bay,
+.minigame-bay__playfield {
+  min-height: 0 !important;
+}
+
+.minigame-bay__label span:last-child {
+  display: none;
+}
+
+.lock-brief,
+.lock-feedback,
+.settling-panel,
+.outcome-panel {
+  padding: 24px 16px;
+  text-align: center;
+}
+
+.outcome-reward,
+.outcome-loss {
+  margin: 16px 0;
+  padding: 16px;
+  border-radius: 16px;
+  background: var(--ds-panel);
+  border: 1px solid var(--ds-border);
+}
+
+.outcome-continue,
+.attack-sheet__actions button {
+  border-radius: 16px !important;
+}
+
+.under-attack-alert {
+  position: absolute !important;
+  left: 16px !important;
+  right: 16px !important;
+  width: auto !important;
+  transform: none !important;
+}
+
+@media (min-width: 700px) {
+  .defense-screen { padding-inline: 0 !important; }
+  .defense-screen > main {
+    display: flex !important;
+    flex-direction: column !important;
+    grid-template-columns: none !important;
+  }
+  .equipped-lock {
+    grid-template-columns: 48px 1fr !important;
+    grid-template-rows: auto auto !important;
+  }
+  .equipped-lock__actions {
+    grid-column: 1 / -1 !important;
+    grid-row: 2 !important;
+  }
+  .picker-config { grid-template-columns: none !important; }
+  .rich-game-grid { grid-template-columns: 1fr !important; }
+  .breach-stage { padding: 16px !important; }
+}
+
+.info-tip__trigger {
+  min-width: 26px !important;
+  min-height: 26px !important;
+  width: 26px;
+  height: 26px;
+}
+
+.defense-mix {
+  background: linear-gradient(180deg, #212b40 0%, var(--ds-panel) 100%) !important;
+  border: 1px solid var(--ds-border) !important;
+}
+
+.equipped-lock {
+  min-height: 0 !important;
+}
+
+.safe-dial-game__wheel {
+  width: min(72vw, 280px) !important;
+  height: min(72vw, 280px) !important;
+}
+
+@media (min-width: 520px) {
+  .safe-dial-game__wheel {
+    width: 260px !important;
+    height: 260px !important;
+  }
+}
+
+@media (max-height: 820px) {
+  .defense-screen .ds-header {
+    min-height: 48px;
+    padding: 8px 16px;
+  }
+
+  .defense-screen .ds-metric,
+  .defense-screen .equipped-lock {
+    padding: 8px 12px !important;
+  }
+
+  .defense-screen .equipped-lock__actions button {
+    min-height: 44px !important;
+    height: 44px;
+  }
+}
+
+.starter-vault img,
+.ds-hero img,
+.outcome-vault-art {
+  border-radius: 50%;
+  object-fit: cover;
+  background: transparent;
+}
+
+.profile-mark {
+  width: 48px;
+  height: 48px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  border: 1px solid var(--ds-border);
+  background: var(--ds-panel);
+  color: var(--ds-brass);
+}
+
+.invite-link {
+  display: block;
+  overflow-wrap: anywhere;
+  color: var(--ds-muted);
+  font-size: 12px;
+}
+
+.color-code-game {
+  display: grid;
+  gap: 16px;
+  justify-items: center;
+  width: 100%;
+}
+
+.color-code-game__history {
+  display: grid;
+  gap: 8px;
+  width: 100%;
+  max-height: 96px;
+  overflow: auto;
+}
+
+.color-code-game__attempt {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.color-code-game__pegs,
+.color-code-game__marks,
+.color-code-game__guess,
+.color-code-game__palette {
+  display: flex;
+  gap: 8px;
+  justify-content: center;
+}
+
+.color-code-game__pegs i,
+.color-code-game__marks b {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--ds-border);
+}
+
+.color-code-game__marks b.is-hit { background: var(--ds-success); }
+.color-code-game__marks b.is-near { background: var(--ds-brass); }
+
+.color-code-game__guess span {
+  width: 48px;
+  height: 48px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  border: 1px solid var(--ds-border);
+  background: var(--ds-panel);
+  color: var(--ds-ink);
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.color-code-game__palette button {
+  width: 40px;
+  height: 40px;
+  border: 0;
+  border-radius: 50%;
+  color: var(--ds-ink);
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.minigame-chrome__controls {
+  display: flex !important;
+  grid-template-columns: none !important;
+  gap: 8px;
+}
+
+.minigame-chrome__controls .btn-neon,
+.minigame-chrome__controls .btn-secondary {
+  flex: 1;
+}
+
+.difficulty-mark {
+  white-space: nowrap;
+}
+
+#root,
+#root * {
+  text-transform: none !important;
+}
+
+.minigame-loading,
+.route-loading {
+  color: var(--ds-muted);
+  background: transparent;
+  font-size: 16px;
+  font-weight: 500;
+  letter-spacing: 0;
+}
+
+.minigame-loading span,
+.route-loading span {
+  border: 2px solid var(--ds-border);
+  border-top-color: var(--ds-brass);
+  border-style: solid;
+}
+
+.exposure-clock,
+.breach-consequence,
+.lock-brief h1 {
+  letter-spacing: 0 !important;
+  font-size: 12px !important;
+  font-weight: 500 !important;
+}
+
+.lock-brief h1 {
+  font-size: 20px !important;
+  font-weight: 700 !important;
+}

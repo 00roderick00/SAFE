@@ -114,7 +114,7 @@ export const PatternLock = ({ difficulty, seed, onComplete }: MiniGameProps) => 
       progress={{ current: userPattern.length, total: config.requiredLength, label: 'Nodes' }}
       status={status}
       statusTone={statusTone}
-      controls={<button className="game-control game-control--wide" onClick={resetAttempt} disabled={showPattern}><RotateCcw size={18} /><span>Clear route</span><kbd>Esc</kbd></button>}
+      controls={<button className="btn-secondary game-control game-control--wide" onClick={resetAttempt} disabled={showPattern}><RotateCcw size={18} /><span>Clear route</span></button>}
     >
       <div
         ref={boardRef}

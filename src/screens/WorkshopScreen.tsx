@@ -1,43 +1,41 @@
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { ArrowLeft } from 'lucide-react';
+import { ScreenHeader } from '../components/ui/Screen';
 import { awardBlueprint, draftLock, getWorkshop, publishLock } from '../services/workshopStore';
 import { workshopSolution } from '../game/lockWorkshop';
 import type { VerifiableLockType } from '../game/lockSolutions';
 
 export const WorkshopScreen = () => {
-  const navigate = useNavigate();
   const [state, setState] = useState(getWorkshop);
   const [type, setType] = useState<VerifiableLockType>(state.blueprints[0] ?? 'keypad');
   const [name, setName] = useState('My lock');
   const [answer, setAnswer] = useState('');
   const [message, setMessage] = useState<string | null>(null);
   const refresh = () => setState(getWorkshop());
+  const labels: Record<string, string> = { keypad: 'Keypad', pattern: 'Pattern', combination: 'Combination', colorcode: 'Color Code', safedial: 'Safe Dial' };
 
   return (
-    <div className="log-screen">
-      <header className="tactical-header">
-        <button className="icon-button" onClick={() => navigate('/security')} aria-label="Back to security"><ArrowLeft size={21} /></button>
-        <div><p className="eyebrow">LOCK WORKSHOP</p><h1>Blueprints</h1></div>
-      </header>
-      <main className="px-4 py-6 space-y-4">
-        <p>Earned blueprints: {state.blueprints.join(', ')}. A lock goes live only after you solve it. The solution is checked before publish. No photo locks.</p>
-        <div className="card-clean p-4 space-y-3">
-          <select className="w-full rounded-xl bg-surface-light px-4 py-3 text-text" value={type} onChange={(event) => setType(event.target.value as VerifiableLockType)}>
-            {state.blueprints.map((item) => <option key={item} value={item}>{item}</option>)}
+    <div className="log-screen ds-screen">
+      <ScreenHeader title="Workshop" backTo="/security" backLabel="Back to security" />
+      <div className="ds-hero">
+        <h2>Blueprints</h2>
+        <p className="ds-caption">{state.blueprints.map((item) => labels[item] ?? item).join(' · ')}</p>
+      </div>
+      <div className="ds-stack">
+        <div className="ds-card card-clean ds-stack" style={{ padding: 16 }}>
+          <select value={type} onChange={(event) => setType(event.target.value as VerifiableLockType)} aria-label="Blueprint">
+            {state.blueprints.map((item) => <option key={item} value={item}>{labels[item] ?? item}</option>)}
           </select>
-          <input className="w-full rounded-xl bg-surface-light px-4 py-3 text-text" value={name} onChange={(event) => setName(event.target.value)} aria-label="Lock name" />
-          <button className="btn-secondary" onClick={() => { draftLock(type, name, 0.25); refresh(); }}>Save draft</button>
+          <input type="text" value={name} onChange={(event) => setName(event.target.value)} aria-label="Lock name" />
+          <button className="btn-neon" onClick={() => { draftLock(type, name, 0.25); refresh(); }}>Save draft</button>
         </div>
         {state.locks.map((lock) => (
-          <div key={lock.id} className="card-clean p-4 space-y-2">
+          <div key={lock.id} className="ds-card card-clean" style={{ padding: 16, display: 'grid', gap: 8 }}>
             <strong>{lock.name}</strong>
-            <span>{lock.type} · {lock.live ? 'Live' : 'Draft'} · rank {lock.rank} · held {lock.holds}/{lock.raids}</span>
+            <span className="ds-caption">{labels[lock.type] ?? lock.type} · {lock.live ? 'Live' : 'Draft'}</span>
             {!lock.live && (
               <>
-                <p>Solve it to publish. For this demo check, the expected answer is shown only after you ask.</p>
                 <button className="text-button" onClick={() => setMessage(`Practice answer: ${workshopSolution(lock).join('')}`)}>Show practice answer</button>
-                <input className="w-full rounded-xl bg-surface-light px-4 py-3 text-text" value={answer} onChange={(event) => setAnswer(event.target.value)} aria-label={`Solution for ${lock.name}`} placeholder="Enter the solution" />
+                <input value={answer} onChange={(event) => setAnswer(event.target.value)} aria-label={`Solution for ${lock.name}`} placeholder="Enter the solution" />
                 <button className="btn-neon" onClick={() => {
                   try {
                     publishLock(lock.id, answer, 4000);
@@ -52,9 +50,9 @@ export const WorkshopScreen = () => {
             )}
           </div>
         ))}
-        {message && <p>{message}</p>}
-        <button className="text-button" onClick={() => { awardBlueprint('colorcode'); refresh(); }}>Claim a cracked Color Code blueprint</button>
-      </main>
+        {message && <p className="ds-caption">{message}</p>}
+        <button className="btn-secondary" onClick={() => { awardBlueprint('colorcode'); refresh(); }}>Claim Color Code blueprint</button>
+      </div>
     </div>
   );
 };

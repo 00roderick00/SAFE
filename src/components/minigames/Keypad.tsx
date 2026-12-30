@@ -63,7 +63,7 @@ export const Keypad = ({ difficulty, seed, onComplete }: MiniGameProps) => {
       <div className="flex gap-2 justify-center mb-4">
         {Array.from({ length: sequence.length }).map((_, i) => (
           <div key={i} className="keypad-slot w-12 h-14 rounded-lg flex items-center justify-center font-display text-2xl font-bold border-2 border-border">
-            {userInput[i] || ''}
+            {userInput[i] || '·'}
           </div>
         ))}
       </div>

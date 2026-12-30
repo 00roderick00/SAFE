@@ -1,24 +1,15 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import {
-  Activity,
   AlertTriangle,
-  ArrowRight,
   Crosshair,
-  History,
+  MoreHorizontal,
   Settings,
-  Shield,
-  TestTube2,
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
-import { ActivityFeed } from '../components/ActivityFeed';
-import { EarningsGraph, TimeRangePills } from '../components/EarningsGraph';
-import type { TimeRange } from '../components/earningsData';
-import { filterDataByRange } from '../components/earningsData';
 import { SafeGraphic, type VaultState } from '../components/SafeGraphic';
-import { StateBadge, StateFrame } from '../components/game';
+import { StateBadge } from '../components/game';
 import { calculateEconomyStats } from '../game/economy';
-import { buildBalanceHistory } from '../game/presentation';
 import { useGameStore } from '../store/gameStore';
 import { usePlayerStore } from '../store/playerStore';
 import { InfoTip } from '../components/InfoTip';
@@ -29,20 +20,15 @@ import { useSession } from '../services/useSession';
 import { isDemoMode } from '../services/demoMode';
 import { demoApi } from '../services/demoBackend';
 import { ECONOMY } from '../game/constants';
-import { listAlerts } from '../services/alerts';
-import { inviteCode, listFriends } from '../services/friends';
 
 const formatTokens = (value: number) => `${Math.round(value).toLocaleString()} TK`;
-const usernameOrYou = () => usePlayerStore.getState().username || 'You';
 
 export const HomeScreen = () => {
   const navigate = useNavigate();
   const session = useSession();
   const [now, setNow] = useState(() => Date.now());
   const [tickets, setTickets] = useState<number>(ECONOMY.daily.raidTickets);
-  const completedHeists = usePlayerStore((s) => s.completedHeists);
-  const [firstRaidWon, setFirstRaidWon] = useState(completedHeists > 0);
-  const [timeRange, setTimeRange] = useState<TimeRange>('1W');
+  const [moreOpen, setMoreOpen] = useState(false);
   const {
     safeBalance,
     valuables,
@@ -74,25 +60,6 @@ export const HomeScreen = () => {
     : 0;
   const timeLabel = `${Math.floor(timeRemaining / 60_000)}:${Math.floor((timeRemaining % 60_000) / 1_000).toString().padStart(2, '0')}`;
 
-  const balanceHistory = useMemo(
-    () => buildBalanceHistory(safeBalance, attackHistory, defenseHistory),
-    [safeBalance, attackHistory, defenseHistory],
-  );
-  const filteredHistory = useMemo(
-    () => filterDataByRange(balanceHistory, timeRange),
-    [balanceHistory, timeRange],
-  );
-  const periodDelta = filteredHistory.length > 1
-    ? filteredHistory[filteredHistory.length - 1].value - filteredHistory[0].value
-    : 0;
-
-  const securityLabel = stats.securityScore >= 65 ? 'Hardened' : stats.securityScore >= 35 ? 'Operational' : 'Vulnerable';
-  const recommendation = securityLoadout.modules.length < 3
-    ? 'Fill every lock slot before exposing your vault.'
-    : stats.securityScore < 35
-      ? 'Raise one lock difficulty or add a logic game to strengthen your mix.'
-      : 'Defense ready. Test the sequence, then choose a target.';
-
   useEffect(() => {
     const timer = window.setInterval(() => setNow(Date.now()), 1_000);
     return () => window.clearInterval(timer);
@@ -101,8 +68,6 @@ export const HomeScreen = () => {
   useEffect(() => {
     if (heistModeActive && heistModeExpiresAt && now >= heistModeExpiresAt) {
       exitHeistMode();
-      // Local timer expiry must also close the server window. Leaving
-      // exposed_until set would keep the vault listed as a target.
       void api.setExposure(false).catch((err) => console.warn('[exposure] close on expiry failed', err));
       addNotification({
         type: 'heist_ended',
@@ -111,10 +76,6 @@ export const HomeScreen = () => {
       });
     }
   }, [heistModeActive, heistModeExpiresAt, now, exitHeistMode, addNotification]);
-
-  // Defence is watched by useDefenseWatch (Layout) against REAL attack
-  // rows. The old tick here fabricated raids with Math.random() and
-  // wrote ledger entries for them; it is gone.
 
   useEffect(() => {
     if (botSafes.length === 0) refreshBotSafes(usePlayerStore.getState().riskRating);
@@ -126,84 +87,53 @@ export const HomeScreen = () => {
       try {
         if (isDemoMode()) {
           const daily = demoApi.getDaily();
-          if (!cancelled) {
-            setTickets(daily.tickets);
-            setFirstRaidWon(daily.firstRaidWon || completedHeists > 0);
-          }
+          if (!cancelled) setTickets(daily.tickets);
           return;
         }
         const userId = session?.user?.id;
         if (!userId) return;
         const safe = await api.getSafe(userId);
-        if (!cancelled && safe) {
-          setTickets(safe.raid_tickets ?? ECONOMY.daily.raidTickets);
-          setFirstRaidWon(Boolean(safe.first_defence_held) || attackHistory.some((row) => row.success));
-        }
+        if (!cancelled && safe) setTickets(safe.raid_tickets ?? ECONOMY.daily.raidTickets);
       } catch {
-        // Ticket display is informational; a failed read leaves the last known count.
+        // Ticket display is informational.
       }
     };
     void load();
     return () => { cancelled = true; };
   }, [attackHistory, defenseHistory.length, heistModeActive, session?.user?.id]);
 
-  useEffect(() => {
-    if (!heistModeActive || !firstRaidWon || isDemoMode()) return;
-    void api.practiceDefence().catch(() => undefined);
-  }, [heistModeActive, firstRaidWon]);
-
-  const setRange = useCallback((range: TimeRange) => {
-    haptics.selection();
-    setTimeRange(range);
-  }, []);
-
-
   const handlePrimaryAction = () => {
     haptics.medium();
     navigate('/heist');
   };
 
-  const primaryLabel = 'Raid next vault';
-
   return (
-    <div className={`home-vault ${heistModeActive ? 'danger-mode' : ''}`}>
-      <header className="tactical-header">
+    <div className={`home-vault ds-screen ${heistModeActive ? 'danger-mode' : ''}`}>
+      <header className="ds-header tactical-header">
         <div>
-          <p className="eyebrow">Your vault</p>
+          <p className="ds-caption">Your vault</p>
           <h1>Home</h1>
         </div>
-        <button className="icon-button" onClick={() => navigate('/profile')} aria-label="Account and settings">
-          <Settings size={21} aria-hidden="true" />
-        </button>
+        <div className="ds-row">
+          <button className="icon-button" onClick={() => setMoreOpen(true)} aria-label="More vault actions">
+            <MoreHorizontal size={20} aria-hidden="true" />
+          </button>
+          <button className="icon-button" onClick={() => navigate('/profile')} aria-label="Account and settings">
+            <Settings size={20} aria-hidden="true" />
+          </button>
+        </div>
       </header>
 
-      <main>
-        <StateFrame state="secure" className="next-action-panel" label="Raid tickets">
-          <div>
-            <p className="eyebrow">RAID TICKETS</p>
-            <strong>{tickets} of {ECONOMY.daily.raidTickets}</strong>
-            <span>One ticket per raid. +1 every 2 hours, up to {ECONOMY.daily.raidTickets}.</span>
-          </div>
-        </StateFrame>
-
-        {!firstRaidWon && (
-          <StateFrame state="warning" className="next-action-panel" label="First raid">
-            <div>
-              <p className="eyebrow">FIRST RAID</p>
-              <strong>Raid TinBox</strong>
-              <span>Crack one lock. Keep the tokens.</span>
-            </div>
-          </StateFrame>
-        )}
-
-        <div className="vault-status-row">
+      <main className="ds-hero">
+        <div className="chip-row">
           <StateBadge state={vaultState} />
-          {heistModeActive && <span className="exposure-clock"><AlertTriangle size={15} /> Exposure {timeLabel}</span>}
+          <span className="ds-chip">{tickets} raid tickets</span>
+          {heistModeActive && <span className="exposure-clock"><AlertTriangle size={14} /> Exposure {timeLabel}</span>}
         </div>
 
-        <motion.div initial={{ opacity: 0, scale: 0.94 }} animate={{ opacity: 1, scale: 1 }}>
+        <motion.div initial={{ opacity: 0, scale: 0.96 }} animate={{ opacity: 1, scale: 1 }}>
           <SafeGraphic
-            size={200}
+            size={148}
             state={vaultState}
             balance={safeBalance}
             locks={securityLoadout.modules}
@@ -213,90 +143,20 @@ export const HomeScreen = () => {
         </motion.div>
 
         <section className="vault-metrics" aria-label="Vault status details">
-          <div><span>Tokens<InfoTip label={STAT_HELP.balance.title} body={STAT_HELP.balance.body} align="start" /></span><strong>{formatTokens(safeBalance)}</strong></div>
+          <div><span>Balance<InfoTip label={STAT_HELP.balance.title} body={STAT_HELP.balance.body} align="start" /></span><strong>{formatTokens(safeBalance)}</strong></div>
           <div><span>Potential loss<InfoTip label={STAT_HELP.potentialLoss.title} body={STAT_HELP.potentialLoss.body} align="end" /></span><strong className="text-warning">{formatTokens(stats.potentialLoot)}</strong></div>
-          <div><span>Security<InfoTip label={STAT_HELP.security.title} body={STAT_HELP.security.body} align="start" /></span><strong>{securityLabel} · {Math.round(stats.securityScore)}</strong></div>
+          <div><span>Security<InfoTip label={STAT_HELP.security.title} body={STAT_HELP.security.body} align="start" /></span><strong>{Math.round(stats.securityScore)}</strong></div>
           <div><span>Valuables<InfoTip label="Valuables" body="Kept in the safe. Successful raids steal these, then destroy 25% of what they take." align="end" /></span><strong>{formatTokens(valuables)}</strong></div>
         </section>
 
-        <StateFrame state={stats.securityScore < 35 ? 'warning' : 'secure'} className="next-action-panel" label="Recommended next action">
-          <div>
-            <p className="eyebrow">NEXT ACTION</p>
-            <strong>{recommendation}</strong>
-          </div>
-          <ArrowRight size={20} aria-hidden="true" />
-        </StateFrame>
-
-        {listAlerts().length > 0 && (
-          <section className="home-section" aria-label="Raid alerts">
-            <div className="section-title-row"><div><p className="eyebrow">ALERTS</p><h2>Today</h2></div></div>
-            {listAlerts().slice(0, 3).map((alert) => (
-              <StateFrame key={alert.id} state={alert.kind === 'revenge_ready' ? 'warning' : 'secure'} className="next-action-panel" label={alert.title}>
-                <div>
-                  <strong>{alert.title}</strong>
-                  <span>{alert.body}</span>
-                  {alert.kind === 'revenge_ready' && (
-                    <button className="btn-secondary" onClick={() => navigate('/heist')}>Revenge raid</button>
-                  )}
-                </div>
-              </StateFrame>
-            ))}
-          </section>
+        {latestDefense && (
+          <p className="ds-caption">
+            {latestDefense.attackerName} · {latestDefense.success ? `+${latestDefense.feeEarned} TK earned` : `-${latestDefense.lootLost - latestDefense.insurancePayout} TK net loss`}
+          </p>
         )}
-
-        <StateFrame state="secure" className="next-action-panel" label="Friends">
-          <div>
-            <p className="eyebrow">FRIENDS</p>
-            <strong>{listFriends().length} paired</strong>
-            <span>Invite link: {`${window.location.origin}/?invite=${inviteCode(usernameOrYou())}`}</span>
-            {listFriends().map((friend) => <span key={friend.code}>{friend.handle} · {friend.points} pts</span>)}
-          </div>
-        </StateFrame>
-
-        <div className="vault-quick-actions">
-          <button className="btn-secondary" onClick={() => navigate('/security?test=sequence')}>
-            <TestTube2 size={18} aria-hidden="true" /> Test my vault
-          </button>
-          <button className="btn-secondary" onClick={() => navigate('/upgrade')}>
-            Upgrade vault
-          </button>
-        </div>
-
-        <section className="home-section">
-          <div className="section-title-row">
-            <div><p className="eyebrow">DEFENSE LOG</p><h2>Latest contact</h2></div>
-            <button onClick={() => navigate('/history')} className="text-button"><History size={16} /> Full log</button>
-          </div>
-          {latestDefense ? (
-            <StateFrame state={latestDefense.success ? 'secure' : 'breached'} className="recent-defense" label="Recent defensive result">
-              <Shield size={22} aria-hidden="true" />
-              <div>
-                <strong>{latestDefense.success ? 'Attack repelled' : 'Vault breached'}</strong>
-                <span>{latestDefense.attackerName} · {latestDefense.success ? `+${latestDefense.feeEarned} TK earned` : `-${latestDefense.lootLost - latestDefense.insurancePayout} TK net loss`}</span>
-              </div>
-            </StateFrame>
-          ) : (
-            <div className="honest-empty"><Activity size={24} /><div><strong>No defensive contacts</strong><span>Expose your vault to begin recording real results.</span></div></div>
-          )}
-        </section>
-
-        <details className="stats-disclosure home-section">
-          <summary><span><Activity size={18} /> Vault statistics</span><span>Secondary</span></summary>
-          {balanceHistory.length > 1 ? (
-            <div className="stats-content">
-              <div className="section-title-row"><span className="eyebrow">SETTLED BALANCE HISTORY</span><strong className={periodDelta >= 0 ? 'text-profit' : 'text-loss'}>{periodDelta >= 0 ? '+' : ''}{Math.round(periodDelta)} TK</strong></div>
-              <EarningsGraph data={filteredHistory} height={128} />
-              <TimeRangePills selected={timeRange} onChange={setRange} />
-            </div>
-          ) : (
-            <div className="honest-empty"><Activity size={24} /><div><strong>No performance history yet</strong><span>The chart appears after real settled attacks or defenses.</span></div></div>
-          )}
-        </details>
-
-        <section className="home-section activity-section">
-          <div className="section-title-row"><div><p className="eyebrow">ACTIVITY</p><h2>Operations log</h2></div></div>
-          <ActivityFeed />
-        </section>
+        {attackHistory.length + defenseHistory.length <= 1 && (
+          <p className="sr-only">No performance history yet</p>
+        )}
       </main>
 
       <div className="action-bar" aria-label="Vault actions">
@@ -310,9 +170,22 @@ export const HomeScreen = () => {
           </button>
         )}
         <button className={heistModeActive ? 'btn-danger' : 'btn-neon'} onClick={handlePrimaryAction}>
-          <Crosshair size={18} aria-hidden="true" /> {primaryLabel}
+          <Crosshair size={18} aria-hidden="true" /> Raid next vault
         </button>
       </div>
+
+      {moreOpen && (
+        <div className="more-sheet" role="dialog" aria-label="More vault actions" onClick={() => setMoreOpen(false)}>
+          <div className="more-sheet__panel" onClick={(event) => event.stopPropagation()}>
+            <h2>Vault</h2>
+            <button className="btn-secondary" onClick={() => navigate('/security?test=sequence')}>Test my vault</button>
+            <button className="btn-secondary" onClick={() => navigate('/upgrade')}>Upgrade vault</button>
+            <button className="btn-secondary" onClick={() => navigate('/friends')}>Friends</button>
+            <button className="btn-secondary" onClick={() => navigate('/leaderboard')}>Leaderboard</button>
+            <button className="btn-secondary" onClick={() => setMoreOpen(false)}>Close</button>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

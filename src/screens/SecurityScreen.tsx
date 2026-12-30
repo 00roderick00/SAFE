@@ -6,7 +6,6 @@ import {
   ArrowUp,
   ChevronRight,
   FlaskConical,
-  Layers3,
   Play,
   Shield,
   Sparkles,
@@ -35,9 +34,9 @@ import type { MiniGameResult } from '../types';
 import { haptics } from '../utils/haptics';
 
 const LOCK_ROLES = [
-  { label: 'Perimeter', description: 'First contact: set the pace and punish rushed attackers.' },
-  { label: 'Pressure gate', description: 'Mid-sequence: switch skill type to break attacker rhythm.' },
-  { label: 'Deadbolt', description: 'Final barrier: demand precision after fatigue has built.' },
+  { label: 'Lock 1', description: 'First lock in the sequence.' },
+  { label: 'Lock 2', description: 'Second lock in the sequence.' },
+  { label: 'Lock 3', description: 'Last lock in the sequence.' },
 ];
 
 export const SecurityScreen = () => {
@@ -98,23 +97,28 @@ export const SecurityScreen = () => {
 
   return (
     <div className="defense-screen">
-      <header className="tactical-header defense-header">
+      <header className="ds-header tactical-header defense-header">
         <button className="icon-button" onClick={() => navigate('/')} aria-label="Back to vault"><ArrowLeft size={20} /></button>
-        <div><p className="eyebrow">VAULT ENGINEERING</p><h1>Defense array</h1></div>
-        <StateBadge state={stats.securityScore >= 35 ? 'secure' : 'warning'} label={`${Math.round(stats.securityScore)} strength`} compact />
+        <h1>Security</h1>
+        <StateBadge state={stats.securityScore >= 35 ? 'secure' : 'warning'} label={`${Math.round(stats.securityScore)}`} compact />
       </header>
 
-      <main>
-        <section className="defense-summary">
-          <div className="defense-summary__score"><Shield size={30} /><span>SECURITY STRENGTH<InfoTip label={STAT_HELP.securityStrength.title} body={STAT_HELP.securityStrength.body} align="start" /></span><strong>{Math.round(stats.securityScore)}</strong><small>{stats.securityScore >= 65 ? 'Hardened' : stats.securityScore >= 35 ? 'Operational' : 'Vulnerable'}</small></div>
-          <div className="defense-summary__intel"><span>Potential breach loss <b>{Math.round(stats.potentialLoot).toLocaleString()} valuables</b><InfoTip label={STAT_HELP.potentialBreachLoss.title} body={STAT_HELP.potentialBreachLoss.body} align="end" /></span><span>Skill coverage <b>{mix.covered.length} / 5</b><InfoTip label={STAT_HELP.skillCoverage.title} body={STAT_HELP.skillCoverage.body} align="end" /></span></div>
+      <main className="ds-stack">
+        <section className="ds-metrics" aria-label="Security summary">
+          <div className="ds-card ds-metric"><span>Strength<InfoTip label={STAT_HELP.securityStrength.title} body={STAT_HELP.securityStrength.body} align="start" /></span><strong>{Math.round(stats.securityScore)}</strong></div>
+          <div className="ds-card ds-metric"><span>Loss<InfoTip label={STAT_HELP.potentialBreachLoss.title} body={STAT_HELP.potentialBreachLoss.body} align="end" /></span><strong>{Math.round(stats.potentialLoot).toLocaleString()}</strong></div>
+          <div className="ds-card ds-metric"><span>Coverage<InfoTip label={STAT_HELP.skillCoverage.title} body={STAT_HELP.skillCoverage.body} align="start" /></span><strong>{mix.covered.length} / 5</strong></div>
+        </section>
+
+        <section className="defense-mix" aria-label="Defensive mix analysis">
+          <div className="mix-tags">{mix.covered.map((skill) => <StateBadge key={skill} state="secure" label={`${skill} covered`} compact />)}{mix.gaps.map((skill) => <StateBadge key={skill} state="warning" label={`${skill} gap`} compact />)}</div>
         </section>
 
         {!raidReady && (
           <StateFrame state="failed" className="verify-warning" label="Safe not defendable" aria-live="polite">
             <Shield size={22} />
             <div>
-              <p className="eyebrow">PRACTICE-ONLY LOCKS</p>
+              <p className="ds-caption">Practice-only locks</p>
               <strong>This safe can't defend real stakes</strong>
               <span>Every raid lock must be checked by the server. Equip Keypad, Pattern, Color Code, Combo Dial, Safe Dial, Checkmate, or a player-made DSL game. Luck and timing games stay in practice. {verifiableCount} of {securityLoadout.modules.length} locks are raid-ready.</span>
             </div>
@@ -122,14 +126,8 @@ export const SecurityScreen = () => {
           </StateFrame>
         )}
 
-        <section className="defense-mix" aria-label="Defensive mix analysis">
-          <div className="section-title-row"><div><p className="eyebrow">DEFENSIVE MIX</p><h2>Coverage analysis</h2></div><Layers3 size={20} /></div>
-          <div className="mix-tags">{mix.covered.map((skill) => <StateBadge key={skill} state="secure" label={`${skill} covered`} compact />)}{mix.gaps.map((skill) => <StateBadge key={skill} state="warning" label={`${skill} gap`} compact />)}</div>
-          <p>{mix.gaps.length ? `Add ${mix.gaps.slice(0, 2).join(' or ')} to force attackers to switch skills.` : 'Balanced mix: every attacker skill is challenged.'}</p>
-        </section>
-
         <section className="defense-lock-list" aria-label="Equipped lock sequence">
-          <div className="section-title-row"><div><p className="eyebrow">3-LOCK SEQUENCE</p><h2>Equipped defenses</h2></div><button className="text-button" onClick={startSequenceTest}><TestTube2 size={16} /> Test full sequence</button></div>
+          <div className="section-title-row"><h2>Locks</h2><button className="text-button" onClick={startSequenceTest}><TestTube2 size={16} /> Test full sequence</button></div>
           {securityLoadout.modules.map((module, index) => {
             const meta = getCatalogMeta(module.type);
             const role = LOCK_ROLES[index];
@@ -137,7 +135,7 @@ export const SecurityScreen = () => {
               <motion.article key={module.id} className="equipped-lock" layout>
                 <div className="equipped-lock__index"><span>0{index + 1}</span><i /></div>
                 <GameEmblem type={module.type} />
-                <div className="equipped-lock__copy"><p className="eyebrow">{role.label}</p><h3>{module.name}</h3><span>{role.description}</span><div>{meta.skills.map((skill) => <b key={skill}>{skill}</b>)}<b>{Math.round(module.difficulty * 100)}% difficulty</b></div></div>
+                <div className="equipped-lock__copy"><p className="ds-caption">{role.label}</p><h3>{module.name}</h3><span className="ds-caption">{Math.round(module.difficulty * 100)}% · {meta.skills[0]}</span></div>
                 <div className="equipped-lock__actions">
                   <button onClick={() => startSingleTest(index)} aria-label={`Test ${module.name}`}><Play size={17} /><span>Test</span></button>
                   <button onClick={() => navigate(`/security/pick/${index}`)} aria-label={`Replace ${module.name}`}><GameIcon type={module.type} size={17} /><span>Replace</span></button>
@@ -147,12 +145,13 @@ export const SecurityScreen = () => {
               </motion.article>
             );
           })}
-          <button className="btn-secondary" onClick={() => navigate('/workshop')}>Open lock workshop</button>
+          <button className="text-button" onClick={() => navigate('/workshop')}>Open lock workshop</button>
           {isDemoMode() && securityLoadout.modules.length < lockSlotsForTier(demoApi.getSafe().safe_tier ?? 1) && (
             <button className="btn-secondary" onClick={() => navigate(`/security/pick/${securityLoadout.modules.length}`)}>Add lock slot</button>
           )}
         </section>
 
+        {!isDemoMode() && (
         <section className="defense-tools">
           {createUnlocked ? (
             <button onClick={() => navigate('/custom-games')}><span><Sparkles size={19} /><b>Build a game</b><small>Create a custom defense with the existing verified runtime.</small></span><ChevronRight /></button>
@@ -165,6 +164,7 @@ export const SecurityScreen = () => {
             <button className="opacity-45 cursor-not-allowed" aria-disabled="true" aria-label={`Community games — locked. ${requirementFor('marketplace')}.`}><span><Store size={19} /><b>Browse community games</b><small>{requirementFor('marketplace')} to unlock.</small></span><LockKeyhole size={16} /></button>
           )}
         </section>
+        )}
 
       </main>
 
@@ -172,7 +172,7 @@ export const SecurityScreen = () => {
         {currentTestModule && (
           <motion.div className="defense-test-backdrop" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
             <section className="defense-test-modal" role="dialog" aria-modal="true" aria-labelledby="defense-test-title">
-              <header><div><p className="eyebrow">{sequenceTest ? `SEQUENCE ${testIndex! + 1} / ${securityLoadout.modules.length}` : 'INDIVIDUAL LOCK TEST'}</p><h2 id="defense-test-title">{currentTestModule.name}</h2></div><button className="icon-button" onClick={() => setTestIndex(null)} aria-label="Close defense test"><X size={20} /></button></header>
+              <header><div><p className="ds-caption">{sequenceTest ? `Sequence ${testIndex! + 1} / ${securityLoadout.modules.length}` : 'Lock test'}</p><h2 id="defense-test-title">{currentTestModule.name}</h2></div><button className="icon-button" onClick={() => setTestIndex(null)} aria-label="Close defense test"><X size={20} /></button></header>
               {sequenceTest && <div className="test-sequence-rail">{securityLoadout.modules.map((module, index) => <span key={module.id} className={index < testResults.length ? testResults[index]?.passed ? 'passed' : 'failed' : index === testIndex ? 'active' : ''}><GameIcon type={module.type} size={16} /> Lock {index + 1}</span>)}</div>}
               <div className="defense-test-playfield"><MiniGameHost key={`${currentTestModule.id}-${testIndex}`} moduleType={currentTestModule.type} moduleId={`defense-test-${currentTestModule.id}`} difficulty={currentTestModule.difficulty} seed={`defense-test-${currentTestModule.id}`} config={currentTestModule.customConfig?.config} mode={currentTestModule.customConfig?.mode} onComplete={handleTestComplete} onFail={handleTestComplete} /></div>
               <p className="test-note"><FlaskConical size={15} /> Practice only. No stake, loot, or balance changes.</p>

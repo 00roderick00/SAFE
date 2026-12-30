@@ -49,8 +49,8 @@ describe('heist briefing, dossier, and confirmation QA', () => {
     render(<MemoryRouter><HeistScreen /></MemoryRouter>);
     expect(screen.getByText('10 minutes')).toBeInTheDocument();
     expect(screen.getByText('Your safe can be attacked')).toBeInTheDocument();
-    expect(screen.getByText('STAKE LOST')).toBeInTheDocument();
-    expect(screen.getByText('NET LOOT PAID')).toBeInTheDocument();
+    expect(screen.getByText('Stake lost')).toBeInTheDocument();
+    expect(screen.getByText('Net loot paid')).toBeInTheDocument();
   });
 
   it('keeps stake, gross, platform cut, and final net payout consistent', async () => {
