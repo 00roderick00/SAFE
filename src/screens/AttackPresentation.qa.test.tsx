@@ -120,7 +120,6 @@ describe('continuous breach presentation QA', () => {
 
     act(() => { vi.advanceTimersByTime(1_100); });
     expect(screen.getByText('Valuables received').parentElement).toHaveTextContent(`+${Math.round(payout.netPayout)}`);
-    expect(screen.getByText('You keep')).toBeInTheDocument();
     expect(usePlayerStore.getState().safeBalance).toBe(balanceBefore);
   });
 

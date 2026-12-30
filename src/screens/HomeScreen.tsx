@@ -12,14 +12,14 @@ import { StateBadge } from '../components/game';
 import { calculateEconomyStats } from '../game/economy';
 import { useGameStore } from '../store/gameStore';
 import { usePlayerStore } from '../store/playerStore';
-import { InfoTip } from '../components/InfoTip';
-import { STAT_HELP } from '../game/statHelp';
 import { haptics } from '../utils/haptics';
 import { api } from '../services/api';
 import { useSession } from '../services/useSession';
 import { isDemoMode } from '../services/demoMode';
 import { demoApi } from '../services/demoBackend';
 import { ECONOMY } from '../game/constants';
+import { InfoTip } from '../components/InfoTip';
+import { STAT_HELP } from '../game/statHelp';
 
 const formatTokens = (value: number) => `${Math.round(value).toLocaleString()} TK`;
 
@@ -111,7 +111,6 @@ export const HomeScreen = () => {
     <div className={`home-vault ds-screen ${heistModeActive ? 'danger-mode' : ''}`}>
       <header className="ds-header tactical-header">
         <div>
-          <p className="ds-caption">Your vault</p>
           <h1>Home</h1>
         </div>
         <div className="ds-row">
@@ -133,7 +132,7 @@ export const HomeScreen = () => {
 
         <motion.div initial={{ opacity: 0, scale: 0.96 }} animate={{ opacity: 1, scale: 1 }}>
           <SafeGraphic
-            size={176}
+            size={200}
             state={vaultState}
             balance={safeBalance}
             locks={securityLoadout.modules}
@@ -143,10 +142,10 @@ export const HomeScreen = () => {
         </motion.div>
 
         <section className="vault-metrics" aria-label="Vault status details">
-          <div><span>Balance<InfoTip label={STAT_HELP.balance.title} body={STAT_HELP.balance.body} align="start" /></span><strong>{formatTokens(safeBalance)}</strong></div>
-          <div><span>Potential loss<InfoTip label={STAT_HELP.potentialLoss.title} body={STAT_HELP.potentialLoss.body} align="end" /></span><strong className="text-warning">{formatTokens(stats.potentialLoot)}</strong></div>
-          <div><span>Security<InfoTip label={STAT_HELP.security.title} body={STAT_HELP.security.body} align="start" /></span><strong>{Math.round(stats.securityScore)}</strong></div>
-          <div><span>Valuables<InfoTip label="Valuables" body="Kept in the safe. Successful raids steal these, then destroy 25% of what they take." align="end" /></span><strong>{formatTokens(valuables)}</strong></div>
+          <div><span>Balance{!isDemoMode() && <InfoTip label={STAT_HELP.balance.title} body={STAT_HELP.balance.body} align="start" />}</span><strong>{formatTokens(safeBalance)}</strong></div>
+          <div><span>Potential loss{!isDemoMode() && <InfoTip label={STAT_HELP.potentialLoss.title} body={STAT_HELP.potentialLoss.body} align="end" />}</span><strong className="text-warning">{formatTokens(stats.potentialLoot)}</strong></div>
+          <div><span>Security{!isDemoMode() && <InfoTip label={STAT_HELP.security.title} body={STAT_HELP.security.body} align="start" />}</span><strong>{Math.round(stats.securityScore)}</strong></div>
+          <div><span>Valuables{!isDemoMode() && <InfoTip label="Valuables" body="Kept in the safe. Successful raids steal these, then destroy 25% of what they take." align="end" />}</span><strong>{formatTokens(valuables)}</strong></div>
         </section>
 
         {latestDefense && (

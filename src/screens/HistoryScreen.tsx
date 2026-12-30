@@ -26,10 +26,8 @@ export const HistoryScreen = () => {
     <div className="log-screen ds-screen">
       <header className="ds-header tactical-header">
         <div>
-          <p className="ds-caption">Raids and defenses</p>
           <h1>History</h1>
         </div>
-        <span className="ds-chip">{allHistory.length} logged</span>
       </header>
 
       <main className="ds-stack">

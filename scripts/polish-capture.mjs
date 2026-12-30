@@ -23,7 +23,7 @@ async function seedHome(page) {
 }
 
 async function shot(page, dir, name) {
-  await page.waitForTimeout(350);
+  await page.waitForTimeout(700);
   await page.screenshot({ path: `${dir}/${name}.png`, fullPage: false });
 }
 

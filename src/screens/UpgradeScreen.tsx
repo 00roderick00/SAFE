@@ -49,19 +49,27 @@ export const UpgradeScreen = () => {
         <p className="ds-caption">Level {level} · {lockSlotsForTier(tier)} locks · {valuables.toLocaleString()} valuables</p>
       </div>
       <div className="ds-stack">
-        {next && (
+        {check && !check.ok && next && (
+          <div className="ds-card card-clean upgrade-need">
+            <strong>Not ready yet</strong>
+            <span>Need level {ECONOMY.progression.upgradeMinLevel[next]} and {ECONOMY.progression.upgradeCostValuables[next]} valuables.</span>
+          </div>
+        )}
+        {next && check?.ok && (
+          <div className="ds-card card-clean upgrade-need">
+            <strong>Ready to upgrade</strong>
+            <span>Costs {ECONOMY.progression.upgradeCostValuables[next]} valuables.</span>
+          </div>
+        )}
+        {message && <p className="ds-caption">{message}</p>}
+      </div>
+      {next && (
+        <div className="action-bar">
           <button className="btn-neon" onClick={() => void upgrade()} disabled={!check?.ok}>
             Upgrade to tier {next}
           </button>
-        )}
-        {check && !check.ok && next && (
-          <p className="ds-caption">Need level {ECONOMY.progression.upgradeMinLevel[next]} and {ECONOMY.progression.upgradeCostValuables[next]} valuables.</p>
-        )}
-        {next && check?.ok && (
-          <p className="ds-caption">Costs {ECONOMY.progression.upgradeCostValuables[next]} valuables.</p>
-        )}
-        {message && <p>{message}</p>}
-      </div>
+        </div>
+      )}
     </div>
   );
 };

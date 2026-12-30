@@ -209,7 +209,7 @@ export const GamePickerScreen = () => {
             </button>
           ))}
         </div>
-        <div className="ds-stack">
+        <div className="action-bar">
           <button className="btn-neon" onClick={() => void handleSave()} disabled={saving}>
             {saving ? 'Saving…' : 'Save lock'}
           </button>

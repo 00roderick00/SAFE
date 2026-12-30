@@ -72,7 +72,7 @@ export const LeaderboardScreen = () => {
       <div className="ds-stack">
         {season && season.entries.map((entry, index) => (
           <div key={entry.handle} className={`ds-card card-clean list-row ${entry.handle === 'You' || entry.handle === username ? 'is-you' : ''}`}>
-            <strong>#{index + 1} {entry.handle}</strong>
+            <strong><span className="rank-index">#{index + 1}</span> {entry.handle}</strong>
             <span>{entry.rankPoints} pts</span>
           </div>
         ))}

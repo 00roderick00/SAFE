@@ -72,7 +72,7 @@ describe('heist briefing, dossier, and confirmation QA', () => {
     // …the gross/platform-cut breakdown moved into the confirmation sheet.
     expect(dossier).not.toHaveTextContent(/GROSS LOOT/i);
     fireEvent.click(dossier);
-    const dialog = screen.getByRole('dialog', { name: /Attack Night Warden/i });
+    const dialog = screen.getByRole('dialog', { name: /Raid Night Warden/i });
     expect(dialog).toHaveTextContent(`Valuables taken${Math.round(payout.grossLoot).toLocaleString()} TK`);
     expect(dialog).toHaveTextContent(`You keep${Math.round(payout.netPayout).toLocaleString()} TK`);
     fireEvent.click(screen.getByRole('button', { name: /^Raid$/i }));

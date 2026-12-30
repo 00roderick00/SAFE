@@ -59,6 +59,7 @@ export const HeistScreen = () => {
   const session = useSession();
   const [now, setNow] = useState(() => Date.now());
   const [selectedTarget, setSelectedTarget] = useState<BotSafe | null>(null);
+  const [focusIndex, setFocusIndex] = useState(0);
   const [refreshing, setRefreshing] = useState(false);
   const [sortMode, setSortMode] = useState<SortMode>('net-desc');
   const unlockTier = useUnlockTier();
@@ -100,8 +101,6 @@ export const HeistScreen = () => {
     () => new Set(securityLoadout.modules.map((module) => module.type)),
     [securityLoadout.modules],
   );
-  const exposureRemaining = heistModeExpiresAt ? Math.max(0, heistModeExpiresAt - now) : 0;
-  const exposureLabel = `${Math.floor(exposureRemaining / 60_000)}:${Math.floor((exposureRemaining % 60_000) / 1_000).toString().padStart(2, '0')}`;
   const potentialOwnLoss = computeRaidLoot({ defenderValuables: valuables, safeTier: 1 }).stolen;
 
   useEffect(() => {
@@ -290,7 +289,7 @@ export const HeistScreen = () => {
         <button className={`icon-button ${refreshing ? 'is-scanning' : ''}`} onClick={handleRefresh} disabled={refreshing} aria-label="Refresh targets"><RefreshCw size={18} /></button>
       </header>
 
-      <div className="exposure-strip chip-row"><StateBadge state={heistModeActive ? 'exposed' : 'secure'} /><span className="ds-chip">{heistModeActive ? exposureLabel : 'Closed'}</span><span className="ds-chip">{formatTokens(safeBalance)}</span></div>
+      <div className="exposure-strip chip-row"><StateBadge state={heistModeActive ? 'exposed' : 'secure'} /><span className="ds-chip">{formatTokens(safeBalance)}</span></div>
 
       {isDemoMode() && getDemoRevengeCards().length > 0 && (
         <StateFrame state="warning" className="practice-notice" label="Revenge available">
@@ -366,7 +365,18 @@ export const HeistScreen = () => {
         </div>
       )}
 
-      <section className={`dossier-list ${refreshing ? 'dossier-list--scanning' : ''}`} aria-label="Available targets" aria-busy={refreshing}>
+      <section
+        className={`dossier-list ${refreshing ? 'dossier-list--scanning' : ''}`}
+        aria-label="Available targets"
+        aria-busy={refreshing}
+        onScroll={(event) => {
+          const list = event.currentTarget;
+          const card = list.querySelector('.dossier-card');
+          if (!card) return;
+          const width = card.getBoundingClientRect().width + 16;
+          setFocusIndex(Math.max(0, Math.round(list.scrollLeft / width)));
+        }}
+      >
         {visibleTargets.length === 0 ? (
           <div className="honest-empty target-empty"><ScanLine size={28} /><div><strong>No matching dossiers</strong><span>Adjust filters or scan for a new target set.</span></div><button className="btn-secondary" onClick={handleRefresh}>Scan again</button></div>
         ) : visibleTargets.slice(0, 3).map((target, index) => {
@@ -393,7 +403,7 @@ export const HeistScreen = () => {
                 <div className="dossier-card__identity">
                   <span className="eyebrow">{target.id.startsWith('friend-') ? 'Friend' : target.ownerName === 'TinBox' || (firstHeist && index === 0 && target.difficultyBand === 'soft') ? 'First raid' : practice ? 'Practice bot' : 'Live vault'}</span>
                   <strong>{target.ownerName}</strong>
-                  {target.tagline && (
+                  {target.tagline && !isDemoMode() && (
                     <em className="dossier-card__flavor" title="Callsign — flavor text, not a game state">“{target.tagline}”</em>
                   )}
                 </div>
@@ -406,7 +416,7 @@ export const HeistScreen = () => {
               <div className="dossier-card__foot">
                 <span><Clock3 size={14} /> {formatDuration(getExpectedDuration(target.securityLoadout.modules))}</span>
                 <span><LockKeyhole size={14} /> {target.securityLoadout.modules.length} {target.securityLoadout.modules.length === 1 ? 'lock' : 'locks'}</span>
-                {familiarity.unfamiliar > 0 && <span>{familiarity.unfamiliar} new</span>}
+                {familiarity.unfamiliar > 0 && !isDemoMode() && <span>{familiarity.unfamiliar} new</span>}
                 {!affordable && <StateBadge state="failed" label="Cannot afford" compact />}
                 {cooldown && (
                   <StateBadge
@@ -424,6 +434,20 @@ export const HeistScreen = () => {
           );
         })}
       </section>
+
+      {visibleTargets.length > 0 && (
+        <div className="action-bar">
+          <button
+            className="btn-neon"
+            onClick={() => {
+              const target = visibleTargets[Math.min(focusIndex, visibleTargets.length - 1)];
+              if (target) handleSelectTarget(target);
+            }}
+          >
+            <Crosshair size={18} aria-hidden="true" /> Raid {visibleTargets[Math.min(focusIndex, visibleTargets.length - 1)]?.ownerName}
+          </button>
+        </div>
+      )}
 
       {heistModeActive && <button
         className="exit-exposure-button"
@@ -475,12 +499,12 @@ export const HeistScreen = () => {
             <motion.div className="confirmation-backdrop" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setSelectedTarget(null)}>
               <motion.section className="attack-sheet" role="dialog" aria-modal="true" aria-labelledby="attack-confirmation-title" initial={{ y: '100%' }} animate={{ y: 0 }} exit={{ y: '100%' }} transition={{ type: 'spring', damping: 28 }} onClick={(event) => event.stopPropagation()}>
                 <button className="attack-sheet__close icon-button" onClick={() => setSelectedTarget(null)} aria-label="Close attack confirmation"><X size={20} /></button>
-                <h2 id="attack-confirmation-title">Attack {selectedTarget.ownerName}?</h2>
+                <h2 id="attack-confirmation-title">Raid {selectedTarget.ownerName}?</h2>
                 <dl className="settlement-breakdown">
-                  <div><dt>Stake if a lock holds<InfoTip label={STAT_HELP.stake.title} body={STAT_HELP.stake.body} align="start" /></dt><dd>-{formatTokens(selectedTarget.attackFee)}</dd></div>
-                  <div><dt>Valuables taken<InfoTip label={STAT_HELP.grossLoot.title} body={STAT_HELP.grossLoot.body} align="start" /></dt><dd>{formatTokens(payout.grossLoot)}</dd></div>
-                  {payout.platformCut > 0 && <div><dt>Platform cut<InfoTip label={STAT_HELP.platformCut.title} body={STAT_HELP.platformCut.body} align="start" /></dt><dd>-{formatTokens(payout.platformCut)}</dd></div>}
-                  <div><dt>You keep<InfoTip label={STAT_HELP.netWin.title} body={STAT_HELP.netWin.body} align="start" /></dt><dd>{formatTokens(payout.netPayout)}</dd></div>
+                  <div><dt>Stake{!isDemoMode() && <InfoTip label={STAT_HELP.stake.title} body={STAT_HELP.stake.body} align="start" />}</dt><dd>-{formatTokens(selectedTarget.attackFee)}</dd></div>
+                  <div><dt>Valuables taken{!isDemoMode() && <InfoTip label={STAT_HELP.grossLoot.title} body={STAT_HELP.grossLoot.body} align="start" />}</dt><dd>{formatTokens(payout.grossLoot)}</dd></div>
+                  {payout.platformCut > 0 && <div><dt>Platform cut{!isDemoMode() && <InfoTip label={STAT_HELP.platformCut.title} body={STAT_HELP.platformCut.body} align="start" />}</dt><dd>-{formatTokens(payout.platformCut)}</dd></div>}
+                  <div><dt>You keep{!isDemoMode() && <InfoTip label={STAT_HELP.netWin.title} body={STAT_HELP.netWin.body} align="start" />}</dt><dd>{formatTokens(payout.netPayout)}</dd></div>
                 </dl>
                 <p className="attack-sheet__rule">Leaving mid-raid loses the stake.</p>
                 <div className="attack-sheet__actions"><button className="btn-secondary" onClick={() => setSelectedTarget(null)}>Cancel</button><button className="btn-neon" onClick={handleConfirmAttack}><Crosshair size={18} /> Raid</button></div>

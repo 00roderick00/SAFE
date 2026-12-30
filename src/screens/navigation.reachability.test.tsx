@@ -107,7 +107,6 @@ describe('Security screen actions', () => {
 
   it('labels every lock action and supports reordering and full-sequence testing', async () => {
     renderSecurity();
-    expect(screen.getByRole('region', { name: 'Defensive mix analysis' })).toBeInTheDocument();
     expect(screen.getByRole('region', { name: 'Equipped lock sequence' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Test Keypad' })).toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Replace Keypad' })).toBeInTheDocument();

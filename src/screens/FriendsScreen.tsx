@@ -39,6 +39,8 @@ export const FriendsScreen = () => {
             <span>{friend.points} pts</span>
           </div>
         ))}
+      </div>
+      <div className="action-bar">
         <button className="btn-neon" onClick={() => void copy()}>Copy invite link</button>
         {friends.length > 0 && (
           <button className="btn-secondary" onClick={() => navigate('/heist')}>Raid a friend</button>

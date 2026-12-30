@@ -69,14 +69,10 @@ export const VaultOutcome = ({
       ) : voided ? (
         <div className="outcome-reward"><Coins size={24} /><span>Stake returned</span><strong>+{Math.round(stake).toLocaleString()} TK</strong><small>Update your app to raid this target.</small></div>
       ) : (
-        <div className="outcome-loss"><AlertTriangle size={24} /><span>{abandoned ? 'Stake forfeited' : stake <= 0 ? 'No stake' : 'Stake deducted'}</span><strong>{stake <= 0 ? '0 TK' : `-${Math.round(stake).toLocaleString()} TK`}</strong><small>{abandoned ? 'The committed stake is forfeited.' : stake <= 0 ? 'This practice raid had no stake.' : 'One lock held. Every lock is required for a payout.'}</small></div>
+        <div className="outcome-loss"><AlertTriangle size={24} /><span>{abandoned ? 'Stake forfeited' : stake <= 0 ? 'No stake' : 'Stake deducted'}</span><strong>{stake <= 0 ? '0 TK' : `-${Math.round(stake).toLocaleString()} TK`}</strong><small>{abandoned ? 'The committed stake is forfeited.' : stake <= 0 ? 'No stake on this raid.' : 'One lock held. Every lock is required for a payout.'}</small></div>
       )}
-      {success && (
-        <dl className="outcome-settlement">
-          <div><dt>Valuables taken</dt><dd>{Math.round(grossLoot).toLocaleString()}</dd></div>
-          <div><dt>Destroyed</dt><dd>-{Math.round(Math.max(0, grossLoot - netLoot)).toLocaleString()}</dd></div>
-          <div><dt>You keep</dt><dd>+{Math.round(netLoot).toLocaleString()}</dd></div>
-        </dl>
+      {success && grossLoot > netLoot && (
+        <p className="ds-caption">{Math.round(grossLoot).toLocaleString()} taken · {Math.round(grossLoot - netLoot).toLocaleString()} destroyed</p>
       )}
     </div>
   );

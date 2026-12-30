@@ -105,13 +105,9 @@ export const SecurityScreen = () => {
 
       <main className="ds-stack">
         <section className="ds-metrics" aria-label="Security summary">
-          <div className="ds-card ds-metric"><span>Strength<InfoTip label={STAT_HELP.securityStrength.title} body={STAT_HELP.securityStrength.body} align="start" /></span><strong>{Math.round(stats.securityScore)}</strong></div>
-          <div className="ds-card ds-metric"><span>Loss<InfoTip label={STAT_HELP.potentialBreachLoss.title} body={STAT_HELP.potentialBreachLoss.body} align="end" /></span><strong>{Math.round(stats.potentialLoot).toLocaleString()}</strong></div>
-          <div className="ds-card ds-metric"><span>Coverage<InfoTip label={STAT_HELP.skillCoverage.title} body={STAT_HELP.skillCoverage.body} align="start" /></span><strong>{mix.covered.length} / 5</strong></div>
-        </section>
-
-        <section className="defense-mix" aria-label="Defensive mix analysis">
-          <p className="ds-caption">{mix.gaps.length ? `Gaps: ${mix.gaps.join(', ')}` : 'All skills covered'}</p>
+          <div className="ds-card ds-metric"><span>Strength{!isDemoMode() && <InfoTip label={STAT_HELP.securityStrength.title} body={STAT_HELP.securityStrength.body} align="start" />}</span><strong>{Math.round(stats.securityScore)}</strong></div>
+          <div className="ds-card ds-metric"><span>Loss{!isDemoMode() && <InfoTip label={STAT_HELP.potentialBreachLoss.title} body={STAT_HELP.potentialBreachLoss.body} align="end" />}</span><strong>{Math.round(stats.potentialLoot).toLocaleString()}</strong></div>
+          <div className="ds-card ds-metric"><span>Coverage{!isDemoMode() && <InfoTip label={STAT_HELP.skillCoverage.title} body={STAT_HELP.skillCoverage.body} align="start" />}</span><strong>{mix.covered.length} / 5</strong></div>
         </section>
 
         {!raidReady && (
@@ -127,7 +123,7 @@ export const SecurityScreen = () => {
         )}
 
         <section className="defense-lock-list" aria-label="Equipped lock sequence">
-          <div className="section-title-row"><h2>Locks</h2><button className="text-button" onClick={startSequenceTest}><TestTube2 size={16} /> Test full sequence</button></div>
+          <div className="section-title-row"><h2>Locks</h2></div>
           {securityLoadout.modules.map((module, index) => {
             const meta = getCatalogMeta(module.type);
             const role = LOCK_ROLES[index];
@@ -166,6 +162,12 @@ export const SecurityScreen = () => {
         )}
 
       </main>
+
+      <div className="action-bar">
+        <button className="btn-neon" onClick={startSequenceTest}>
+          <TestTube2 size={18} aria-hidden="true" /> Test full sequence
+        </button>
+      </div>
 
       <AnimatePresence>
         {currentTestModule && (

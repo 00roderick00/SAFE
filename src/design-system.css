@@ -793,7 +793,7 @@ button, a, p, h1, h2, h3, strong, li, label {
 @media (max-height: 820px) {
   .home-vault main > div svg,
   .tactical-vault {
-    max-width: 148px;
+    max-width: 176px;
   }
 
   .defense-screen .ds-header {
@@ -1243,10 +1243,11 @@ h3 {
 }
 
 .attack-sheet {
-  max-height: calc(100% - 16px) !important;
+  max-height: calc(100% - 24px) !important;
   overflow-y: auto;
-  padding: 24px 16px 16px !important;
+  padding: 24px 16px 24px !important;
   border-top: 1px solid var(--ds-border) !important;
+  border-radius: 16px 16px 0 0;
   background: var(--ds-panel) !important;
   margin-bottom: 0;
 }
@@ -1540,9 +1541,18 @@ h3 {
     padding: 8px 16px;
   }
 
+  .defense-screen .ds-stack {
+    gap: 8px;
+    padding-bottom: 16px;
+  }
+
   .defense-screen .ds-metric,
   .defense-screen .equipped-lock {
     padding: 8px 12px !important;
+  }
+
+  .defense-screen .equipped-lock {
+    gap: 8px !important;
   }
 
   .defense-screen .equipped-lock__actions button {
@@ -1703,14 +1713,20 @@ h3 {
 }
 
 .btn-neon:disabled {
+  opacity: 1;
   background: var(--ds-panel);
-  color: var(--ds-muted);
-  border: 1px solid var(--ds-border);
+  color: var(--ds-brass);
+  border: 1px solid rgba(226, 179, 84, 0.45);
 }
 
 .btn-secondary:disabled,
 .btn-danger:disabled {
   opacity: 0.56;
+}
+
+.defense-screen {
+  overflow-y: auto;
+  min-height: 0;
 }
 
 .defense-screen .ds-stack,
@@ -1810,7 +1826,7 @@ h3 {
 
 .home-vault .ds-hero {
   gap: 16px;
-  justify-content: flex-start;
+  justify-content: center;
   padding-top: 8px;
 }
 
@@ -1825,6 +1841,9 @@ h3 {
 .log-screen .ds-stack,
 .history-screen .ds-stack {
   flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding-bottom: 16px;
 }
 
 .log-screen .action-bar,
@@ -1876,4 +1895,178 @@ select {
 
 .attack-sheet__actions .btn-neon {
   flex: 1;
+}
+
+.heist-dossiers {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 100%;
+  padding-bottom: 0;
+}
+
+.heist-dossiers .dossier-list {
+  flex: 1;
+  align-items: flex-start;
+  padding: 8px 16px 16px;
+}
+
+.heist-dossiers .action-bar {
+  margin-top: auto;
+}
+
+.minigame-bay__playfield {
+  min-height: 0 !important;
+  padding: 0 !important;
+  border: 0 !important;
+  background: transparent !important;
+  overflow: visible !important;
+}
+
+.minigame-chrome {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid var(--ds-border);
+  border-radius: 16px;
+  background: linear-gradient(180deg, #212b40 0%, var(--ds-panel) 100%);
+  box-shadow: var(--ds-inset), 0 8px 24px rgba(0, 0, 0, 0.22);
+}
+
+.minigame-chrome__hud,
+.minigame-chrome__progress,
+.minigame-chrome__stage,
+.minigame-chrome__status {
+  border: 0 !important;
+  background: transparent !important;
+}
+
+.minigame-chrome__stage {
+  min-height: 0 !important;
+  padding: 16px !important;
+}
+
+.minigame-chrome__controls {
+  padding: 0 16px 16px;
+}
+
+.defense-test-modal,
+.game-preview-modal {
+  display: flex;
+  flex-direction: column;
+  max-height: calc(100% - 16px);
+  overflow: hidden;
+  border: 1px solid var(--ds-border) !important;
+  border-radius: 16px !important;
+  background: var(--ds-panel) !important;
+}
+
+.defense-test-playfield {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: 16px;
+}
+
+.defense-test-modal .test-note {
+  flex-shrink: 0;
+  padding: 8px 16px 16px;
+}
+
+.defense-test-modal .keypad-game__keys {
+  grid-template-columns: repeat(3, 56px);
+}
+
+.defense-test-modal .keypad-game__keys button {
+  width: 56px;
+  height: 56px;
+}
+
+.invite-link {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  overflow-wrap: normal;
+}
+
+.list-row strong .rank-index {
+  display: inline;
+  margin-right: 8px;
+  color: var(--ds-muted);
+  font-size: 16px;
+  font-weight: 500;
+}
+
+.upgrade-need {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 16px;
+}
+
+.upgrade-need strong {
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.upgrade-need span {
+  color: var(--ds-muted);
+  font-size: 12px;
+}
+
+.defense-screen,
+.defense-picker.ds-screen {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 100%;
+  padding-bottom: 0;
+}
+
+.defense-screen .ds-stack,
+.defense-picker.ds-screen .picker-lock-list {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding-bottom: 16px;
+}
+
+.defense-screen .equipped-lock {
+  padding: 12px !important;
+  gap: 8px !important;
+}
+
+.defense-screen .equipped-lock__actions button {
+  min-height: 44px !important;
+}
+
+.defense-screen .action-bar,
+.defense-picker.ds-screen .action-bar {
+  margin-top: auto;
+}
+
+.pattern-board {
+  border: 1px solid var(--ds-border) !important;
+  border-radius: 16px;
+  background:
+    linear-gradient(rgba(226, 179, 84, 0.06) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(226, 179, 84, 0.06) 1px, transparent 1px),
+    #121826 !important;
+  background-size: 33.333% 33.333% !important;
+}
+
+.pattern-node {
+  border-color: var(--ds-border) !important;
+  background: var(--ds-panel) !important;
+  color: var(--ds-muted) !important;
+}
+
+.pattern-node.active {
+  border-color: var(--ds-brass) !important;
+  color: var(--ds-ink) !important;
+  background: var(--ds-brass) !important;
+}
+
+.pattern-node.active > span {
+  color: var(--ds-ink) !important;
 }
