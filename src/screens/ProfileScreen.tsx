@@ -9,7 +9,7 @@ import { ScreenHeader } from '../components/ui/Screen';
 
 export const ProfileScreen = () => {
   const navigate = useNavigate();
-  const { username, setUsername, safeBalance } = usePlayerStore();
+  const { username, setUsername, safeBalance, valuables, securityLoadout, successfulHeists } = usePlayerStore();
   const [editing, setEditing] = useState(false);
   const [tempUsername, setTempUsername] = useState('');
   const [confirmSignOut, setConfirmSignOut] = useState(false);
@@ -32,7 +32,7 @@ export const ProfileScreen = () => {
   };
 
   return (
-    <div className="log-screen ds-screen">
+    <div className="log-screen profile-screen ds-screen">
       <ScreenHeader title="Profile" backTo="/" backLabel="Back to vault" />
       <div className="ds-hero">
         <div className="profile-mark" aria-hidden="true"><Shield size={22} /></div>
@@ -47,8 +47,22 @@ export const ProfileScreen = () => {
           </button>
         )}
         <p className="ds-caption">{safeBalance.toLocaleString()} TK</p>
+        {demo && <p className="ds-caption">Demo stays on this device. No account needed.</p>}
       </div>
       <div className="ds-stack">
+        <section className="ds-metrics profile-metrics" aria-label="Vault summary">
+          <div className="ds-card ds-metric"><span>Valuables</span><strong>{valuables.toLocaleString()}</strong></div>
+          <div className="ds-card ds-metric"><span>Locks</span><strong>{securityLoadout.modules.length}</strong></div>
+          <div className="ds-card ds-metric"><span>Raids won</span><strong>{successfulHeists}</strong></div>
+        </section>
+        <div className="ds-card card-clean profile-locks">
+          <strong>On the vault</strong>
+          <div className="vault-lock-row" aria-label="Equipped locks">
+            {securityLoadout.modules.map((module) => (
+              <span key={module.id}>{module.name}</span>
+            ))}
+          </div>
+        </div>
         {!demo && (
           <>
             <button className="btn-secondary" onClick={() => navigate('/friends')}>Friends</button>
@@ -58,7 +72,6 @@ export const ProfileScreen = () => {
           </>
         )}
         <button className="text-button" onClick={handleRestartOnboarding}>Restart onboarding</button>
-        {demo && <p className="ds-caption">Demo stays on this device. No account needed.</p>}
       </div>
       <div className="action-bar">
         <button className="btn-neon" onClick={() => navigate('/upgrade')}>Upgrade vault</button>

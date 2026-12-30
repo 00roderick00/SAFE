@@ -401,13 +401,18 @@ export const HeistScreen = () => {
               <div className="dossier-card__head">
                 <img className="dossier-card__portrait" src={portraitFor(target.ownerName)} alt="" />
                 <div className="dossier-card__identity">
-                  <span className="eyebrow">{target.id.startsWith('friend-') ? 'Friend' : target.ownerName === 'TinBox' || (firstHeist && index === 0 && target.difficultyBand === 'soft') ? 'First raid' : practice ? 'Practice bot' : 'Live vault'}</span>
+                  <span className="eyebrow">{target.id.startsWith('friend-') ? 'Friend' : !recent && (target.ownerName === 'TinBox' || (firstHeist && index === 0 && target.difficultyBand === 'soft')) ? 'First raid' : practice ? 'Practice bot' : 'Live vault'}</span>
                   <strong>{target.ownerName}</strong>
                   {target.tagline && !isDemoMode() && (
                     <em className="dossier-card__flavor" title="Callsign — flavor text, not a game state">“{target.tagline}”</em>
                   )}
                 </div>
                 <span className={`difficulty-mark difficulty-mark--${target.difficultyBand}`}><i aria-hidden="true" />{difficultyCopy[target.difficultyBand]}</span>
+              </div>
+              <div className="dossier-locks" aria-label="Locks on this vault">
+                {target.securityLoadout.modules.map((module) => (
+                  <span key={module.id}>{module.name}</span>
+                ))}
               </div>
               <div className="dossier-economy dossier-economy--simple">
                 <span><small>Risk</small><b className={affordable ? '' : 'text-loss'}>{formatTokens(target.attackFee)}</b></span>

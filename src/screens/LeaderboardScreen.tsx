@@ -53,7 +53,7 @@ export const LeaderboardScreen = () => {
   const playerRank = seasonRank || entries.find((e) => e.isPlayer)?.rank || 0;
 
   return (
-    <div className="log-screen ds-screen">
+    <div className="log-screen leaderboard-screen ds-screen">
       <ScreenHeader
         title="Leaderboard"
         backTo="/"

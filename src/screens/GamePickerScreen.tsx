@@ -195,7 +195,7 @@ export const GamePickerScreen = () => {
         <div className="ds-hero">
           <GameEmblem type={selectedType} />
           <h2>{MODULE_CONFIG[selectedType as keyof typeof MODULE_CONFIG]?.name ?? 'Lock'}</h2>
-          <p className="ds-caption">Pick a raid lock for this slot.</p>
+          <p className="ds-caption">{MODULE_CONFIG[selectedType as keyof typeof MODULE_CONFIG]?.description ?? 'Pick a raid lock for this slot.'}</p>
         </div>
         <div className="picker-lock-list">
           {demoLocks.map((type) => (
@@ -205,7 +205,10 @@ export const GamePickerScreen = () => {
               className={`btn-secondary ${selectedType === type ? 'is-selected' : ''}`}
               onClick={() => selectBuiltIn(type)}
             >
-              {MODULE_CONFIG[type as keyof typeof MODULE_CONFIG].name}
+              <span>
+                <strong>{MODULE_CONFIG[type as keyof typeof MODULE_CONFIG].name}</strong>
+                <small>{MODULE_CONFIG[type as keyof typeof MODULE_CONFIG].description}</small>
+              </span>
             </button>
           ))}
         </div>

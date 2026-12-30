@@ -132,21 +132,36 @@ export const HomeScreen = () => {
 
         <motion.div initial={{ opacity: 0, scale: 0.96 }} animate={{ opacity: 1, scale: 1 }}>
           <SafeGraphic
-            size={200}
+            size={280}
             state={vaultState}
             balance={safeBalance}
-            locks={securityLoadout.modules}
+            locks={[]}
             insured={false}
-            onLockSelect={(index) => navigate(`/security/pick/${index}`)}
           />
         </motion.div>
 
-        <section className="vault-metrics" aria-label="Vault status details">
-          <div><span>Balance{!isDemoMode() && <InfoTip label={STAT_HELP.balance.title} body={STAT_HELP.balance.body} align="start" />}</span><strong>{formatTokens(safeBalance)}</strong></div>
-          <div><span>Potential loss{!isDemoMode() && <InfoTip label={STAT_HELP.potentialLoss.title} body={STAT_HELP.potentialLoss.body} align="end" />}</span><strong className="text-warning">{formatTokens(stats.potentialLoot)}</strong></div>
-          <div><span>Security{!isDemoMode() && <InfoTip label={STAT_HELP.security.title} body={STAT_HELP.security.body} align="start" />}</span><strong>{Math.round(stats.securityScore)}</strong></div>
-          <div><span>Valuables{!isDemoMode() && <InfoTip label="Valuables" body="Kept in the safe. Successful raids steal these, then destroy 25% of what they take." align="end" />}</span><strong>{formatTokens(valuables)}</strong></div>
-        </section>
+        <div className="vault-lock-row" aria-label="Equipped locks">
+          {securityLoadout.modules.map((module, index) => (
+            <button
+              key={module.id}
+              type="button"
+              onClick={() => navigate(`/security/pick/${index}`)}
+            >
+              {module.name}
+            </button>
+          ))}
+        </div>
+
+        {isDemoMode() ? (
+          <p className="vault-hero-caption">{formatTokens(safeBalance)} · {securityLoadout.modules.length} {securityLoadout.modules.length === 1 ? 'lock' : 'locks'}</p>
+        ) : (
+          <section className="vault-metrics" aria-label="Vault status details">
+            <div><span>Balance<InfoTip label={STAT_HELP.balance.title} body={STAT_HELP.balance.body} align="start" /></span><strong>{formatTokens(safeBalance)}</strong></div>
+            <div><span>Potential loss<InfoTip label={STAT_HELP.potentialLoss.title} body={STAT_HELP.potentialLoss.body} align="end" /></span><strong className="text-warning">{formatTokens(stats.potentialLoot)}</strong></div>
+            <div><span>Security<InfoTip label={STAT_HELP.security.title} body={STAT_HELP.security.body} align="start" /></span><strong>{Math.round(stats.securityScore)}</strong></div>
+            <div><span>Valuables<InfoTip label="Valuables" body="Kept in the safe. Successful raids steal these, then destroy 25% of what they take." align="end" /></span><strong>{formatTokens(valuables)}</strong></div>
+          </section>
+        )}
 
         {latestDefense && (
           <p className="ds-caption">

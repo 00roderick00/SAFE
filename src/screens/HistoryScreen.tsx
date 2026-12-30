@@ -23,7 +23,7 @@ export const HistoryScreen = () => {
   const unread = notifications.filter((n) => !n.read);
 
   return (
-    <div className="log-screen ds-screen">
+    <div className="log-screen history-screen ds-screen">
       <header className="ds-header tactical-header">
         <div>
           <h1>History</h1>
@@ -42,11 +42,24 @@ export const HistoryScreen = () => {
         ))}
 
         {allHistory.length === 0 ? (
-          <div className="honest-empty">
-            <strong>No activity yet</strong>
-            <span>Raid a vault to start the log.</span>
+          <>
+            <div className="honest-empty">
+              <strong>No activity yet</strong>
+              <span>Raid a vault to start the log.</span>
+            </div>
+            <div className="ds-card card-clean history-help">
+              <strong>How the log works</strong>
+              <span>Each raid stays here with the vault name, the result, and what you kept or lost. Raid a vault to add the first line.</span>
+            </div>
+          </>
+        ) : (
+          <>
+          <div className="history-summary" aria-label="History summary">
+            <span><strong>{attackHistory.filter((row) => row.success).length}</strong> wins</span>
+            <span><strong>{attackHistory.filter((row) => !row.success).length}</strong> losses</span>
+            <span><strong>{defenseHistory.length}</strong> defenses</span>
           </div>
-        ) : allHistory.map((item) => {
+          {allHistory.map((item) => {
           if (item.type === 'attack') {
             const a = item.data;
             const state: VisualState = a.success ? 'cracked' : 'failed';
@@ -59,10 +72,12 @@ export const HistoryScreen = () => {
                     <span><Clock size={12} /> {formatTime(a.timestamp)}</span>
                   </div>
                 </div>
-                <b className={a.success ? 'log-amount log-amount--gain' : 'log-amount log-amount--loss'}>
-                  {a.success ? `+${a.lootGained}` : `-${a.stakePaid}`}
-                </b>
-                <StateBadge state={state} label={a.success ? 'Won' : 'Failed'} compact />
+                <div className="list-row__result">
+                  <b className={a.success ? 'log-amount log-amount--gain' : 'log-amount log-amount--loss'}>
+                    {a.success ? `+${a.lootGained}` : a.stakePaid > 0 ? `-${a.stakePaid}` : 'Free'}
+                  </b>
+                  <StateBadge state={state} label={a.success ? 'Won' : 'Failed'} compact />
+                </div>
               </div>
             );
           }
@@ -77,13 +92,26 @@ export const HistoryScreen = () => {
                   <span><Clock size={12} /> {formatTime(d.timestamp)}</span>
                 </div>
               </div>
-              <b className={d.success ? 'log-amount log-amount--gain' : 'log-amount log-amount--loss'}>
-                {d.success ? `+${d.feeEarned}` : `-${d.lootLost}`}
-              </b>
-              <StateBadge state={state} label={d.success ? 'Held' : 'Breached'} compact />
+              <div className="list-row__result">
+                <b className={d.success ? 'log-amount log-amount--gain' : 'log-amount log-amount--loss'}>
+                  {d.success ? `+${d.feeEarned}` : `-${d.lootLost}`}
+                </b>
+                <StateBadge state={state} label={d.success ? 'Held' : 'Breached'} compact />
+              </div>
             </div>
           );
-        })}
+          })}
+          </>
+        )}
+        {allHistory.length > 0 && (
+          <p className="history-note">Wins add valuables. A loss costs the stake.</p>
+        )}
+        {allHistory.length > 0 && (
+          <div className="ds-card card-clean history-help">
+            <strong>How the log works</strong>
+            <span>Each raid stays here with the vault name, the result, and what you kept or lost. Raid again to add the next line.</span>
+          </div>
+        )}
       </main>
       <div className="action-bar">
         <button className="btn-neon" onClick={() => navigate('/heist')}>Raid next vault</button>

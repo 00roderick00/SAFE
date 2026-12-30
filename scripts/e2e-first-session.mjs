@@ -30,15 +30,17 @@ async function solveCurrentLock(page) {
       if (/you lost|vault sealed/i.test(stuck)) return;
       throw error;
     });
+    if (/you lost|vault sealed/i.test(await page.locator('body').innerText())) return;
     for (const node of lock.answer) {
       await page.evaluate((index) => {
         const button = document.querySelector(`button[aria-label^="Pattern node ${index + 1}"]`);
         button?.click();
       }, node);
     }
+    await page.getByRole('button', { name: 'Submit' }).click();
     console.log((await page.locator('body').innerText()).slice(0, 280));
   } else if (lock.moduleType === 'keypad') {
-    await page.getByText('Smudge code').waitFor({ timeout: 8000 });
+    await page.getByLabel('Keypad minigame').waitFor({ timeout: 8000 });
     await page.waitForTimeout(2800);
     console.log('slots before', await page.locator('.w-12.h-14').allTextContents());
     const digits = String(lock.answer);
@@ -88,7 +90,7 @@ async function playRaid(page) {
     if (/you lost|vault sealed/i.test(lostAlready)) return;
     await solveCurrentLock(page);
     await page.waitForTimeout(2500);
-    await page.waitForFunction(() => /you won|you lost|vault sealed|full breach|lock 2|lock 3|safe dial|keypad|smudge/i.test(document.body.innerText), null, { timeout: 20000 }).catch((error) => console.log('outcome wait', error.message));
+    await page.waitForFunction(() => /you won|you lost|vault sealed|full breach|lock 2|lock 3|safe dial|keypad|smudge|pattern lock|color code/i.test(document.body.innerText), null, { timeout: 20000 }).catch((error) => console.log('outcome wait', error.message));
     const after = await page.locator('body').innerText();
     console.log('post', page.url(), after.includes('Put it in your vault'), after.slice(0, 180));
     if (/you won|you lost|vault sealed|full breach/i.test(after)) return;

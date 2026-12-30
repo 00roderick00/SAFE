@@ -27,6 +27,7 @@ export const PatternLock = ({ difficulty, seed, onComplete }: MiniGameProps) => 
   const startTimeRef = useRef(0);
   const completedRef = useRef(false);
   const boardRef = useRef<HTMLDivElement>(null);
+  const gridRef = useRef<HTMLDivElement>(null);
   const cellSize = VIEW_SIZE / config.gridSize;
 
   const finish = useCallback(() => {
@@ -74,15 +75,14 @@ export const PatternLock = ({ difficulty, seed, onComplete }: MiniGameProps) => 
     const next = [...patternRef.current, index];
     patternRef.current = next;
     setUserPattern(next);
-    setStatus(`${next.length} of ${config.requiredLength} nodes connected.`);
+    setStatus(next.length >= config.requiredLength ? 'Route ready. Submit to test the lock.' : `${next.length} of ${config.requiredLength} nodes connected.`);
     haptics.selection();
     gameAudio.play('click');
     gameAudio.play('tick');
-    if (next.length >= config.requiredLength) window.setTimeout(finish, 0);
   };
 
   const closestNode = (clientX: number, clientY: number) => {
-    const rect = boardRef.current?.getBoundingClientRect();
+    const rect = gridRef.current?.getBoundingClientRect();
     if (!rect) return -1;
     const x = ((clientX - rect.left) / rect.width) * VIEW_SIZE;
     const y = ((clientY - rect.top) / rect.height) * VIEW_SIZE;
@@ -114,37 +114,45 @@ export const PatternLock = ({ difficulty, seed, onComplete }: MiniGameProps) => 
       progress={{ current: userPattern.length, total: config.requiredLength, label: 'Nodes' }}
       status={status}
       statusTone={statusTone}
-      controls={<button className="btn-secondary game-control game-control--wide" onClick={resetAttempt} disabled={showPattern}><RotateCcw size={18} /><span>Clear route</span></button>}
+      controls={<>
+        <button className="btn-secondary" onClick={resetAttempt} disabled={showPattern || userPattern.length === 0}><RotateCcw size={18} /><span>Clear route</span></button>
+        <button className="btn-neon" onClick={finish} disabled={showPattern || userPattern.length !== config.requiredLength}>Submit</button>
+      </>}
     >
       <div
         ref={boardRef}
         className={`pattern-board ${showPattern ? 'pattern-board--memorize' : ''}`}
-        onPointerDown={(event) => { setIsDrawing(true); addNode(closestNode(event.clientX, event.clientY)); event.currentTarget.setPointerCapture(event.pointerId); }}
-        onPointerMove={(event) => { if (isDrawing) addNode(closestNode(event.clientX, event.clientY)); }}
-        onPointerUp={() => setIsDrawing(false)}
         onKeyDown={(event) => { if (event.key === 'Escape') resetAttempt(); }}
       >
-        <svg viewBox={`0 0 ${VIEW_SIZE} ${VIEW_SIZE}`} aria-hidden="true">
-          <motion.path d={pathFor(showPattern ? config.pattern : userPattern)} fill="none" stroke={showPattern ? '#E2B354' : '#F5CF7B'} strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" initial={reducedMotion ? undefined : { pathLength: 0 }} animate={{ pathLength: 1 }} />
-        </svg>
-        {Array.from({ length: config.gridSize * config.gridSize }, (_, index) => {
-          const position = center(index);
-          const shownIndex = showPattern ? config.pattern.indexOf(index) : userPattern.indexOf(index);
-          const active = shownIndex >= 0;
-          return (
-            <button
-              key={index}
-              type="button"
-              className={`pattern-node ${active ? 'active' : ''}`}
-              style={{ left: `${position.x / VIEW_SIZE * 100}%`, top: `${position.y / VIEW_SIZE * 100}%` }}
-              onClick={(event) => { event.stopPropagation(); addNode(index); }}
-              disabled={showPattern}
-              aria-label={`Pattern node ${index + 1}${active ? `, route position ${shownIndex + 1}` : ''}`}
-            >
-              <span>{active ? shownIndex + 1 : ''}</span>
-            </button>
-          );
-        })}
+        <div
+          ref={gridRef}
+          className="pattern-board__grid"
+          onPointerDown={(event) => { setIsDrawing(true); addNode(closestNode(event.clientX, event.clientY)); event.currentTarget.setPointerCapture(event.pointerId); }}
+          onPointerMove={(event) => { if (isDrawing) addNode(closestNode(event.clientX, event.clientY)); }}
+          onPointerUp={() => setIsDrawing(false)}
+        >
+          <svg viewBox={`0 0 ${VIEW_SIZE} ${VIEW_SIZE}`} preserveAspectRatio="none" aria-hidden="true">
+            <motion.path d={pathFor(showPattern ? config.pattern : userPattern)} fill="none" stroke={showPattern ? '#E2B354' : '#F5CF7B'} strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" initial={reducedMotion ? undefined : { pathLength: 0 }} animate={{ pathLength: 1 }} />
+          </svg>
+          {Array.from({ length: config.gridSize * config.gridSize }, (_, index) => {
+            const position = center(index);
+            const shownIndex = showPattern ? config.pattern.indexOf(index) : userPattern.indexOf(index);
+            const active = shownIndex >= 0;
+            return (
+              <button
+                key={index}
+                type="button"
+                className={`pattern-node ${active ? 'active' : ''}`}
+                style={{ left: `${position.x / VIEW_SIZE * 100}%`, top: `${position.y / VIEW_SIZE * 100}%` }}
+                onClick={(event) => { event.stopPropagation(); addNode(index); }}
+                disabled={showPattern}
+                aria-label={`Pattern node ${index + 1}${active ? `, route position ${shownIndex + 1}` : ''}`}
+              >
+                <span>{active ? shownIndex + 1 : ''}</span>
+              </button>
+            );
+          })}
+        </div>
       </div>
     </MiniGameChrome>
   );

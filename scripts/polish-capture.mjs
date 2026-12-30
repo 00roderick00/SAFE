@@ -2,7 +2,7 @@ import { chromium } from 'playwright';
 import { mkdirSync } from 'node:fs';
 
 const base = process.env.LAYOUT_URL ?? 'http://127.0.0.1:5174';
-const out = process.env.SHOT_DIR ?? '/opt/cursor/artifacts/polish-wip2';
+const out = process.env.SHOT_DIR ?? '/opt/cursor/artifacts/polish-final';
 mkdirSync(`${out}/phone`, { recursive: true });
 mkdirSync(`${out}/desktop`, { recursive: true });
 
@@ -22,8 +22,18 @@ async function seedHome(page) {
   });
 }
 
+async function settle(page) {
+  await page.waitForFunction(() => {
+    const text = document.body?.innerText ?? '';
+    return !text.includes('Loading') && !document.querySelector('.animate-spin, [aria-busy="true"]');
+  }, null, { timeout: 25000 });
+  await page.waitForTimeout(600);
+}
+
 async function shot(page, dir, name) {
-  await page.waitForTimeout(700);
+  await settle(page);
+  const text = await page.locator('body').innerText();
+  if (text.includes('Loading')) throw new Error(`Refusing to capture ${name}: still loading`);
   await page.screenshot({ path: `${dir}/${name}.png`, fullPage: false });
 }
 
@@ -39,8 +49,9 @@ async function solve(page) {
         document.querySelector(`button[aria-label^="Pattern node ${index + 1}"]`)?.click();
       }, node);
     }
+    await page.getByRole('button', { name: 'Submit' }).click();
   } else if (lock.moduleType === 'keypad') {
-    await page.getByText('Smudge code').waitFor({ timeout: 8000 });
+    await page.getByLabel('Keypad minigame').waitFor({ timeout: 8000 });
     await page.waitForTimeout(2800);
     for (const digit of String(lock.answer)) {
       await page.getByRole('button', { name: `Worn key ${digit}` }).click();
@@ -75,7 +86,8 @@ async function solve(page) {
 const browser = await chromium.launch();
 for (const viewport of viewports) {
   const dir = `${out}/${viewport.name}`;
-  const page = await browser.newPage({ viewport });
+  const context = await browser.newContext({ viewport, serviceWorkers: 'block' });
+  const page = await context.newPage();
 
   await page.goto(base, { waitUntil: 'networkidle' });
   await page.evaluate(() => { localStorage.clear(); sessionStorage.clear(); });
@@ -84,6 +96,8 @@ for (const viewport of viewports) {
 
   await page.getByRole('button', { name: 'Crack this vault' }).click();
   await page.waitForURL('**/attack');
+  await page.getByText('Loading lock').waitFor({ state: 'hidden', timeout: 15000 }).catch(() => undefined);
+  await page.locator('.minigame-chrome').waitFor({ timeout: 15000 });
   await page.waitForTimeout(2200);
   const firstType = await page.evaluate(() => window.__safeLock?.moduleType);
   await shot(page, dir, `02-lock-${firstType || 'first'}`);
@@ -93,17 +107,27 @@ for (const viewport of viewports) {
   await page.getByRole('button', { name: 'Put it in your vault' }).click();
   await shot(page, dir, '04-fit-lock');
   await page.getByRole('button', { name: 'Put it on the vault' }).click();
+  await page.getByRole('heading', { name: 'Home' }).waitFor({ timeout: 15000 });
+  await page.locator('.tactical-vault__svg').waitFor({ timeout: 15000 });
+  await page.waitForFunction(() => (document.querySelector('.tactical-vault')?.getBoundingClientRect().width ?? 0) >= 220, null, { timeout: 15000 });
   await shot(page, dir, '05-home');
 
   await page.goto(`${base}/history`, { waitUntil: 'networkidle' });
+  await page.getByRole('heading', { name: 'History' }).waitFor({ timeout: 20000 });
   await shot(page, dir, '14-history');
   await page.goto(base, { waitUntil: 'networkidle' });
+  await page.getByRole('heading', { name: 'Home' }).waitFor({ timeout: 15000 });
+  await page.locator('.tactical-vault__svg').waitFor({ timeout: 15000 });
 
   await page.getByRole('button', { name: 'More vault actions' }).click();
+  await page.getByRole('dialog', { name: 'More vault actions' }).waitFor();
   await shot(page, dir, '06-more-sheet');
   await page.getByRole('button', { name: 'Close' }).click();
 
   await page.getByRole('button', { name: 'Raid next vault' }).click();
+  await page.waitForURL('**/heist', { timeout: 15000 });
+  await page.getByRole('heading', { name: 'Choose a target' }).waitFor({ timeout: 15000 });
+  await page.locator('.dossier-card').first().waitFor();
   await shot(page, dir, '07-targets');
   await page.locator('.dossier-card').nth(1).click();
   await page.getByRole('dialog').waitFor();
@@ -119,6 +143,8 @@ for (const viewport of viewports) {
     if (/you won|you lost|vault sealed|full breach|put it in your vault|find another target/i.test(text) && !/lock \d/i.test(text.split('\n').slice(0, 8).join(' '))) {
       break;
     }
+    await page.getByText('Loading lock').waitFor({ state: 'hidden', timeout: 15000 }).catch(() => undefined);
+    await page.locator('.minigame-chrome').waitFor({ timeout: 15000 });
     const type = await page.evaluate(() => window.__safeLock?.moduleType);
     if (type && !seen.has(type)) {
       seen.add(type);
@@ -141,7 +167,9 @@ for (const viewport of viewports) {
   await page.getByRole('button', { name: 'Raid', exact: true }).click();
   await page.waitForURL('**/attack');
   await page.waitForTimeout(1800);
-  await page.getByText(/Repeat \d+ nodes|Color Code|Safe Dial|Smudge code/).first().waitFor({ timeout: 15000 });
+  await page.getByText('Loading lock').waitFor({ state: 'hidden', timeout: 15000 }).catch(() => undefined);
+  await page.locator('.minigame-chrome').waitFor({ timeout: 15000 });
+  await page.getByText(/Repeat \d+ nodes|Color Code|Safe Dial|Keypad/).first().waitFor({ timeout: 15000 });
   await page.getByRole('button', { name: /Find another target|Leave heist/ }).waitFor({ timeout: 70000 });
   await shot(page, dir, '11-loss');
 
@@ -157,12 +185,24 @@ for (const viewport of viewports) {
     ['/security/pick/0', '21-picker'],
   ]) {
     await page.goto(base + path, { waitUntil: 'networkidle' });
+    await page.getByRole('heading').first().waitFor({ timeout: 20000 });
+    if (path === '/') {
+      await page.locator('.tactical-vault__svg').waitFor({ timeout: 15000 });
+      await page.waitForFunction(() => (document.querySelector('.tactical-vault')?.getBoundingClientRect().width ?? 0) >= 220, null, { timeout: 15000 });
+    }
+    if (path === '/heist') await page.getByRole('heading', { name: 'Choose a target' }).waitFor({ timeout: 15000 });
     await shot(page, dir, name);
   }
 
   await page.goto(`${base}/security?test=sequence`, { waitUntil: 'networkidle' });
+  await page.getByRole('heading', { name: 'Security' }).waitFor({ timeout: 20000 });
+  await settle(page);
+  await page.locator('.defense-test-modal').waitFor({ timeout: 20000 });
+  await page.getByText(/Sequence 1/).waitFor({ timeout: 15000 });
+  await page.locator('.minigame-chrome, .safe-dial-game, .pattern-board, .keypad-game, .color-code-game').first().waitFor({ timeout: 15000 });
+  await page.waitForFunction(() => !document.body.innerText.includes('Loading'), null, { timeout: 15000 });
   await shot(page, dir, '22-security-test');
-  await page.close();
+  await context.close();
 }
 await browser.close();
 console.log('captured', out);

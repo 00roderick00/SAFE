@@ -82,10 +82,10 @@ export const Layout = ({ children }: LayoutProps) => {
     <div className="app-shell bg-background">
       {demo && (
         <div className="demo-badge-bar">
-          <span className="demo-badge">Demo</span>
+          <span className="demo-badge">Practice vault</span>
           <button
             type="button"
-            className="text-button"
+            className="demo-reset"
             onClick={() => {
               resetDemoSession();
               resetLocalState();

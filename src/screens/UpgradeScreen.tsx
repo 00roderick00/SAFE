@@ -44,29 +44,39 @@ export const UpgradeScreen = () => {
     <div className="log-screen ds-screen">
       <ScreenHeader title="Upgrade" backTo="/" backLabel="Back to vault" />
       <div className="ds-hero">
-        <img src="/art/vault-hero.webp" alt="" width={140} height={140} />
+        <img src="/art/vault-hero.webp" alt="" width={160} height={160} />
         <h2>Tier {tier}</h2>
         <p className="ds-caption">Level {level} · {lockSlotsForTier(tier)} locks · {valuables.toLocaleString()} valuables</p>
       </div>
-      <div className="ds-stack">
-        {check && !check.ok && next && (
-          <div className="ds-card card-clean upgrade-need">
-            <strong>Not ready yet</strong>
-            <span>Need level {ECONOMY.progression.upgradeMinLevel[next]} and {ECONOMY.progression.upgradeCostValuables[next]} valuables.</span>
-          </div>
-        )}
-        {next && check?.ok && (
-          <div className="ds-card card-clean upgrade-need">
-            <strong>Ready to upgrade</strong>
-            <span>Costs {ECONOMY.progression.upgradeCostValuables[next]} valuables.</span>
-          </div>
+      <div className="ds-stack upgrade-stack">
+        {next && (
+          <>
+            <div className="ds-card card-clean upgrade-need">
+              <strong>{check?.ok ? `Ready for tier ${next}` : `Next: tier ${next}`}</strong>
+              <span>{lockSlotsForTier(next)} lock slots · floor rises with the new tier.</span>
+              <ul className="upgrade-checklist">
+                <li className={level >= ECONOMY.progression.upgradeMinLevel[next] ? 'is-met' : ''}>
+                  <span>Level {ECONOMY.progression.upgradeMinLevel[next]}</span>
+                  <b>{level >= ECONOMY.progression.upgradeMinLevel[next] ? 'Ready' : `Now ${level}`}</b>
+                </li>
+                <li className={valuables >= ECONOMY.progression.upgradeCostValuables[next] ? 'is-met' : ''}>
+                  <span>{ECONOMY.progression.upgradeCostValuables[next]} valuables</span>
+                  <b>{valuables >= ECONOMY.progression.upgradeCostValuables[next] ? 'Ready' : `${valuables.toLocaleString()} held`}</b>
+                </li>
+              </ul>
+            </div>
+            <div className="ds-card card-clean upgrade-need">
+              <strong>What tier {next} adds</strong>
+              <span>One more lock slot, a higher protected floor, and a stronger vault. Win raids to raise your level, then spend valuables here.</span>
+            </div>
+          </>
         )}
         {message && <p className="ds-caption">{message}</p>}
       </div>
       {next && (
         <div className="action-bar">
           <button className="btn-neon" onClick={() => void upgrade()} disabled={!check?.ok}>
-            Upgrade to tier {next}
+            {check?.ok ? `Upgrade to tier ${next}` : 'Upgrade locked'}
           </button>
         </div>
       )}

@@ -6,6 +6,7 @@ import {
   ArrowUp,
   ChevronRight,
   FlaskConical,
+  MoreHorizontal,
   Play,
   Shield,
   Sparkles,
@@ -46,6 +47,7 @@ export const SecurityScreen = () => {
   const [testIndex, setTestIndex] = useState<number | null>(() => searchParams.get('test') === 'sequence' ? 0 : null);
   const [sequenceTest, setSequenceTest] = useState(() => searchParams.get('test') === 'sequence');
   const [testResults, setTestResults] = useState<MiniGameResult[]>([]);
+  const [menuIndex, setMenuIndex] = useState<number | null>(null);
   const stats = calculateEconomyStats(valuables, securityLoadout);
   const marketUnlocked = useSurfaceUnlocked('marketplace');
   const createUnlocked = useSurfaceUnlocked('create');
@@ -134,10 +136,15 @@ export const SecurityScreen = () => {
                 <div className="equipped-lock__copy"><p className="ds-caption">{role.label}</p><h3>{module.name}</h3><span className="ds-caption">{Math.round(module.difficulty * 100)}% · {meta.skills[0]}</span></div>
                 <div className="equipped-lock__actions">
                   <button onClick={() => startSingleTest(index)} aria-label={`Test ${module.name}`}><Play size={17} /><span>Test</span></button>
-                  <button onClick={() => navigate(`/security/pick/${index}`)} aria-label={`Replace ${module.name}`}><GameIcon type={module.type} size={17} /><span>Replace</span></button>
-                  <button onClick={() => moveLock(index, index - 1)} disabled={index === 0} aria-label={`Move ${module.name} earlier`}><ArrowUp size={17} /></button>
-                  <button onClick={() => moveLock(index, index + 1)} disabled={index === securityLoadout.modules.length - 1} aria-label={`Move ${module.name} later`}><ArrowDown size={17} /></button>
+                  <button onClick={() => setMenuIndex(menuIndex === index ? null : index)} aria-label={`More actions for ${module.name}`} aria-expanded={menuIndex === index}><MoreHorizontal size={17} /><span>More</span></button>
                 </div>
+                {menuIndex === index && (
+                  <div className="lock-menu" role="menu" aria-label={`${module.name} actions`}>
+                    <button role="menuitem" onClick={() => navigate(`/security/pick/${index}`)} aria-label={`Replace ${module.name}`}><GameIcon type={module.type} size={17} /><span>Replace</span></button>
+                    <button role="menuitem" onClick={() => moveLock(index, index - 1)} disabled={index === 0} aria-label={`Move ${module.name} earlier`}><ArrowUp size={17} /><span>Move earlier</span></button>
+                    <button role="menuitem" onClick={() => moveLock(index, index + 1)} disabled={index === securityLoadout.modules.length - 1} aria-label={`Move ${module.name} later`}><ArrowDown size={17} /><span>Move later</span></button>
+                  </div>
+                )}
               </motion.article>
             );
           })}

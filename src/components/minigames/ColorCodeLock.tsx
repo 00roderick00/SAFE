@@ -135,7 +135,7 @@ export const ColorCodeLock = ({ difficulty, seed, onComplete }: ColorCodeLockPro
 
   const status = gameOver
     ? (won ? 'Code accepted. Color bolt released.' : 'Code held. Color bolt stayed locked.')
-    : 'Green is correct. Yellow is the right color in the wrong slot.';
+    : 'Green: right slot. Yellow: right color, wrong slot.';
 
   return (
     <MiniGameChrome
@@ -151,24 +151,26 @@ export const ColorCodeLock = ({ difficulty, seed, onComplete }: ColorCodeLockPro
       </>}
     >
       <div className="color-code-game">
-        {attempts.length > 0 && (
-          <div className="color-code-game__history">
-            {attempts.map((attempt, idx) => (
-              <div key={idx} className="color-code-game__attempt">
+        <div className="color-code-game__history" aria-label="Previous guesses">
+          {Array.from({ length: maxAttempts }).map((_, idx) => {
+            const attempt = attempts[idx];
+            return (
+              <div key={idx} className={`color-code-game__attempt ${attempt ? '' : 'is-empty'}`}>
                 <div className="color-code-game__pegs">
-                  {attempt.guess.map((colorIdx, i) => (
-                    <i key={i} style={{ backgroundColor: COLORS[colorIdx].hex }} />
+                  {Array.from({ length: codeLength }).map((_, i) => (
+                    <i key={i} style={attempt ? { backgroundColor: COLORS[attempt.guess[i]].hex } : undefined} />
                   ))}
                 </div>
                 <div className="color-code-game__marks">
-                  {attempt.feedback.map((fb, i) => (
-                    <b key={i} className={fb === 'correct' ? 'is-hit' : fb === 'wrong-position' ? 'is-near' : ''} />
-                  ))}
+                  {Array.from({ length: codeLength }).map((_, i) => {
+                    const fb = attempt?.feedback[i];
+                    return <b key={i} className={fb === 'correct' ? 'is-hit' : fb === 'wrong-position' ? 'is-near' : ''} />;
+                  })}
                 </div>
               </div>
-            ))}
-          </div>
-        )}
+            );
+          })}
+        </div>
 
         <div className="color-code-game__guess">
           {Array.from({ length: codeLength }).map((_, i) => (

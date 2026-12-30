@@ -32,7 +32,13 @@ export const FriendsScreen = () => {
           </div>
         </div>
         {friends.length === 0 ? (
-          <div className="honest-empty"><strong>No friends yet</strong><span>Share the invite link to pair a vault.</span></div>
+          <>
+            <div className="honest-empty"><strong>No friends yet</strong><span>Share the invite link to pair a vault.</span></div>
+            <div className="ds-card card-clean friends-help">
+              <strong>How pairing works</strong>
+              <span>Send the invite link. When they open it, their vault shows up here and you can raid each other.</span>
+            </div>
+          </>
         ) : friends.map((friend) => (
           <div key={friend.code} className="ds-card card-clean list-row">
             <strong>{friend.handle}</strong>

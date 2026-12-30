@@ -139,8 +139,8 @@ export const SafeDialLock = ({ difficulty, seed, onComplete }: MiniGameProps) =>
       status={status}
       statusTone={statusTone}
       controls={<>
-        <button className={`game-control dial-control ${currentTarget?.direction === 'ccw' ? 'recommended' : ''}`} onClick={() => rotate('ccw')} aria-label="Turn dial counterclockwise"><RotateCcw /><span>Left</span></button>
-        <button className={`game-control dial-control ${currentTarget?.direction === 'cw' ? 'recommended' : ''}`} onClick={() => rotate('cw')} aria-label="Turn dial clockwise"><RotateCw /><span>Right</span></button>
+        <button className={`btn-secondary dial-control ${currentTarget?.direction === 'ccw' ? 'recommended' : ''}`} onClick={() => rotate('ccw')} aria-label="Turn dial counterclockwise"><RotateCcw size={18} /><span>Left</span></button>
+        <button className={`btn-neon dial-control ${currentTarget?.direction === 'cw' ? 'recommended' : ''}`} onClick={() => rotate('cw')} aria-label="Turn dial clockwise"><RotateCw size={18} /><span>Right</span></button>
       </>}
     >
       <div className="safe-dial-game">

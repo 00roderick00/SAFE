@@ -69,7 +69,7 @@ export const VaultOutcome = ({
       ) : voided ? (
         <div className="outcome-reward"><Coins size={24} /><span>Stake returned</span><strong>+{Math.round(stake).toLocaleString()} TK</strong><small>Update your app to raid this target.</small></div>
       ) : (
-        <div className="outcome-loss"><AlertTriangle size={24} /><span>{abandoned ? 'Stake forfeited' : stake <= 0 ? 'No stake' : 'Stake deducted'}</span><strong>{stake <= 0 ? '0 TK' : `-${Math.round(stake).toLocaleString()} TK`}</strong><small>{abandoned ? 'The committed stake is forfeited.' : stake <= 0 ? 'No stake on this raid.' : 'One lock held. Every lock is required for a payout.'}</small></div>
+        <div className="outcome-loss"><AlertTriangle size={24} /><span>{abandoned ? 'Stake forfeited' : stake <= 0 ? 'Practice raid' : 'Stake deducted'}</span><strong>{stake <= 0 ? 'Nothing lost' : `-${Math.round(stake).toLocaleString()} TK`}</strong><small>{abandoned ? 'The committed stake is forfeited.' : stake <= 0 ? 'This raid was free. Try another vault when you are ready.' : 'One lock held. Every lock is required for a payout.'}</small></div>
       )}
       {success && grossLoot > netLoot && (
         <p className="ds-caption">{Math.round(grossLoot).toLocaleString()} taken · {Math.round(grossLoot - netLoot).toLocaleString()} destroyed</p>
