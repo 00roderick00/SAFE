@@ -76,7 +76,7 @@ export const Layout = ({ children }: LayoutProps) => {
   const session = useSession();
   const { inFlight } = useDefenseWatch(session ?? null);
 
-  const hideNav = location.pathname.startsWith('/attack');
+  const hideNav = location.pathname.startsWith('/attack') || location.pathname.startsWith('/duel');
 
   return (
     <div className="app-shell bg-background">

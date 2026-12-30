@@ -15,6 +15,7 @@ interface Props {
   challenge?: import('../../types').MiniGameChallenge;
   attackId?: string;
   moduleIndex?: number;
+  peerCheck?: import('../../types').MiniGameProps['peerCheck'];
   /** AI-generated engine config for custom-game modules; passed
    *  through to the engine which reads any fields it supports and
    *  ignores the rest. */
@@ -45,6 +46,7 @@ export const MiniGameHost = ({
   challenge,
   attackId,
   moduleIndex,
+  peerCheck,
   config,
   mode,
   onComplete,
@@ -106,7 +108,7 @@ export const MiniGameHost = ({
   return (
     <MiniGameErrorBoundary moduleType={moduleType} moduleId={moduleId} onFail={onFail}>
       <Suspense fallback={<div className="minigame-loading" role="status"><span />Loading lock…</div>}>
-        {createElement(Component, { difficulty, seed, config, challenge, attackId, moduleIndex, onComplete })}
+        {createElement(Component, { difficulty, seed, config, challenge, attackId, moduleIndex, peerCheck, onComplete })}
       </Suspense>
     </MiniGameErrorBoundary>
   );

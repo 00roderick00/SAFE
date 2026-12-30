@@ -8,7 +8,7 @@ import { gameAudio } from '../../utils/gameFeedback';
 import { haptics } from '../../utils/haptics';
 import { MiniGameChrome } from './MiniGameChrome';
 
-export const Keypad = ({ difficulty, seed, challenge, attackId, moduleIndex, onComplete }: MiniGameProps) => {
+export const Keypad = ({ difficulty, seed, challenge, attackId, moduleIndex, peerCheck, onComplete }: MiniGameProps) => {
   const sequence = useMemo(() => seed ? deriveLockSolution('keypad', seed, difficulty).join('') : '', [seed, difficulty]);
   const codeLength = challenge?.length ?? sequence.length;
   const worn = useMemo(() => new Set(challenge?.worn ?? sequence.split('')), [challenge, sequence]);
@@ -75,8 +75,9 @@ export const Keypad = ({ difficulty, seed, challenge, attackId, moduleIndex, onC
       finish(next, true);
       return true;
     };
-    if (!seed && attackId != null && moduleIndex != null) {
-      void api.checkLockAnswer({ attackId, moduleIndex, answer: next }).then((result) => {
+    if (peerCheck || (!seed && attackId != null && moduleIndex != null)) {
+      const pending = peerCheck ? peerCheck.check(next) : api.checkLockAnswer({ attackId: attackId!, moduleIndex: moduleIndex!, answer: next });
+      void pending.then((result) => {
         if (accept(result.passed)) return;
         const left = triesRef.current - 1;
         triesRef.current = left;

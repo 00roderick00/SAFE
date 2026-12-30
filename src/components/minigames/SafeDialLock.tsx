@@ -8,7 +8,7 @@ import { MiniGameChrome } from './MiniGameChrome';
 import { createDialCode, type DialDirection } from './verticalSliceConfig';
 import { api } from '../../services/api';
 
-export const SafeDialLock = ({ difficulty, seed, challenge, attackId, moduleIndex, onComplete }: MiniGameProps) => {
+export const SafeDialLock = ({ difficulty, seed, challenge, attackId, moduleIndex, peerCheck, onComplete }: MiniGameProps) => {
   const dialNumbers = 40;
   const numberOfSteps = challenge?.length ?? Math.floor(3 + difficulty);
   const localCode = useMemo(() => seed ? createDialCode(seed || 'dial-preview', numberOfSteps, dialNumbers) : [], [seed, numberOfSteps]);
@@ -28,11 +28,12 @@ export const SafeDialLock = ({ difficulty, seed, challenge, attackId, moduleInde
   useEffect(() => { startTimeRef.current = Date.now(); }, []);
 
   useEffect(() => {
-    if (seed || !attackId || moduleIndex == null) return;
-    void api.playLock({ attackId, moduleIndex }).then((result) => {
-      if (result.current) setLiveStep(result.current);
+    if (seed || (!peerCheck?.dialStart && (!attackId || moduleIndex == null))) return;
+    const pending = peerCheck?.dialStart ? peerCheck.dialStart() : api.playLock({ attackId: attackId!, moduleIndex: moduleIndex! }).then((result) => result.current ?? null);
+    void pending.then((current) => {
+      if (current) setLiveStep(current);
     });
-  }, [attackId, moduleIndex, seed]);
+  }, [attackId, moduleIndex, peerCheck, seed]);
 
   const finish = useCallback((passed: boolean) => {
     if (completedRef.current) return;
@@ -72,9 +73,12 @@ export const SafeDialLock = ({ difficulty, seed, challenge, attackId, moduleInde
       const next = direction === 'cw' ? (position + 1) % dialNumbers : (position - 1 + dialNumbers) % dialNumbers;
       haptics.selection();
       gameAudio.play('tick');
-      if (!seed && attackId && moduleIndex != null) {
+      if (peerCheck?.dialTurn || (!seed && attackId && moduleIndex != null)) {
         if (direction === target.direction && next === target.num) {
-          void api.playLock({ attackId, moduleIndex, position: next, direction }).then((result) => {
+          const pending = peerCheck?.dialTurn
+            ? peerCheck.dialTurn(next, direction)
+            : api.playLock({ attackId: attackId!, moduleIndex: moduleIndex!, position: next, direction });
+          void pending.then((result) => {
             if (!result.hit) return;
             solvedRef.current = [...solvedRef.current, target.num];
             const nextStep = result.step ?? currentStepRef.current + 1;
@@ -117,7 +121,7 @@ export const SafeDialLock = ({ difficulty, seed, challenge, attackId, moduleInde
       }
       return next;
     });
-  }, [attackId, code, finish, liveStep, moduleIndex, seed]);
+  }, [attackId, code, finish, liveStep, moduleIndex, peerCheck, seed]);
 
   // Direct manipulation: drag around the dial face to spin it. The pointer
   // angle is measured from the dial centre with atan2 (screen coordinates,

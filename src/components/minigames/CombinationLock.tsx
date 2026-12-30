@@ -9,7 +9,7 @@ interface CombinationLockProps {
   onComplete: (result: MiniGameResult) => void;
 }
 
-export const CombinationLock = ({ difficulty, seed, challenge, attackId, moduleIndex, onComplete }: CombinationLockProps & { challenge?: { length?: number }; attackId?: string; moduleIndex?: number }) => {
+export const CombinationLock = ({ difficulty, seed, challenge, attackId, moduleIndex, peerCheck, onComplete }: CombinationLockProps & { challenge?: { length?: number }; attackId?: string; moduleIndex?: number; peerCheck?: import('../../types').MiniGameProps['peerCheck'] }) => {
   const code = useMemo(() => seed ? deriveLockSolution('combination', seed, difficulty) : [], [seed, difficulty]);
   const codeLength = challenge?.length ?? code.length;
   const [currentDial, setCurrentDial] = useState(0);
@@ -77,8 +77,9 @@ export const CombinationLock = ({ difficulty, seed, challenge, attackId, moduleI
     setEnteredCode(newEntered);
 
     if (newEntered.length === codeLength) {
-      if (!seed && attackId != null && moduleIndex != null) {
-        void api.checkLockAnswer({ attackId, moduleIndex, answer: newEntered }).then((result) => {
+      if (peerCheck || (!seed && attackId != null && moduleIndex != null)) {
+        const pending = peerCheck ? peerCheck.check(newEntered) : api.checkLockAnswer({ attackId: attackId!, moduleIndex: moduleIndex!, answer: newEntered });
+        void pending.then((result) => {
           if (result.passed) {
             handleGameEnd(true, newEntered);
             return;

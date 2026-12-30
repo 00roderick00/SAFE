@@ -30,6 +30,7 @@ const ProfileScreen = lazy(() => import('./screens/ProfileScreen').then((module)
 const UpgradeScreen = lazy(() => import('./screens/UpgradeScreen').then((module) => ({ default: module.UpgradeScreen })));
 const WorkshopScreen = lazy(() => import('./screens/WorkshopScreen').then((module) => ({ default: module.WorkshopScreen })));
 const FriendsScreen = lazy(() => import('./screens/FriendsScreen').then((module) => ({ default: module.FriendsScreen })));
+const DuelScreen = lazy(() => import('./screens/DuelScreen').then((module) => ({ default: module.DuelScreen })));
 
 const RouteFallback = () => <div className="route-loading" role="status"><span />Loading…</div>;
 
@@ -97,6 +98,7 @@ function App() {
       <Suspense fallback={<RouteFallback />}>
         <Routes>
           <Route path="/attack" element={<AttackScreen />} />
+          <Route path="/duel" element={<DuelScreen />} />
           <Route path="/fit-lock" element={<FitLockScreen />} />
           <Route path="/start" element={<StarterVaultScreen />} />
           <Route path="/security/pick/:slotIndex" element={<Layout><RequireTier surface="security"><GamePickerScreen /></RequireTier></Layout>} />

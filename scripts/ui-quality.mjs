@@ -16,6 +16,7 @@ const screens = [
   { name: 'friends', path: '/friends', setup: 'home' },
   { name: 'profile', path: '/profile', setup: 'home' },
   { name: 'security', path: '/security', setup: 'home' },
+  { name: 'duel', path: '/duel', setup: 'home' },
 ];
 
 function inspect() {

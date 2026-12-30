@@ -227,6 +227,12 @@ export interface MiniGameProps {
   challenge?: MiniGameChallenge;
   attackId?: string;
   moduleIndex?: number;
+  peerCheck?: {
+    check: (answer: unknown) => Promise<{ passed: boolean; feedback?: string[] }>;
+    revealPattern?: () => Promise<number[]>;
+    dialStart?: () => Promise<{ direction: 'cw' | 'ccw'; num: number } | null>;
+    dialTurn?: (position: number, direction: 'cw' | 'ccw') => Promise<{ hit: boolean; done: boolean; step: number; current: { direction: 'cw' | 'ccw'; num: number } | null }>;
+  };
   onComplete: (result: MiniGameResult) => void;
 }
 
