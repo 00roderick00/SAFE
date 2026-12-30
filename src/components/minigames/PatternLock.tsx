@@ -7,17 +7,28 @@ import { gameAudio } from '../../utils/gameFeedback';
 import { haptics } from '../../utils/haptics';
 import { MiniGameChrome } from './MiniGameChrome';
 import { createSeededPattern, patternLockSpec } from './verticalSliceConfig';
+import { api } from '../../services/api';
 
 const VIEW_SIZE = 300;
 
-export const PatternLock = ({ difficulty, seed, challenge, onComplete }: MiniGameProps) => {
+export const PatternLock = ({ difficulty, seed, challenge, attackId, moduleIndex, onComplete }: MiniGameProps) => {
   const reducedMotion = useReducedMotion();
+  const [livePattern, setLivePattern] = useState<number[] | null>(challenge?.pattern ?? null);
   const config = useMemo(() => {
     const { gridSize, requiredLength } = patternLockSpec(difficulty);
     const timeLimit = difficulty < 0.35 ? 18 : Math.round(20 - 12 * difficulty);
-    const pattern = challenge?.pattern ?? createSeededPattern(seed || 'pattern-preview', gridSize, requiredLength);
+    const pattern = livePattern ?? (seed ? createSeededPattern(seed || 'pattern-preview', gridSize, requiredLength) : []);
     return { gridSize: challenge?.gridSize ?? gridSize, requiredLength, timeLimit, pattern };
-  }, [difficulty, seed, challenge]);
+  }, [difficulty, seed, challenge, livePattern]);
+
+  useEffect(() => {
+    if (!attackId || moduleIndex == null || seed) return;
+    let cancelled = false;
+    void api.playLock({ attackId, moduleIndex }).then((result) => {
+      if (!cancelled && result.pattern) setLivePattern(result.pattern);
+    });
+    return () => { cancelled = true; };
+  }, [attackId, moduleIndex, seed]);
   const [userPattern, setUserPattern] = useState<number[]>([]);
   const patternRef = useRef<number[]>([]);
   const [showPattern, setShowPattern] = useState(true);
@@ -36,24 +47,33 @@ export const PatternLock = ({ difficulty, seed, challenge, onComplete }: MiniGam
     completedRef.current = true;
     const timeSpent = (startTimeRef.current ? Date.now() - startTimeRef.current : 0) + 3_200;
     const score = scorePatternAttempt(config, patternRef.current, timeSpent);
+    const finishWith = (passed: boolean) => {
+      setStatus(passed ? 'Route accepted. Pattern bolt released.' : score >= .5 ? 'Near miss. The route was only partially matched.' : 'Route rejected. Pattern bolt held.');
+      setStatusTone(passed ? 'success' : score >= .5 ? 'warning' : 'failure');
+      haptics[passed ? 'success' : 'error']();
+      gameAudio.play(passed ? 'crack' : 'fail');
+      window.setTimeout(() => onComplete({ moduleId: 'pattern', moduleType: 'pattern', score: passed ? 1 : score, passed, timeSpent, answer: [...patternRef.current] }), 240);
+    };
+    if (!seed && attackId && moduleIndex != null) {
+      void api.checkLockAnswer({ attackId, moduleIndex, answer: [...patternRef.current] }).then((result) => finishWith(result.passed));
+      return;
+    }
     const passed = patternRef.current.length === config.pattern.length
       && patternRef.current.every((cell, index) => cell === config.pattern[index]);
-    setStatus(passed ? 'Route accepted. Pattern bolt released.' : score >= .5 ? 'Near miss. The route was only partially matched.' : 'Route rejected. Pattern bolt held.');
-    setStatusTone(passed ? 'success' : score >= .5 ? 'warning' : 'failure');
-    haptics[passed ? 'success' : 'error']();
-    gameAudio.play(passed ? 'crack' : 'fail');
-    window.setTimeout(() => onComplete({ moduleId: 'pattern', moduleType: 'pattern', score, passed, timeSpent, answer: [...patternRef.current] }), 240);
-  }, [config, onComplete]);
+    finishWith(passed);
+  }, [attackId, config, moduleIndex, onComplete, seed]);
 
   useEffect(() => {
+    if (config.pattern.length === 0) return;
     const timer = window.setTimeout(() => {
       setShowPattern(false);
       startTimeRef.current = Date.now();
       setStatus('Draw or tap the route in the same order.');
       gameAudio.play('ready');
+      if (!seed && attackId) setLivePattern([]);
     }, reducedMotion ? 1_400 : 3_200);
     return () => window.clearTimeout(timer);
-  }, [reducedMotion]);
+  }, [attackId, config.pattern.length, reducedMotion, seed]);
 
   useEffect(() => {
     if (showPattern || completedRef.current) return;

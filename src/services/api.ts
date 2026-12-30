@@ -205,9 +205,22 @@ export const api = {
     });
   },
 
-  async checkLockAnswer(input: { attackId: string; moduleIndex: number; answer: unknown }): Promise<{ passed: boolean; feedback?: string[] }> {
+  async checkLockAnswer(input: { attackId: string; moduleIndex: number; answer: unknown }): Promise<{ passed: boolean; triesLeft?: number; feedback?: string[] }> {
     if (isDemoMode()) return { passed: false };
     return callFunction('check_lock_answer', input);
+  },
+
+  async playLock(input: { attackId: string; moduleIndex: number; position?: number; direction?: 'cw' | 'ccw' }): Promise<{
+    gridSize?: number;
+    pattern?: number[];
+    hit?: boolean;
+    done?: boolean;
+    step?: number;
+    total?: number;
+    current?: { direction: 'cw' | 'ccw'; num: number } | null;
+  }> {
+    if (isDemoMode()) return {};
+    return callFunction('play_lock', input);
   },
 
   async submitResult(input: {

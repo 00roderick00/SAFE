@@ -19,7 +19,8 @@ describe('publicAttackModules', () => {
     expect(published.every((module) => module.seed === '')).toBe(true);
     expect(published[0].challenge?.worn?.length).toBeGreaterThan(0);
     expect(published[0].challenge).not.toHaveProperty('code');
-    expect(published[1].challenge?.pattern?.length).toBeGreaterThan(0);
+    expect(published[1].challenge?.pattern).toBeUndefined();
+    expect(published[1].challenge?.length).toBeGreaterThan(0);
     expect(published[2].challenge?.length).toBeGreaterThan(0);
     expect(JSON.stringify(published)).not.toContain(seeds[0].seed);
   });

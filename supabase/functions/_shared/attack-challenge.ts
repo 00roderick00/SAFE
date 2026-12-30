@@ -8,8 +8,6 @@ import {
   lockSolutionLength,
 } from './lock-solutions.ts';
 import {
-  createDialCode,
-  derivePatternSolution,
   patternLockSpec,
   safeDialSpec,
 } from './lock-puzzles.ts';
@@ -37,12 +35,12 @@ export function buildAttackChallenge(module: AttackModuleSeed): AttackChallenge 
     return { kind: type, length: lockSolutionLength(type, module.difficulty) };
   }
   if (type === 'pattern') {
-    const { gridSize } = patternLockSpec(module.difficulty);
-    return { kind: 'pattern', gridSize, pattern: derivePatternSolution(module.seed, module.difficulty) };
+    const { gridSize, requiredLength } = patternLockSpec(module.difficulty);
+    return { kind: 'pattern', gridSize, length: requiredLength };
   }
   if (type === 'safedial') {
-    const { steps, dialNumbers } = safeDialSpec(module.difficulty);
-    return { kind: 'safedial', steps: createDialCode(module.seed || 'dial-preview', steps, dialNumbers) };
+    const { steps } = safeDialSpec(module.difficulty);
+    return { kind: 'safedial', length: steps };
   }
   if (type === 'chesspuzzle') {
     const puzzle = deriveChessPuzzle(module.seed, module.difficulty);
