@@ -1,5 +1,4 @@
 import { useNavigate } from 'react-router-dom';
-import { SafeGraphic } from '../components/SafeGraphic';
 import { usePlayerStore } from '../store/playerStore';
 import { useHeistStore } from '../store/heistStore';
 import { isDemoMode } from '../services/demoMode';
@@ -9,7 +8,6 @@ import { haptics } from '../utils/haptics';
 
 export const StarterVaultScreen = () => {
   const navigate = useNavigate();
-  const loadout = usePlayerStore((s) => s.securityLoadout);
   const balance = usePlayerStore((s) => s.safeBalance);
 
   const crack = async () => {
@@ -34,7 +32,7 @@ export const StarterVaultScreen = () => {
   return (
     <div className="starter-vault">
       <p className="starter-vault__tokens">{balance.toLocaleString()} tokens</p>
-      <SafeGraphic size={280} state="secure" balance={balance} locks={loadout.modules} />
+      <img src="/art/vault-hero.webp" alt="Starter vault" width={240} height={240} />
       <h1>A vault is waiting.</h1>
       <button className="btn-neon starter-vault__cta" onClick={() => void crack()}>Crack this vault</button>
     </div>

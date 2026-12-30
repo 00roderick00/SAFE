@@ -125,7 +125,7 @@ export const PatternLock = ({ difficulty, seed, onComplete }: MiniGameProps) => 
         onKeyDown={(event) => { if (event.key === 'Escape') resetAttempt(); }}
       >
         <svg viewBox={`0 0 ${VIEW_SIZE} ${VIEW_SIZE}`} aria-hidden="true">
-          <motion.path d={pathFor(showPattern ? config.pattern : userPattern)} fill="none" stroke={showPattern ? '#D8FF45' : '#FFAE42'} strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" initial={reducedMotion ? undefined : { pathLength: 0 }} animate={{ pathLength: 1 }} />
+          <motion.path d={pathFor(showPattern ? config.pattern : userPattern)} fill="none" stroke={showPattern ? '#E2B354' : '#F5CF7B'} strokeWidth="5" strokeLinecap="round" strokeLinejoin="round" initial={reducedMotion ? undefined : { pathLength: 0 }} animate={{ pathLength: 1 }} />
         </svg>
         {Array.from({ length: config.gridSize * config.gridSize }, (_, index) => {
           const position = center(index);

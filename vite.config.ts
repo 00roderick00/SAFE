@@ -1,11 +1,23 @@
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
+import { VitePWA } from 'vite-plugin-pwa'
 import path from 'node:path'
 
 // https://vite.dev/config/
 export default defineConfig({
-  plugins: [react(), tailwindcss()],
+  plugins: [react(), tailwindcss(), VitePWA({
+    registerType: 'autoUpdate',
+    manifest: {
+      name: 'SAFE',
+      short_name: 'SAFE',
+      start_url: '/',
+      display: 'standalone',
+      background_color: '#0E131F',
+      theme_color: '#0E131F',
+      description: 'Guard your vault and raid other safes.',
+    },
+  })],
   cacheDir: '.vite-cache',
   base: process.env.GITHUB_PAGES ? '/SAFE/' : '/',
   resolve: {

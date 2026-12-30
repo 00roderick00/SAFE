@@ -17,9 +17,9 @@ import type { ReactNode } from 'react';
 
 /** Difficulty band → the same palette the rest of the game uses. */
 export const BAND_COLORS = {
-  soft: '#D8FF45',
-  tricky: '#FFAE42',
-  brutal: '#FF5B32',
+  soft: '#E2B354',
+  tricky: '#F5CF7B',
+  brutal: '#FF4757',
 } as const;
 
 export type DifficultyBand = keyof typeof BAND_COLORS;
