@@ -49,11 +49,13 @@ export const ProfileScreen = () => {
         <p className="ds-caption">{safeBalance.toLocaleString()} TK</p>
       </div>
       <div className="ds-stack">
+        <button className="btn-neon" onClick={() => navigate('/upgrade')}>Upgrade vault</button>
         <button className="btn-secondary" onClick={() => navigate('/friends')}>Friends</button>
         <button className="btn-secondary" onClick={() => navigate('/leaderboard')}>Leaderboard</button>
-        <button className="btn-secondary" onClick={() => navigate('/upgrade')}>Upgrade vault</button>
-        <button className="btn-secondary" onClick={() => navigate('/workshop')}>Lock workshop</button>
-        <button className="btn-secondary" onClick={handleRestartOnboarding}>Restart onboarding</button>
+        {!demo && (
+          <button className="btn-secondary" onClick={() => navigate('/workshop')}>Lock workshop</button>
+        )}
+        <button className="text-button" onClick={handleRestartOnboarding}>Restart onboarding</button>
         {!demo && (
           <button className="btn-secondary" onClick={() => setConfirmSignOut(true)}>Sign out</button>
         )}

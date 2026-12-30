@@ -22,7 +22,7 @@ export const PatternLock = ({ difficulty, seed, onComplete }: MiniGameProps) => 
   const [showPattern, setShowPattern] = useState(true);
   const [isDrawing, setIsDrawing] = useState(false);
   const [timeLeft, setTimeLeft] = useState(config.timeLimit);
-  const [status, setStatus] = useState('Memorize the numbered route.');
+  const [status, setStatus] = useState('Watch the route.');
   const [statusTone, setStatusTone] = useState<'neutral' | 'warning' | 'success' | 'failure'>('neutral');
   const startTimeRef = useRef(0);
   const completedRef = useRef(false);

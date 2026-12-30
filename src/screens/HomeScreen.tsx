@@ -133,7 +133,7 @@ export const HomeScreen = () => {
 
         <motion.div initial={{ opacity: 0, scale: 0.96 }} animate={{ opacity: 1, scale: 1 }}>
           <SafeGraphic
-            size={148}
+            size={176}
             state={vaultState}
             balance={safeBalance}
             locks={securityLoadout.modules}
@@ -182,7 +182,7 @@ export const HomeScreen = () => {
             <button className="btn-secondary" onClick={() => navigate('/upgrade')}>Upgrade vault</button>
             <button className="btn-secondary" onClick={() => navigate('/friends')}>Friends</button>
             <button className="btn-secondary" onClick={() => navigate('/leaderboard')}>Leaderboard</button>
-            <button className="btn-secondary" onClick={() => setMoreOpen(false)}>Close</button>
+            <button className="text-button more-sheet__close" onClick={() => setMoreOpen(false)}>Close</button>
           </div>
         </div>
       )}

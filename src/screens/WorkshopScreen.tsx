@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import { ScreenHeader } from '../components/ui/Screen';
 import { awardBlueprint, draftLock, getWorkshop, publishLock } from '../services/workshopStore';
-import { workshopSolution } from '../game/lockWorkshop';
 import type { VerifiableLockType } from '../game/lockSolutions';
 
 export const WorkshopScreen = () => {
@@ -34,7 +33,6 @@ export const WorkshopScreen = () => {
             <span className="ds-caption">{labels[lock.type] ?? lock.type} · {lock.live ? 'Live' : 'Draft'}</span>
             {!lock.live && (
               <>
-                <button className="text-button" onClick={() => setMessage(`Practice answer: ${workshopSolution(lock).join('')}`)}>Show practice answer</button>
                 <input value={answer} onChange={(event) => setAnswer(event.target.value)} aria-label={`Solution for ${lock.name}`} placeholder="Enter the solution" />
                 <button className="btn-neon" onClick={() => {
                   try {
@@ -51,7 +49,9 @@ export const WorkshopScreen = () => {
           </div>
         ))}
         {message && <p className="ds-caption">{message}</p>}
-        <button className="btn-secondary" onClick={() => { awardBlueprint('colorcode'); refresh(); }}>Claim Color Code blueprint</button>
+        {!state.blueprints.includes('colorcode') && (
+          <button className="btn-secondary" onClick={() => { awardBlueprint('colorcode'); refresh(); }}>Add Color Code</button>
+        )}
       </div>
     </div>
   );

@@ -7,7 +7,7 @@ const viewports = [
 ];
 
 async function solveCurrentLock(page) {
-  await page.getByText('Loading lock mechanism').waitFor({ state: 'hidden', timeout: 15000 }).catch(() => undefined);
+  await page.getByText('Loading lock').waitFor({ state: 'hidden', timeout: 15000 }).catch(() => undefined);
   await page.waitForFunction(() => {
     const text = document.body.innerText;
     const type = window.__safeLock?.moduleType;

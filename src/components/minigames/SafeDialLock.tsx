@@ -15,7 +15,7 @@ export const SafeDialLock = ({ difficulty, seed, onComplete }: MiniGameProps) =>
   const currentStepRef = useRef(0);
   const [dialPosition, setDialPosition] = useState(0);
   const [timeLeft, setTimeLeft] = useState(40);
-  const [status, setStatus] = useState('Drag the dial to spin it in the shown direction and stop on the target number.');
+  const [status, setStatus] = useState('Spin to the marked number.');
   const [statusTone, setStatusTone] = useState<'neutral' | 'warning' | 'success' | 'failure'>('neutral');
   const startTimeRef = useRef(0);
   const completedRef = useRef(false);

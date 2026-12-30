@@ -151,7 +151,6 @@ for (const viewport of viewports) {
     ['/heist', '13-targets'],
     ['/upgrade', '15-upgrade'],
     ['/leaderboard', '16-leaderboard'],
-    ['/workshop', '17-workshop'],
     ['/friends', '18-friends'],
     ['/profile', '19-profile'],
     ['/security', '20-security'],

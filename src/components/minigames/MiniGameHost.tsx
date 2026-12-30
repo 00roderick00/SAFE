@@ -99,7 +99,7 @@ export const MiniGameHost = ({
   // dispatch trips its "component created during render" heuristic.
   return (
     <MiniGameErrorBoundary moduleType={moduleType} moduleId={moduleId} onFail={onFail}>
-      <Suspense fallback={<div className="minigame-loading" role="status"><span />Loading lock mechanism…</div>}>
+      <Suspense fallback={<div className="minigame-loading" role="status"><span />Loading lock…</div>}>
         {createElement(Component, { difficulty, seed, config, onComplete })}
       </Suspense>
     </MiniGameErrorBoundary>

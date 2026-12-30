@@ -33,18 +33,15 @@ export const HistoryScreen = () => {
       </header>
 
       <main className="ds-stack">
-        {unread.slice(0, 2).map((n) => {
-          const good = n.type.includes('success');
-          return (
+        {unread.filter((n) => !n.type.includes('success')).slice(0, 2).map((n) => (
             <button key={n.id} className="ds-card card-clean list-row" onClick={() => markNotificationRead(n.id)}>
               <div>
                 <strong>{n.title}</strong>
                 <span>{n.message}</span>
               </div>
-              <StateBadge state={good ? 'secure' : 'failed'} label={good ? 'Update' : 'Alert'} compact />
+              <StateBadge state="failed" label="Alert" compact />
             </button>
-          );
-        })}
+        ))}
 
         {allHistory.length === 0 ? (
           <div className="honest-empty">
@@ -89,8 +86,10 @@ export const HistoryScreen = () => {
             </div>
           );
         })}
-        <button className="btn-neon" onClick={() => navigate('/heist')}>Raid next vault</button>
       </main>
+      <div className="action-bar">
+        <button className="btn-neon" onClick={() => navigate('/heist')}>Raid next vault</button>
+      </div>
     </div>
   );
 };

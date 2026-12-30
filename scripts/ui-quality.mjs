@@ -12,7 +12,7 @@ const screens = [
   { name: 'history', path: '/history', setup: 'home' },
   { name: 'upgrade', path: '/upgrade', setup: 'home' },
   { name: 'leaderboard', path: '/leaderboard', setup: 'home' },
-  { name: 'workshop', path: '/workshop', setup: 'home' },
+  { name: 'picker', path: '/security/pick/0', setup: 'home' },
   { name: 'friends', path: '/friends', setup: 'home' },
   { name: 'profile', path: '/profile', setup: 'home' },
   { name: 'security', path: '/security', setup: 'home' },

@@ -12,7 +12,7 @@ import {
   X,
 } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
-import { GameIcon, StateBadge, StateFrame } from '../components/game';
+import { StateBadge, StateFrame } from '../components/game';
 import { TargetSafeGraphic } from '../components/SafeGraphic';
 import { ECONOMY } from '../game/constants';
 import { computeRaidLoot } from '../game/economy';
@@ -290,7 +290,7 @@ export const HeistScreen = () => {
         <button className={`icon-button ${refreshing ? 'is-scanning' : ''}`} onClick={handleRefresh} disabled={refreshing} aria-label="Refresh targets"><RefreshCw size={18} /></button>
       </header>
 
-      <div className="exposure-strip chip-row"><StateBadge state={heistModeActive ? 'exposed' : 'secure'} /><span className="ds-chip">{heistModeActive ? exposureLabel : 'Vault closed'}</span><span className="ds-chip">{formatTokens(safeBalance)}</span></div>
+      <div className="exposure-strip chip-row"><StateBadge state={heistModeActive ? 'exposed' : 'secure'} /><span className="ds-chip">{heistModeActive ? exposureLabel : 'Closed'}</span><span className="ds-chip">{formatTokens(safeBalance)}</span></div>
 
       {isDemoMode() && getDemoRevengeCards().length > 0 && (
         <StateFrame state="warning" className="practice-notice" label="Revenge available">
@@ -325,6 +325,7 @@ export const HeistScreen = () => {
         </StateFrame>
       )}
 
+      {!isDemoMode() && (
       <div className="ds-row" style={{ padding: '0 16px 8px' }}>
         <button type="button" className="btn-secondary" onClick={() => setFiltersOpen((open) => !open)}>Filter</button>
         <span className="ds-caption">
@@ -333,6 +334,7 @@ export const HeistScreen = () => {
           Win<InfoTip label={STAT_HELP.netWin.title} body={STAT_HELP.netWin.body} align="end" />
         </span>
       </div>
+      )}
 
       {filtersOpen && (
         <div className="ds-stack">
@@ -396,9 +398,6 @@ export const HeistScreen = () => {
                   )}
                 </div>
                 <span className={`difficulty-mark difficulty-mark--${target.difficultyBand}`}><i aria-hidden="true" />{difficultyCopy[target.difficultyBand]}</span>
-              </div>
-              <div className="dossier-locks" aria-label={`${target.securityLoadout.modules.length} equipped locks`}>
-                {target.securityLoadout.modules.map((module, lockIndex) => <span key={module.id}><GameIcon type={module.type} size={18} /><b>{lockIndex + 1}</b><small>{module.name}</small></span>)}
               </div>
               <div className="dossier-economy dossier-economy--simple">
                 <span><small>Risk</small><b className={affordable ? '' : 'text-loss'}>{formatTokens(target.attackFee)}</b></span>
@@ -484,7 +483,7 @@ export const HeistScreen = () => {
                   <div><dt>You keep<InfoTip label={STAT_HELP.netWin.title} body={STAT_HELP.netWin.body} align="start" /></dt><dd>{formatTokens(payout.netPayout)}</dd></div>
                 </dl>
                 <p className="attack-sheet__rule">Leaving mid-raid loses the stake.</p>
-                <div className="attack-sheet__actions"><button className="btn-secondary" onClick={() => setSelectedTarget(null)}>Cancel</button><button className="btn-danger" onClick={handleConfirmAttack}><Crosshair size={18} /> Raid</button></div>
+                <div className="attack-sheet__actions"><button className="btn-secondary" onClick={() => setSelectedTarget(null)}>Cancel</button><button className="btn-neon" onClick={handleConfirmAttack}><Crosshair size={18} /> Raid</button></div>
               </motion.section>
             </motion.div>
           );

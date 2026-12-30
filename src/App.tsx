@@ -31,7 +31,7 @@ const UpgradeScreen = lazy(() => import('./screens/UpgradeScreen').then((module)
 const WorkshopScreen = lazy(() => import('./screens/WorkshopScreen').then((module) => ({ default: module.WorkshopScreen })));
 const FriendsScreen = lazy(() => import('./screens/FriendsScreen').then((module) => ({ default: module.FriendsScreen })));
 
-const RouteFallback = () => <div className="route-loading" role="status"><span />Initializing secure channel…</div>;
+const RouteFallback = () => <div className="route-loading" role="status"><span />Loading…</div>;
 
 /**
  * Route-level progressive disclosure (§3). Hiding a nav item is not
@@ -105,7 +105,7 @@ function App() {
           <Route path="/leaderboard" element={<Layout><LeaderboardScreen /></Layout>} />
           <Route path="/profile" element={<Layout><ProfileScreen /></Layout>} />
           <Route path="/upgrade" element={<Layout><UpgradeScreen /></Layout>} />
-          <Route path="/workshop" element={<Layout><WorkshopScreen /></Layout>} />
+          <Route path="/workshop" element={demo ? <Layout><HomeScreen /></Layout> : <Layout><WorkshopScreen /></Layout>} />
           <Route path="/friends" element={<Layout><FriendsScreen /></Layout>} />
           <Route path="/" element={first.starterDone || visualQa ? <Layout><HomeScreen /></Layout> : <StarterVaultScreen />} />
           <Route path="*" element={<Layout><Routes><Route path="/" element={<HomeScreen />} /><Route path="/security" element={<RequireTier surface="security"><SecurityScreen /></RequireTier>} /><Route path="/insurance" element={<LockedSurfaceScreen surface="insurance" />} /><Route path="/heist" element={<HeistScreen />} /><Route path="/history" element={<RequireTier surface="history"><HistoryScreen /></RequireTier>} /></Routes></Layout>} />

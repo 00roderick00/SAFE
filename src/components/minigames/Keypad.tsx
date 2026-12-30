@@ -57,35 +57,35 @@ export const Keypad = ({ difficulty, seed, onComplete }: MiniGameProps) => {
   const keys = ['1', '2', '3', '4', '5', '6', '7', '8', '9', '0'];
 
   return (
-    <div className="flex flex-col items-center">
-      <p className="text-sm text-text-dim mb-2">Smudge code · {tries} {tries === 1 ? 'try' : 'tries'} left</p>
-      <p className="text-sm mb-3">{note}</p>
-      <div className="flex gap-2 justify-center mb-4">
+    <div className="keypad-game">
+      <p className="ds-caption">Smudge code · {tries} {tries === 1 ? 'try' : 'tries'} left</p>
+      <p className="keypad-game__note">{note}</p>
+      <div className="keypad-game__slots">
         {Array.from({ length: sequence.length }).map((_, i) => (
-          <div key={i} className="keypad-slot w-12 h-14 rounded-lg flex items-center justify-center font-display text-2xl font-bold border-2 border-border">
+          <div key={i} className="keypad-slot">
             {userInput[i] || '·'}
           </div>
         ))}
       </div>
-      <div className="grid grid-cols-3 gap-3">
+      <div className="keypad-game__keys">
         {keys.slice(0, 9).map((key) => (
           <motion.button
             key={key}
             onClick={() => press(key)}
-            className={`w-16 h-16 rounded-xl font-display text-2xl font-bold ${worn.has(key) ? 'bg-primary/30 text-primary' : 'bg-surface-light text-text-dim opacity-50'}`}
+            className={worn.has(key) ? 'is-worn' : ''}
             whileTap={{ scale: 0.95 }}
             aria-label={worn.has(key) ? `Worn key ${key}` : `Key ${key}`}
           >
             {key}
           </motion.button>
         ))}
-        <div className="w-16 h-16" />
-        <motion.button onClick={() => press('0')} className={`w-16 h-16 rounded-xl font-display text-2xl font-bold ${worn.has('0') ? 'bg-primary/30 text-primary' : 'bg-surface-light text-text-dim opacity-50'}`} aria-label={worn.has('0') ? 'Worn key 0' : 'Key 0'}>0</motion.button>
-        <motion.button onClick={() => { inputRef.current = inputRef.current.slice(0, -1); setUserInput(inputRef.current); }} className="w-16 h-16 rounded-xl flex items-center justify-center bg-surface-light" aria-label="Delete">
+        <div />
+        <motion.button onClick={() => press('0')} className={worn.has('0') ? 'is-worn' : ''} aria-label={worn.has('0') ? 'Worn key 0' : 'Key 0'}>0</motion.button>
+        <motion.button onClick={() => { inputRef.current = inputRef.current.slice(0, -1); setUserInput(inputRef.current); }} aria-label="Delete">
           <Delete size={24} />
         </motion.button>
       </div>
-      <button className="btn-neon mt-4" onClick={submit}>Check code</button>
+      <button className="btn-neon" onClick={submit}>Check code</button>
     </div>
   );
 };

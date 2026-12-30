@@ -111,7 +111,7 @@ export const SecurityScreen = () => {
         </section>
 
         <section className="defense-mix" aria-label="Defensive mix analysis">
-          <div className="mix-tags">{mix.covered.map((skill) => <StateBadge key={skill} state="secure" label={`${skill} covered`} compact />)}{mix.gaps.map((skill) => <StateBadge key={skill} state="warning" label={`${skill} gap`} compact />)}</div>
+          <p className="ds-caption">{mix.gaps.length ? `Gaps: ${mix.gaps.join(', ')}` : 'All skills covered'}</p>
         </section>
 
         {!raidReady && (
@@ -145,7 +145,6 @@ export const SecurityScreen = () => {
               </motion.article>
             );
           })}
-          <button className="text-button" onClick={() => navigate('/workshop')}>Open lock workshop</button>
           {isDemoMode() && securityLoadout.modules.length < lockSlotsForTier(demoApi.getSafe().safe_tier ?? 1) && (
             <button className="btn-secondary" onClick={() => navigate(`/security/pick/${securityLoadout.modules.length}`)}>Add lock slot</button>
           )}
