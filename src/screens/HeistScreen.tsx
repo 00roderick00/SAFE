@@ -283,7 +283,7 @@ export const HeistScreen = () => {
 
   return (
     <div className="heist-dossiers danger-mode">
-      <header className="ds-header tactical-header sticky-heist-header">
+      <header className="ds-header tactical-header">
         <button className="icon-button" onClick={() => navigate('/')} aria-label="Back to vault"><ArrowLeft size={20} /></button>
         <h1>Choose a target</h1>
         <button className={`icon-button ${refreshing ? 'is-scanning' : ''}`} onClick={handleRefresh} disabled={refreshing} aria-label="Refresh targets"><RefreshCw size={18} /></button>
