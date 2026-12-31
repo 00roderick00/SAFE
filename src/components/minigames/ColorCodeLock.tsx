@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback, useRef, useMemo } from 'react';
-import { MiniGameResult } from '../../types';
+import { MiniGameResult, type MiniGameProps } from '../../types';
 import { deriveLockSolution } from '../../game/lockSolutions';
 import { api } from '../../services/api';
 import { MiniGameChrome } from './MiniGameChrome';
@@ -19,7 +19,7 @@ const COLORS = [
   { name: 'Purple', hex: '#a855f7', shape: '★' },
 ];
 
-export const ColorCodeLock = ({ difficulty, seed, challenge, attackId, moduleIndex, onComplete }: ColorCodeLockProps & { challenge?: { length?: number }; attackId?: string; moduleIndex?: number }) => {
+export const ColorCodeLock = ({ difficulty, seed, challenge, attackId, moduleIndex, peerCheck, onComplete }: ColorCodeLockProps & { challenge?: { length?: number }; attackId?: string; moduleIndex?: number; peerCheck?: MiniGameProps['peerCheck'] }) => {
   // Demo and practice still derive the secret locally. A live raid only
   // receives the code length and asks the server to score each guess.
   const code = useMemo(() => seed ? deriveLockSolution('colorcode', seed, difficulty) : [], [seed, difficulty]);
@@ -79,8 +79,9 @@ export const ColorCodeLock = ({ difficulty, seed, challenge, attackId, moduleInd
 
   const submitGuess = () => {
     if (gameOver || guess.length !== codeLength) return;
-    if (!seed && attackId != null && moduleIndex != null) {
-      void api.checkLockAnswer({ attackId, moduleIndex, answer: guess }).then((result) => {
+    if (peerCheck || (!seed && attackId != null && moduleIndex != null)) {
+      const pending = peerCheck ? peerCheck.check(guess) : api.checkLockAnswer({ attackId: attackId!, moduleIndex: moduleIndex!, answer: guess });
+      void pending.then((result) => {
         const newFeedback = (result.feedback ?? []) as Array<'correct' | 'wrong-position' | 'wrong'>;
         setFeedback(newFeedback);
         if (result.passed) {

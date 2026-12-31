@@ -155,19 +155,23 @@ export const useHeistStore = create<HeistStore>((set, get) => ({
   completeServerAttack: async () => {
     const state = get();
     if (!state.serverAttack) return null;
-    const results = state.moduleResults.map((r, i) => ({
-      moduleIndex: i,
-      moduleType: state.serverAttack!.modules[i].moduleType,
-      score: r.score,
-      passed: r.passed,
-      timeSpent: r.timeSpent,
-      // DSL modules ship their recorded input trace so the server can
-      // replay + verify the win (client passed/score is not trusted).
-      ...(r.inputTrace ? { inputTrace: r.inputTrace } : {}),
-      // Seed-answer locks ship the player's actual answer so the server
-      // can recompute the seed-derived secret and compare.
-      ...(r.answer !== undefined ? { answer: r.answer } : {}),
-    }));
+    const results = state.moduleResults.flatMap((r, i) => {
+      const module = state.serverAttack!.modules[i];
+      if (!module) return [];
+      return [{
+        moduleIndex: i,
+        moduleType: module.moduleType,
+        score: r.score,
+        passed: r.passed,
+        timeSpent: r.timeSpent,
+        // DSL modules ship their recorded input trace so the server can
+        // replay + verify the win (client passed/score is not trusted).
+        ...(r.inputTrace ? { inputTrace: r.inputTrace } : {}),
+        // Seed-answer locks ship the player's actual answer so the server
+        // can recompute the seed-derived secret and compare.
+        ...(r.answer !== undefined ? { answer: r.answer } : {}),
+      }];
+    });
     return api.submitResult({ attackId: state.serverAttack.attackId, results });
   },
 

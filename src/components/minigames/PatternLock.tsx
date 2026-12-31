@@ -11,7 +11,7 @@ import { api } from '../../services/api';
 
 const VIEW_SIZE = 300;
 
-export const PatternLock = ({ difficulty, seed, challenge, attackId, moduleIndex, onComplete }: MiniGameProps) => {
+export const PatternLock = ({ difficulty, seed, challenge, attackId, moduleIndex, peerCheck, onComplete }: MiniGameProps) => {
   const reducedMotion = useReducedMotion();
   const [livePattern, setLivePattern] = useState<number[] | null>(challenge?.pattern ?? null);
   const config = useMemo(() => {
@@ -22,13 +22,14 @@ export const PatternLock = ({ difficulty, seed, challenge, attackId, moduleIndex
   }, [difficulty, seed, challenge, livePattern]);
 
   useEffect(() => {
-    if (!attackId || moduleIndex == null || seed) return;
+    if (seed || (!peerCheck?.revealPattern && (!attackId || moduleIndex == null))) return;
     let cancelled = false;
-    void api.playLock({ attackId, moduleIndex }).then((result) => {
-      if (!cancelled && result.pattern) setLivePattern(result.pattern);
+    const pending = peerCheck?.revealPattern ? peerCheck.revealPattern() : api.playLock({ attackId: attackId!, moduleIndex: moduleIndex! }).then((result) => result.pattern ?? []);
+    void pending.then((pattern) => {
+      if (!cancelled && pattern.length) setLivePattern(pattern);
     });
     return () => { cancelled = true; };
-  }, [attackId, moduleIndex, seed]);
+  }, [attackId, moduleIndex, peerCheck, seed]);
   const [userPattern, setUserPattern] = useState<number[]>([]);
   const patternRef = useRef<number[]>([]);
   const [showPattern, setShowPattern] = useState(true);
@@ -54,14 +55,15 @@ export const PatternLock = ({ difficulty, seed, challenge, attackId, moduleIndex
       gameAudio.play(passed ? 'crack' : 'fail');
       window.setTimeout(() => onComplete({ moduleId: 'pattern', moduleType: 'pattern', score: passed ? 1 : score, passed, timeSpent, answer: [...patternRef.current] }), 240);
     };
-    if (!seed && attackId && moduleIndex != null) {
-      void api.checkLockAnswer({ attackId, moduleIndex, answer: [...patternRef.current] }).then((result) => finishWith(result.passed));
+    if (peerCheck || (!seed && attackId && moduleIndex != null)) {
+      const pending = peerCheck ? peerCheck.check([...patternRef.current]) : api.checkLockAnswer({ attackId: attackId!, moduleIndex: moduleIndex!, answer: [...patternRef.current] });
+      void pending.then((result) => finishWith(result.passed));
       return;
     }
     const passed = patternRef.current.length === config.pattern.length
       && patternRef.current.every((cell, index) => cell === config.pattern[index]);
     finishWith(passed);
-  }, [attackId, config, moduleIndex, onComplete, seed]);
+  }, [attackId, config, moduleIndex, onComplete, peerCheck, seed]);
 
   useEffect(() => {
     if (config.pattern.length === 0) return;

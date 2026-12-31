@@ -186,6 +186,7 @@ export const HomeScreen = () => {
         <button className={heistModeActive ? 'btn-danger' : 'btn-neon'} onClick={handlePrimaryAction}>
           <Crosshair size={18} aria-hidden="true" /> Raid next vault
         </button>
+        <button className="btn-secondary" onClick={() => navigate('/duel')}>Duel a friend</button>
       </div>
 
       {moreOpen && (

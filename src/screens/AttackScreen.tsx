@@ -17,7 +17,7 @@ import { usePlayerStore } from '../store/playerStore';
 import type { MiniGameResult, ModuleType } from '../types';
 import { gameAudio } from '../utils/gameFeedback';
 import { haptics } from '../utils/haptics';
-import { getFirstSession, patchFirstSession } from '../services/firstSession';
+import { getFirstSession, markStarterRaidFinished, patchFirstSession } from '../services/firstSession';
 import { deriveLockSolution } from '../game/lockSolutions';
 
 type Phase = 'playing' | 'feedback' | 'settling' | 'outcome';
@@ -155,6 +155,7 @@ export const AttackScreen = () => {
             message: `A lock couldn’t load, so your ${payload.stake} token stake was returned. Reload to update.`,
           });
           setSettlement({ success: false, stake: payload.stake, grossLoot: 0, platformFee: 0, netLoot: 0, voided: true });
+          if (!getFirstSession().starterDone) markStarterRaidFinished(false);
           setPhase('outcome');
           return;
         }
@@ -176,9 +177,11 @@ export const AttackScreen = () => {
           gameAudio.play('fail');
         }
         setSettlement({ success, stake: payload.stake, grossLoot: payload.loot, platformFee: payload.platformFee, netLoot, abandoned: abandoned && !success });
+        if (!getFirstSession().starterDone) markStarterRaidFinished(success);
       } catch (error) {
         addNotification({ type: 'attack_fail', title: 'Settlement rejected', message: error instanceof Error ? error.message : 'Server refused this result.' });
         setSettlement({ success: false, stake: stakePaid, grossLoot: 0, platformFee: 0, netLoot: 0, abandoned });
+        if (!getFirstSession().starterDone) markStarterRaidFinished(false);
       }
       setPhase('outcome');
       return;
@@ -209,6 +212,7 @@ export const AttackScreen = () => {
       gameAudio.play('fail');
     }
     setSettlement({ success: result.success, stake: result.stakePaid, grossLoot: result.success ? result.lootGained + result.platformFee : 0, platformFee: result.platformFee, netLoot: result.lootGained, abandoned: abandoned && !result.success });
+    if (!getFirstSession().starterDone) markStarterRaidFinished(result.success);
     setPhase('outcome');
   }, [isServerAttack, serverAttack, completeServerAttack, rehydrateBalance, recordSuccessfulHeist, updateRiskRating, addNotification, targetName, stakePaid, completeAttack, addAttackResult, updateBotCooldown]);
 
@@ -227,6 +231,7 @@ export const AttackScreen = () => {
   }, [isServerAttack, settleAttack]);
 
   const handleModuleComplete = useCallback((result: MiniGameResult) => {
+    if (settlingRef.current || phase !== 'playing') return;
     recordModuleResult(result);
     setPhase('feedback');
     if (result.passed) {
@@ -251,7 +256,7 @@ export const AttackScreen = () => {
         void settleAttack();
       }
     }, 1_050);
-  }, [recordModuleResult, nextModule, settleAttack]);
+  }, [recordModuleResult, nextModule, settleAttack, phase]);
 
   // Enforce the breach clock: when the shared timer runs out mid-attack,
   // the current lock counts as held and the attack settles as a loss.
@@ -311,20 +316,29 @@ export const AttackScreen = () => {
   const brief = getMiniGameBrief(moduleType);
   const lastResult = moduleResults[moduleResults.length - 1];
 
-  if ((!currentTarget && !serverAttack) || !currentModule) return null;
+  if ((!currentTarget && !serverAttack) || !currentModule) {
+    return (
+      <div className="starter-vault" role="status">
+        <h1>That raid is over</h1>
+        <p className="ds-caption">Head home and pick the next vault when you are ready.</p>
+        <button className="btn-neon starter-vault__cta" onClick={() => { resetHeist(); navigate('/'); }}>Back to Home</button>
+      </div>
+    );
+  }
   const toggleSound = () => {
     const next = !soundEnabled;
     setSoundEnabled(next);
     gameAudio.setEnabled(next);
   };
   const leaveOutcome = () => {
-    const firstWin = Boolean(settlement?.success) && !getFirstSession().starterDone;
-    if (firstWin) {
-      patchFirstSession({ starterDone: true, raidsWon: 1, valuablesSeen: true });
+    const first = getFirstSession();
+    if (settlement?.success && !first.lockFitted) {
+      patchFirstSession({ starterDone: true, raidsWon: Math.max(1, first.raidsWon), valuablesSeen: true });
       resetHeist();
       navigate('/fit-lock');
       return;
     }
+    if (!first.starterDone) markStarterRaidFinished(Boolean(settlement?.success));
     resetHeist();
     navigate(settlement?.abandoned ? '/heist' : '/');
   };
@@ -395,7 +409,7 @@ export const AttackScreen = () => {
           {phase === 'outcome' && settlement && (
             <motion.section key="outcome" className="outcome-panel" initial={{ opacity: 0, scale: .96 }} animate={{ opacity: 1, scale: 1 }}>
               <VaultOutcome success={settlement.success} target={targetName} stake={settlement.stake} grossLoot={settlement.grossLoot} platformFee={settlement.platformFee} netLoot={settlement.netLoot} abandoned={settlement.abandoned} voided={settlement.voided} />
-              <button className="btn-neon outcome-continue" onClick={leaveOutcome}>{settlement.success && !getFirstSession().starterDone ? 'Put it in your vault' : settlement.success ? 'Find another target' : settlement.abandoned ? 'Leave heist' : 'Find another target'}</button>
+              <button className="btn-neon outcome-continue" onClick={leaveOutcome}>{settlement.success && !getFirstSession().lockFitted ? 'Put it in your vault' : settlement.success ? 'Find another target' : settlement.abandoned ? 'Leave heist' : 'Find another target'}</button>
             </motion.section>
           )}
         </AnimatePresence>
