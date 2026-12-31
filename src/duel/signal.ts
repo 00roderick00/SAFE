@@ -19,10 +19,16 @@ async function deflate(text: string): Promise<Uint8Array> {
 }
 
 async function inflate(bytes: Uint8Array): Promise<string> {
-  if (typeof DecompressionStream === 'undefined') return new TextDecoder().decode(bytes);
-  const copy = bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer;
-  const stream = new Blob([copy]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
-  return new Response(stream).text();
+  const raw = () => new TextDecoder().decode(bytes);
+  if (typeof DecompressionStream === 'undefined') return raw();
+  try {
+    const copy = bytes.buffer.slice(bytes.byteOffset, bytes.byteOffset + bytes.byteLength) as ArrayBuffer;
+    const stream = new Blob([copy]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
+    return await new Response(stream).text();
+  } catch {
+    // Older phones may send an uncompressed code. Accept that too.
+    return raw();
+  }
 }
 
 export async function packSignal(description: RTCSessionDescriptionInit): Promise<string> {

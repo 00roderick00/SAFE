@@ -24,12 +24,29 @@ export class DuelPeer {
   onMessage: ((message: DuelMessage) => void) | null = null;
   onOpen: (() => void) | null = null;
   onClose: (() => void) | null = null;
+  private closed = false;
+  private dropTimer = 0;
 
   constructor() {
     this.pc = new RTCPeerConnection(ICE);
     this.pc.addEventListener('connectionstatechange', () => {
-      if (this.pc.connectionState === 'failed' || this.pc.connectionState === 'disconnected' || this.pc.connectionState === 'closed') {
+      const state = this.pc.connectionState;
+      if (state === 'connected') {
+        window.clearTimeout(this.dropTimer);
+        this.dropTimer = 0;
+        return;
+      }
+      if (state === 'failed' || state === 'closed') {
+        window.clearTimeout(this.dropTimer);
         this.onClose?.();
+        return;
+      }
+      // "disconnected" can be a brief blip. If it stays down, call it lost.
+      if (state === 'disconnected' && !this.dropTimer) {
+        this.dropTimer = window.setTimeout(() => {
+          this.dropTimer = 0;
+          if (this.pc.connectionState !== 'connected') this.onClose?.();
+        }, 2500);
       }
     });
     this.pc.addEventListener('datachannel', (event) => this.bind(event.channel));
@@ -72,6 +89,9 @@ export class DuelPeer {
   }
 
   close() {
+    if (this.closed) return;
+    this.closed = true;
+    window.clearTimeout(this.dropTimer);
     this.channel?.close();
     this.pc.close();
   }

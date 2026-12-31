@@ -15,7 +15,8 @@
     "verify-repo": "bash scripts/verify-repo.sh",
     "test:ui": "node scripts/ui-quality.mjs",
     "test:e2e": "node scripts/e2e-first-session.mjs",
-    "test:duel": "node scripts/e2e-duel.mjs"
+    "test:duel": "node scripts/e2e-duel.mjs",
+    "test:repeat": "node scripts/e2e-repeat-games.mjs"
   },
   "dependencies": {
     "@radix-ui/react-dialog": "^1.1.15",

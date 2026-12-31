@@ -34,6 +34,12 @@ const DuelScreen = lazy(() => import('./screens/DuelScreen').then((module) => ({
 
 const RouteFallback = () => <div className="route-loading" role="status"><span />Loading…</div>;
 
+/** Read first-session state on each visit so a finished starter raid opens Home. */
+const HomeRoute = ({ visualQa }: { visualQa: boolean }) => {
+  const first = getFirstSession();
+  return first.starterDone || visualQa ? <Layout><HomeScreen /></Layout> : <StarterVaultScreen />;
+};
+
 /**
  * Route-level progressive disclosure (§3). Hiding a nav item is not
  * gating: a tier-0 player who deep-links /security (bookmark, shared
@@ -91,8 +97,6 @@ function App() {
   }, [demo, visualQa, session]);
   if (!demo && !visualQa && session === undefined) return <RouteFallback />;
   if (!demo && !visualQa && isSupabaseConfigured() && session === null) return <RouteFallback />;
-  const first = getFirstSession();
-
   return (
     <BrowserRouter basename={import.meta.env.BASE_URL}>
       <Suspense fallback={<RouteFallback />}>
@@ -109,7 +113,7 @@ function App() {
           <Route path="/upgrade" element={<Layout><UpgradeScreen /></Layout>} />
           <Route path="/workshop" element={demo ? <Layout><HomeScreen /></Layout> : <Layout><WorkshopScreen /></Layout>} />
           <Route path="/friends" element={<Layout><FriendsScreen /></Layout>} />
-          <Route path="/" element={first.starterDone || visualQa ? <Layout><HomeScreen /></Layout> : <StarterVaultScreen />} />
+          <Route path="/" element={<HomeRoute visualQa={visualQa} />} />
           <Route path="*" element={<Layout><Routes><Route path="/" element={<HomeScreen />} /><Route path="/security" element={<RequireTier surface="security"><SecurityScreen /></RequireTier>} /><Route path="/insurance" element={<LockedSurfaceScreen surface="insurance" />} /><Route path="/heist" element={<HeistScreen />} /><Route path="/history" element={<RequireTier surface="history"><HistoryScreen /></RequireTier>} /></Routes></Layout>} />
         </Routes>
       </Suspense>

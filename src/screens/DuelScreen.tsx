@@ -40,6 +40,48 @@ export const DuelScreen = () => {
   const locksRef = useRef<LocalLock[]>([]);
   const dialStepRef = useRef<Record<number, number>>({});
   const settledRef = useRef(false);
+  const onMessageRef = useRef<(message: DuelMessage) => void>(() => undefined);
+  const waitersRef = useRef<Array<{ match: (message: DuelMessage) => boolean; resolve: (message: DuelMessage | null) => void }>>([]);
+
+  const waitFor = (match: (message: DuelMessage) => boolean) => new Promise<DuelMessage | null>((resolve) => {
+    const timer = window.setTimeout(() => {
+      waitersRef.current = waitersRef.current.filter((waiter) => waiter.resolve !== resolveOnce);
+      resolve(null);
+    }, 8000);
+    const resolveOnce = (message: DuelMessage | null) => {
+      window.clearTimeout(timer);
+      resolve(message);
+    };
+    waitersRef.current.push({ match, resolve: resolveOnce });
+  });
+
+  const publishLockHook = () => {
+    if (!import.meta.env.DEV) return;
+    (window as Window & { __safeDuel?: unknown }).__safeDuel = {
+      locks: locksRef.current.map((lock) => ({
+        type: lock.type,
+        seed: lock.seed,
+        difficulty: lock.difficulty,
+        answer: lock.type === 'pattern'
+          ? derivePatternSolution(lock.seed, lock.difficulty)
+          : lock.type === 'safedial'
+            ? createDialCode(lock.seed, safeDialSpec(lock.difficulty).steps, 40)
+            : lock.type === 'keypad' || lock.type === 'colorcode' || lock.type === 'combination'
+              ? deriveLockSolution(lock.type, lock.seed, lock.difficulty)
+              : [],
+      })),
+    };
+  };
+
+  const resetRound = useCallback((remint: boolean) => {
+    settledRef.current = false;
+    dialStepRef.current = {};
+    if (remint) locksRef.current = mintLocalLocks(securityLoadout.modules, `${Date.now()}`);
+    publishLockHook();
+    setLockIndex(0);
+    setChallenge(null);
+    setDuel(startCountdown(createDuel(locksRef.current.length || securityLoadout.modules.length)));
+  }, [securityLoadout.modules]);
 
   const locks = opponent?.locks ?? [];
   const current = locks[lockIndex];
@@ -109,45 +151,39 @@ export const DuelScreen = () => {
       return;
     }
     if (message.type === 'progress') {
-      setDuel((currentState) => {
-        const next = recordRemoteProgress(currentState, message.cracked, message.finishedAt);
-        applySettlement(next);
-        return next;
-      });
+      setDuel((currentState) => recordRemoteProgress(currentState, message.cracked, message.finishedAt));
       return;
     }
     if (message.type === 'rematch') {
-      settledRef.current = false;
-      dialStepRef.current = {};
-      setLockIndex(0);
-      setChallenge(null);
-      setDuel(startCountdown(createDuel(locksRef.current.length)));
+      resetRound(true);
       setNote('Rematch. Get ready.');
     }
-  }, [applySettlement]);
+  }, [resetRound]);
+
+  useEffect(() => {
+    onMessageRef.current = onMessage;
+  }, [onMessage]);
+
+  useEffect(() => {
+    applySettlement(duel);
+  }, [duel, applySettlement]);
 
   const connectPeer = useCallback(() => {
+    peerRef.current?.close();
     const peer = new DuelPeer();
     peerRef.current = peer;
-    peer.onMessage = onMessage;
+    peer.onMessage = (message) => {
+      const index = waitersRef.current.findIndex((waiter) => waiter.match(message));
+      if (index >= 0) {
+        const [waiter] = waitersRef.current.splice(index, 1);
+        waiter.resolve(message);
+        return;
+      }
+      onMessageRef.current(message);
+    };
     peer.onOpen = () => {
       locksRef.current = mintLocalLocks(securityLoadout.modules, `${Date.now()}`);
-      if (import.meta.env.DEV) {
-        (window as Window & { __safeDuel?: unknown }).__safeDuel = {
-          locks: locksRef.current.map((lock) => ({
-            type: lock.type,
-            seed: lock.seed,
-            difficulty: lock.difficulty,
-            answer: lock.type === 'pattern'
-              ? derivePatternSolution(lock.seed, lock.difficulty)
-              : lock.type === 'safedial'
-                ? createDialCode(lock.seed, safeDialSpec(lock.difficulty).steps, 40)
-                : lock.type === 'keypad' || lock.type === 'colorcode' || lock.type === 'combination'
-                  ? deriveLockSolution(lock.type, lock.seed, lock.difficulty)
-                  : [],
-          })),
-        };
-      }
+      publishLockHook();
       peer.send({
         type: 'hello',
         handle: username || 'You',
@@ -158,9 +194,15 @@ export const DuelScreen = () => {
     };
     peer.onClose = () => setDuel((currentState) => markConnectionLost(currentState));
     return peer;
-  }, [onMessage, safeTier, securityLoadout.modules, username, valuables]);
+  }, [safeTier, securityLoadout.modules, username, valuables]);
 
-  useEffect(() => () => peerRef.current?.close(), []);
+  useEffect(() => () => {
+    const peer = peerRef.current;
+    if (!peer) return;
+    peer.onClose = null;
+    peer.onMessage = null;
+    peer.close();
+  }, []);
 
   useEffect(() => {
     if (duel.phase !== 'countdown') return;
@@ -175,90 +217,58 @@ export const DuelScreen = () => {
   }, [duel.phase, lockIndex, current]);
 
   useEffect(() => {
-    if (import.meta.env.DEV) {
-      (window as Window & { __safeDuel?: unknown }).__safeDuel = {
-          locks: locksRef.current.map((lock) => ({
-            type: lock.type,
-            seed: lock.seed,
-            difficulty: lock.difficulty,
-            answer: lock.type === 'pattern'
-              ? derivePatternSolution(lock.seed, lock.difficulty)
-              : lock.type === 'safedial'
-                ? createDialCode(lock.seed, safeDialSpec(lock.difficulty).steps, 40)
-                : lock.type === 'keypad' || lock.type === 'colorcode' || lock.type === 'combination'
-                  ? deriveLockSolution(lock.type, lock.seed, lock.difficulty)
-                  : [],
-          })),
-      };
-    }
+    publishLockHook();
   }, [duel.phase, lockIndex]);
 
   const peerCheck = useMemo(() => ({
-    check: (answer: unknown) => new Promise<{ passed: boolean; feedback?: string[] }>((resolve) => {
+    check: async (answer: unknown) => {
       const peer = peerRef.current;
-      if (!peer) return resolve({ passed: false });
-      const previous = peer.onMessage;
-      peer.onMessage = (message) => {
-        if (message.type === 'attempt-result' && message.index === lockIndex) {
-          peer.onMessage = previous;
-          resolve({ passed: message.passed, feedback: message.feedback });
-          return;
-        }
-        previous?.(message);
-      };
+      if (!peer) return { passed: false };
+      const pending = waitFor((message) => message.type === 'attempt-result' && message.index === lockIndex);
       peer.send({ type: 'attempt', index: lockIndex, answer });
-    }),
-    revealPattern: () => new Promise<number[]>((resolve) => {
+      const message = await pending;
+      if (!message || message.type !== 'attempt-result') return { passed: false };
+      return { passed: message.passed, feedback: message.feedback };
+    },
+    revealPattern: async () => {
       const peer = peerRef.current;
-      if (!peer) return resolve([]);
-      const previous = peer.onMessage;
-      peer.onMessage = (message) => {
-        if (message.type === 'reveal-data' && message.index === lockIndex) {
-          peer.onMessage = previous;
-          resolve(message.pattern ?? []);
-          return;
-        }
-        previous?.(message);
-      };
+      if (!peer) return [];
+      const pending = waitFor((message) => message.type === 'reveal-data' && message.index === lockIndex);
       peer.send({ type: 'reveal', index: lockIndex });
-    }),
-    dialStart: () => new Promise<{ direction: 'cw' | 'ccw'; num: number } | null>((resolve) => {
+      const message = await pending;
+      return message?.type === 'reveal-data' ? message.pattern ?? [] : [];
+    },
+    dialStart: async () => {
       const peer = peerRef.current;
-      if (!peer) return resolve(null);
-      const previous = peer.onMessage;
-      peer.onMessage = (message) => {
-        if (message.type === 'reveal-data' && message.index === lockIndex) {
-          peer.onMessage = previous;
-          resolve(message.current ?? null);
-          return;
-        }
-        previous?.(message);
-      };
+      if (!peer) return null;
+      const pending = waitFor((message) => message.type === 'reveal-data' && message.index === lockIndex);
       peer.send({ type: 'reveal', index: lockIndex });
-    }),
-    dialTurn: (position: number, direction: 'cw' | 'ccw') => new Promise<{ hit: boolean; done: boolean; step: number; current: { direction: 'cw' | 'ccw'; num: number } | null }>((resolve) => {
+      const message = await pending;
+      return message?.type === 'reveal-data' ? message.current ?? null : null;
+    },
+    dialTurn: async (position: number, direction: 'cw' | 'ccw') => {
       const peer = peerRef.current;
-      if (!peer) return resolve({ hit: false, done: false, step: 0, current: null });
-      const previous = peer.onMessage;
-      peer.onMessage = (message) => {
-        if (message.type === 'dial-result' && message.index === lockIndex) {
-          peer.onMessage = previous;
-          resolve(message);
-          return;
-        }
-        previous?.(message);
-      };
+      if (!peer) return { hit: false, done: false, step: 0, current: null };
+      const pending = waitFor((message) => message.type === 'dial-result' && message.index === lockIndex);
       peer.send({ type: 'dial', index: lockIndex, position, direction });
-    }),
+      const message = await pending;
+      if (!message || message.type !== 'dial-result') return { hit: false, done: false, step: 0, current: null };
+      return message;
+    },
   }), [lockIndex]);
 
   const startHost = async () => {
     setNote('Creating a duel code…');
-    const peer = connectPeer();
-    const offer = await peer.createOffer();
-    setCode(offer);
-    setStage('host-offer');
-    setNote('Show this code, then scan the reply.');
+    try {
+      const peer = connectPeer();
+      const offer = await peer.createOffer();
+      setCode(offer);
+      setStage('host-offer');
+      setNote('Show this code, then scan the reply.');
+    } catch (error) {
+      setNote(error instanceof Error ? error.message : 'Could not create a duel code.');
+      setStage('choose');
+    }
   };
 
   const startGuest = () => {
@@ -268,17 +278,26 @@ export const DuelScreen = () => {
 
   const acceptOffer = async (offer: string) => {
     setScanning(false);
-    const peer = connectPeer();
-    const answer = await peer.acceptOffer(offer);
-    setCode(answer);
-    setStage('guest-answer');
-    setNote('Show this reply code to the host.');
+    try {
+      const peer = connectPeer();
+      const answer = await peer.acceptOffer(offer);
+      setCode(answer);
+      setStage('guest-answer');
+      setNote('Show this reply code to the host.');
+    } catch (error) {
+      setNote(error instanceof Error ? error.message : 'That code could not be read.');
+      setStage('guest-scan');
+    }
   };
 
   const acceptAnswer = async (answer: string) => {
     setScanning(false);
-    await peerRef.current?.acceptAnswer(answer);
-    setNote('Connecting…');
+    try {
+      await peerRef.current?.acceptAnswer(answer);
+      setNote('Connecting…');
+    } catch (error) {
+      setNote(error instanceof Error ? error.message : 'That reply could not be read.');
+    }
   };
 
   const onLockComplete = (result: MiniGameResult) => {
@@ -291,17 +310,33 @@ export const DuelScreen = () => {
     setDuel((currentState) => {
       const next = recordLocalCrack(currentState, Date.now());
       publishProgress(next);
-      applySettlement(next);
       return next;
     });
     setLockIndex((index) => index + 1);
   };
 
   const rematch = () => {
-    settledRef.current = false;
-    setLockIndex(0);
-    setDuel(startCountdown(createDuel(locks.length || securityLoadout.modules.length)));
+    resetRound(true);
+    setNote('Rematch. Get ready.');
     peerRef.current?.send({ type: 'rematch' });
+  };
+
+  const startAgain = () => {
+    const peer = peerRef.current;
+    if (peer) {
+      peer.onClose = null;
+      peer.close();
+    }
+    peerRef.current = null;
+    settledRef.current = false;
+    setOpponent(null);
+    setChallenge(null);
+    setLockIndex(0);
+    setCode('');
+    setPaste('');
+    setDuel(createDuel(securityLoadout.modules.length));
+    setStage('choose');
+    setNote('Show a code, or scan your friend’s.');
   };
 
   return (
@@ -345,7 +380,13 @@ export const DuelScreen = () => {
 
       {stage === 'live' && (
         <main className="duel-live">
-          {duel.phase === 'lost-connection' && <p className="duel-banner" role="status">Connection lost. Stay on the same Wi-Fi and start again.</p>}
+          {duel.phase === 'lost-connection' && (
+            <div className="duel-panel">
+              <p className="duel-banner" role="status">Connection lost. Stay on the same Wi-Fi and start again.</p>
+              <button className="btn-neon" onClick={startAgain}>Start again</button>
+              <button className="btn-secondary" onClick={() => navigate('/')}>Back to vault</button>
+            </div>
+          )}
           {duel.phase === 'countdown' && <p className="duel-count">{duel.countdown}</p>}
           <div className="duel-score">
             <span>You {duel.mine.cracked}/{duel.mine.total}</span>

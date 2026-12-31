@@ -30,6 +30,16 @@ export function patchFirstSession(patch: Partial<FirstSessionState>): FirstSessi
   return next;
 }
 
+/** A finished starter raid unlocks Home even if the player never taps Continue. */
+export function markStarterRaidFinished(won: boolean): FirstSessionState {
+  const current = getFirstSession();
+  return patchFirstSession({
+    starterDone: true,
+    raidsWon: won ? Math.max(1, current.raidsWon) : current.raidsWon,
+    valuablesSeen: won ? true : current.valuablesSeen,
+  });
+}
+
 export function newPlayerShieldActive(now = Date.now()): boolean {
   const state = getFirstSession();
   const shieldMs = 24 * 60 * 60 * 1000;

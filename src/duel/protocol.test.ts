@@ -23,6 +23,11 @@ describe('duel protocol', () => {
     expect(packed.startsWith('SAFE1.')).toBe(true);
     await expect(unpackSignal(packed)).resolves.toEqual({ type: 'offer', sdp: 'v=0\r\no=- 1 1 IN IP4 127.0.0.1\r\ns=-\r\nt=0 0\r\n' });
   });
+
+  it('still reads an uncompressed duel code', async () => {
+    const raw = btoa(JSON.stringify({ t: 'offer', s: 'v=0' })).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/g, '');
+    await expect(unpackSignal(`SAFE1.${raw}`)).resolves.toEqual({ type: 'offer', sdp: 'v=0' });
+  });
 });
 
 describe('duel state', () => {

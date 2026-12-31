@@ -7,6 +7,8 @@ export const QrCode = ({ value, label }: { value: string; label: string }) => {
     let cancelled = false;
     void QRCode.toDataURL(value, { margin: 2, width: 320, errorCorrectionLevel: 'L', color: { dark: '#0E131F', light: '#F4F1EA' } }).then((url) => {
       if (!cancelled) setSrc(url);
+    }).catch(() => {
+      if (!cancelled) setSrc('');
     });
     return () => { cancelled = true; };
   }, [value]);
